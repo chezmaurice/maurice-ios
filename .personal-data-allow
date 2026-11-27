@@ -1,0 +1,10 @@
+# Mail addresses the check lets through although they are not on an example
+# domain: made-up people on a real provider, and services' public addresses.
+# Adding a line here is a decision: make sure it is nobody's address.
+
+# Made-up people and placeholders
+alex.example@icloud.com
+
+# Services
+clipper@chezmaurice.eu
+safety@chezmaurice.eu
