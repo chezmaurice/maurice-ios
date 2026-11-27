@@ -2194,7 +2194,7 @@ func blockTitle(_ block: DataBlock) -> String {
 }
 
 /// Row count for the title tell: a top-level array's length, or the longest array
-/// nested in a wrapper object (e.g. { signals: [...], count: 50 }).
+/// nested in a wrapper object (e.g. { items: [...], count: 50 }).
 func blockRowCount(_ data: JSONValue) -> Int? {
     switch data {
     case .array(let a):
@@ -2222,7 +2222,7 @@ struct DataBlockBody: View {
         case .array(let rows):
             rowList(rows)
         case .object(let pairs):
-            // A wrapper object (e.g. { signals: [...], count: 50 }): render each
+            // A wrapper object (e.g. { items: [...], count: 50 }): render each
             // field — arrays become record lists, scalars become meta lines.
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(Array(pairs.enumerated()), id: \.offset) { _, pair in

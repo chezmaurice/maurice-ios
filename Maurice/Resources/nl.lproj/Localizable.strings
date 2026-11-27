@@ -393,7 +393,6 @@
 "sources.kind.fragment" = "fragment";
 "sources.kind.conversation" = "gesprek";
 "sources.kind.book" = "boek";
-"sources.kind.dossier" = "dossier";
 "sources.kind.thought" = "gedachte";
 "sources.kind.web" = "web";
 "fiche.created" = "fiche zojuist aangemaakt";

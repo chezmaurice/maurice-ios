@@ -600,7 +600,7 @@ private struct NoteTreePreview: View {
         let isRoot = depth == 0
         let archivedGated = node.archived && !includeArchived
         let active = node.included
-        let isMono = node.id.hasPrefix("bilan-") || node.id.hasPrefix("pasteboard")
+        let isMono = node.id.hasPrefix("pasteboard")
 
         HStack(spacing: 6) {
             // checkbox

@@ -393,7 +393,6 @@
 "sources.kind.fragment" = "Fragment";
 "sources.kind.conversation" = "Gespräch";
 "sources.kind.book" = "Buch";
-"sources.kind.dossier" = "Dossier";
 "sources.kind.thought" = "Gedanke";
 "sources.kind.web" = "Web";
 "fiche.created" = "Notizkarte gerade erstellt";

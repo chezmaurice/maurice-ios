@@ -113,8 +113,8 @@ struct DomainEditor: View {
         .task {
             ctx.items = draft.contextItems
             await ctx.reweigh()
-            // Default a fresh domain to the Garden · Notes tool (web + signals
-            // are always on); the user adjusts from there.
+            // Default a fresh domain to the Garden · Notes tool (the web and the
+            // corpus are always on); the user adjusts from there.
             if draft.toolFamilies == nil { draft.toolFamilies = ["garden-notes"] }
             if store.families.isEmpty { await store.loadFamilies() }
         }

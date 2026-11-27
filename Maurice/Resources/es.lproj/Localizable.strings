@@ -393,7 +393,6 @@
 "sources.kind.fragment" = "fragmento";
 "sources.kind.conversation" = "conversación";
 "sources.kind.book" = "libro";
-"sources.kind.dossier" = "dosier";
 "sources.kind.thought" = "pensamiento";
 "sources.kind.web" = "web";
 "fiche.created" = "ficha recién creada";

@@ -20,7 +20,7 @@ struct ToolStep: Identifiable, Equatable {
     var id: String { tool }
 
     /// What a member sees for a tool. MCP tools are namespaced "server__tool";
-    /// the server segment is the identifier worth showing ("garden", "tasks").
+    /// the server segment is the identifier worth showing ("garden", "calendar").
     static func label(for tool: String, running: Bool) -> String {
         if tool == "web_search" { return L(running ? "chat.activity.webSearch" : "chat.activity.webSearchDone") }
         if tool == "read_web_page" { return L(running ? "chat.activity.readPage" : "chat.activity.readPageDone") }

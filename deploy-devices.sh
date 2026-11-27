@@ -18,7 +18,7 @@
 #   app/deploy-devices.sh            # everything reachable
 #   app/deploy-devices.sh ios        # phones and pads only
 #   app/deploy-devices.sh mac        # Macs only
-#   ONLY="iPhone Candide" app/deploy-devices.sh ios   # one device, by name
+#   ONLY="My iPhone" app/deploy-devices.sh ios   # one device, by name
 #
 # Builds are Debug with the automatic development signing the project carries;
 # the device must already trust the team (it does, once Xcode has run on it).
