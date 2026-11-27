@@ -15,7 +15,7 @@
 "picker.pin.title" = "Saisissez votre code PIN";
 "picker.pin.placeholder" = "PIN";
 "picker.pin.error" = "Code PIN invalide";
-"picker.session_ended" = "Votre session sur ce Maurice a pris fin. Reconnectez-vous.";
+"picker.session_ended" = "Cet appareil a été déconnecté de votre compte. Reconnectez-vous pour revenir.";
 "picker.needs_invite" = "%@ n'a pas de code PIN : saisissez un code d'invitation pour vous connecter sur cet appareil.";
 "picker.pin.cancel" = "Annuler";
 "picker.pin.submit" = "Entrer";
@@ -1274,3 +1274,20 @@
 "models.for.only" = "Seulement pour";
 "models.for.nobody" = "Personne";
 "models.error" = "Les modèles n'ont pas pu être lus ou enregistrés. Réessayez dans un instant.";
+
+// Settings → My devices (DevicesView)
+"mydevices.title" = "Mes appareils";
+"mydevices.caption" = "Les appareils connectés à votre compte sur ce Maurice. Si vous en perdez un ou le cédez, déconnectez-le ici : il faudra s’y reconnecter pour revenir.";
+"mydevices.this" = "Cet appareil";
+"mydevices.unknown" = "Appareil inconnu";
+"mydevices.last_used" = "Dernière utilisation : %@";
+"mydevices.signed_in" = "Connecté : %@";
+"mydevices.disconnect" = "Déconnecter";
+"mydevices.disconnect.confirm" = "Déconnecter cet appareil ?";
+"mydevices.disconnect.body" = "Il quittera votre compte à sa prochaine utilisation. Pour revenir, il faudra s’y reconnecter.";
+"mydevices.close_others" = "Déconnecter tous les autres appareils";
+"mydevices.close_others.confirm" = "Déconnecter tous les autres appareils ?";
+"mydevices.close_others.body" = "Tous vos autres appareils quittent votre compte ; celui-ci reste connecté.";
+"mydevices.others_closed" = "Les autres appareils sont déconnectés.";
+"mydevices.only_this" = "Aucun autre appareil n’est connecté à votre compte.";
+"mydevices.failed" = "Cela n’a pas abouti. Réessayez dans un instant.";

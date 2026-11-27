@@ -15,7 +15,7 @@
 "picker.pin.title" = "Voer je pincode in";
 "picker.pin.placeholder" = "Pincode";
 "picker.pin.error" = "Ongeldige pincode";
-"picker.session_ended" = "Je sessie bij deze Maurice is beëindigd. Meld je opnieuw aan.";
+"picker.session_ended" = "Dit apparaat is afgemeld bij je account. Meld je opnieuw aan om terug te komen.";
 "picker.needs_invite" = "%@ heeft geen pincode: voer een uitnodigingscode in om op dit apparaat aan te melden.";
 "picker.pin.cancel" = "Annuleren";
 "picker.pin.submit" = "Bevestigen";
@@ -1275,3 +1275,20 @@
 "models.for.only" = "Alleen voor";
 "models.for.nobody" = "Niemand";
 "models.error" = "De modellen konden niet worden gelezen of opgeslagen. Probeer het zo meteen opnieuw.";
+
+// Settings → My devices (DevicesView)
+"mydevices.title" = "Mijn apparaten";
+"mydevices.caption" = "De apparaten die bij deze Maurice op je account zijn aangemeld. Raak je er een kwijt of geef je het door, meld het dan hier af: het moet zich opnieuw aanmelden om terug te komen.";
+"mydevices.this" = "Dit apparaat";
+"mydevices.unknown" = "Onbekend apparaat";
+"mydevices.last_used" = "Laatst gebruikt: %@";
+"mydevices.signed_in" = "Aangemeld: %@";
+"mydevices.disconnect" = "Afmelden";
+"mydevices.disconnect.confirm" = "Dit apparaat afmelden?";
+"mydevices.disconnect.body" = "Het verlaat je account bij het volgende gebruik. Om terug te komen moet het zich opnieuw aanmelden.";
+"mydevices.close_others" = "Alle andere apparaten afmelden";
+"mydevices.close_others.confirm" = "Alle andere apparaten afmelden?";
+"mydevices.close_others.body" = "Al je andere apparaten verlaten je account; dit apparaat blijft aangemeld.";
+"mydevices.others_closed" = "De andere apparaten zijn afgemeld.";
+"mydevices.only_this" = "Er is geen ander apparaat op je account aangemeld.";
+"mydevices.failed" = "Dat is niet gelukt. Probeer het zo opnieuw.";

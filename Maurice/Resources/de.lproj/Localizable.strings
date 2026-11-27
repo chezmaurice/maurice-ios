@@ -15,7 +15,7 @@
 "picker.pin.title" = "Gib deine PIN ein";
 "picker.pin.placeholder" = "PIN";
 "picker.pin.error" = "Ungültige PIN";
-"picker.session_ended" = "Deine Sitzung bei diesem Maurice ist beendet. Melde dich erneut an.";
+"picker.session_ended" = "Dieses Gerät wurde von deinem Konto abgemeldet. Melde dich erneut an, um zurückzukommen.";
 "picker.needs_invite" = "%@ hat keine PIN: Gib einen Einladungscode ein, um dich auf diesem Gerät anzumelden.";
 "picker.pin.cancel" = "Abbrechen";
 "picker.pin.submit" = "Bestätigen";
@@ -1274,3 +1274,20 @@
 "models.for.only" = "Nur für";
 "models.for.nobody" = "Niemand";
 "models.error" = "Die Modelle konnten nicht gelesen oder gespeichert werden. Versuchen Sie es gleich noch einmal.";
+
+// Settings → My devices (DevicesView)
+"mydevices.title" = "Meine Geräte";
+"mydevices.caption" = "Die Geräte, die bei diesem Maurice mit deinem Konto angemeldet sind. Wenn du eines verlierst oder weitergibst, melde es hier ab: Es muss sich dann neu anmelden.";
+"mydevices.this" = "Dieses Gerät";
+"mydevices.unknown" = "Unbekanntes Gerät";
+"mydevices.last_used" = "Zuletzt verwendet: %@";
+"mydevices.signed_in" = "Angemeldet: %@";
+"mydevices.disconnect" = "Abmelden";
+"mydevices.disconnect.confirm" = "Dieses Gerät abmelden?";
+"mydevices.disconnect.body" = "Es verlässt dein Konto bei der nächsten Verwendung. Um zurückzukommen, muss es sich neu anmelden.";
+"mydevices.close_others" = "Alle anderen Geräte abmelden";
+"mydevices.close_others.confirm" = "Alle anderen Geräte abmelden?";
+"mydevices.close_others.body" = "Alle deine anderen Geräte verlassen dein Konto; dieses bleibt angemeldet.";
+"mydevices.others_closed" = "Die anderen Geräte sind abgemeldet.";
+"mydevices.only_this" = "Kein anderes Gerät ist mit deinem Konto angemeldet.";
+"mydevices.failed" = "Das hat nicht geklappt. Versuche es gleich noch einmal.";

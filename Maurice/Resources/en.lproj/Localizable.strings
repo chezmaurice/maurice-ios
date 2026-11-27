@@ -15,7 +15,7 @@
 "picker.pin.title" = "Enter your PIN";
 "picker.pin.placeholder" = "PIN";
 "picker.pin.error" = "Invalid PIN";
-"picker.session_ended" = "Your session on this Maurice has ended. Sign in again.";
+"picker.session_ended" = "This device was signed out of your account. Sign in again to come back.";
 "picker.needs_invite" = "%@ has no PIN: enter an invitation code to sign in on this device.";
 "picker.pin.cancel" = "Cancel";
 "picker.pin.submit" = "Enter";
@@ -1274,3 +1274,20 @@
 "models.for.only" = "Only for";
 "models.for.nobody" = "Nobody";
 "models.error" = "The models could not be read or saved. Try again in a moment.";
+
+// Settings → My devices (DevicesView)
+"mydevices.title" = "My devices";
+"mydevices.caption" = "The devices signed in to your account on this Maurice. If you lose one or pass it on, sign it out here: it will have to sign in again to come back.";
+"mydevices.this" = "This device";
+"mydevices.unknown" = "Unknown device";
+"mydevices.last_used" = "Last used: %@";
+"mydevices.signed_in" = "Signed in: %@";
+"mydevices.disconnect" = "Sign out";
+"mydevices.disconnect.confirm" = "Sign this device out?";
+"mydevices.disconnect.body" = "It leaves your account the next time it is used. To come back, it will have to sign in again.";
+"mydevices.close_others" = "Sign out all other devices";
+"mydevices.close_others.confirm" = "Sign out all other devices?";
+"mydevices.close_others.body" = "All your other devices leave your account; this one stays signed in.";
+"mydevices.others_closed" = "The other devices are signed out.";
+"mydevices.only_this" = "No other device is signed in to your account.";
+"mydevices.failed" = "That did not go through. Try again in a moment.";

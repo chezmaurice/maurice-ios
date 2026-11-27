@@ -349,9 +349,10 @@ final class APIClient: Sendable {
         return try JSONDecoder().decode(T.self, from: data)
     }
 
-    /// Report a refused session. Sessions never expire, so a 401 to a request
-    /// that carried a member's token means the session was revoked or the
-    /// member removed; SessionStore forgets the token and, for the active
+    /// Report a refused session. A 401 to a request that carried a member's
+    /// token means the session is closed — signed out from another device
+    /// (Settings → My devices), by a change of PIN, after 90 days unused — or
+    /// the member removed; SessionStore forgets the token and, for the active
     /// member, goes back to the member picker. Requests without a token
     /// (sign-in, enrolment) never report.
     static func note(_ http: HTTPURLResponse, for request: URLRequest) {

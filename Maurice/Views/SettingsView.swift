@@ -13,7 +13,7 @@ struct SettingsView: View {
     @Environment(\.mauriceTheme) private var theme
     @Environment(\.dismiss) private var dismiss
 
-    enum Pane: Hashable { case appearance, language, household, members, models, adminPassword, garden, token, files, importChats, mail, contacts, tools, myData, budget, subscription }
+    enum Pane: Hashable { case appearance, language, household, members, models, adminPassword, garden, token, files, importChats, mail, contacts, tools, myData, devices, budget, subscription }
     @State private var pane: Pane? = nil
     @Environment(BudgetStore.self) private var budget
     @Environment(StoreStore.self) private var store
@@ -169,6 +169,12 @@ struct SettingsView: View {
                                          label: session.localized("foyer.switch_title"),
                                          value: session.currentHousehold?.name,
                                          accent: accent) { pane = .household }
+                                // The devices signed in as this member, and
+                                // signing one out from here (DevicesView).
+                                SetDivider()
+                                IndexRow(icon: "laptopcomputer.and.iphone",
+                                         label: session.localized("mydevices.title"),
+                                         accent: accent) { pane = .devices }
                                 // Another device of their own, without the
                                 // admin: a short-lived code shown here.
                                 if !session.activeIsGuest {
@@ -474,6 +480,7 @@ struct SettingsView: View {
                     case .contacts:   ContactsPane(accent: accent, accounts: $contactAccounts)
                     case .tools:      ToolsPane(accent: accent, servers: $toolServers)
                     case .myData:     MyDataView(accent: accent, close: { dismiss() })
+                    case .devices:    DevicesView(accent: accent)
 
                     case .budget:     BudgetPane(accent: accent, openSubscription: { pane = .subscription })
                     case .subscription: SubscriptionPane(accent: accent)
@@ -552,6 +559,7 @@ struct SettingsView: View {
         case .contacts:   return session.localized("contacts.title")
         case .tools:      return session.localized("mytools.title")
         case .myData:     return session.localized("mydata.title")
+        case .devices:    return session.localized("mydevices.title")
 
         case .budget:     return session.localized("budget.title")
         case .subscription: return session.localized("store.title")

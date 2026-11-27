@@ -241,8 +241,9 @@ final class SessionStore {
         currentHouseholdId = UserDefaults.standard.string(forKey: "maurice.currentHousehold") ?? households.first?.id
         loadLocalPrefs()
         syncActiveUserMirror()
-        // Sessions never expire: a 401 on a request that carried a token means
-        // it was revoked or its member removed.
+        // A 401 on a request that carried a token means its session is closed
+        // (signed out from another device, a change of PIN, 90 days unused)
+        // or its member removed.
         NotificationCenter.default.addObserver(forName: .mauriceSessionRejected, object: nil, queue: .main) { [weak self] note in
             guard let token = note.userInfo?["token"] as? String else { return }
             self?.sessionRejected(token: token)

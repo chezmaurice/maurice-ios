@@ -1,0 +1,252 @@
+import SwiftUI
+
+// "My devices" — a pane of the settings (26 November 2026): the devices signed
+// in as this member, and the way to sign one out from another — a phone lost
+// or sold. The server's side is routes/me.ts (GET /api/me/sessions,
+// DELETE /api/me/sessions/:id, POST /api/me/sessions/close-others) and
+// services/auth.ts. A device signed out here is answered 401 at its next
+// request and goes back to its member picker (SessionStore.sessionRejected).
+
+/// One sign-in of the member's, as GET /api/me/sessions gives it. `id` names
+/// the session to close it and opens nothing.
+private struct OwnSession: Decodable, Identifiable {
+    struct Device: Decodable {
+        let platform: String?
+        let model: String?
+        let app: String?
+        let app_version: String?
+    }
+    let id: String
+    let created_at: String
+    let last_used_at: String?
+    let current: Bool
+    /// What the device last said of itself; nil when it never did.
+    let device: Device?
+
+    /// "iPhone", "iPad", "Mac"… from the platform the device reported; nil
+    /// when it reported none.
+    var family: String? {
+        guard let platform = device?.platform, !platform.isEmpty else { return nil }
+        let p = platform.lowercased()
+        if p.contains("ipad") { return "iPad" }
+        if p.contains("ios") || p.contains("iphone") { return "iPhone" }
+        if p.contains("mac") { return "Mac" }
+        if p.contains("android") { return "Android" }
+        if p.contains("windows") { return "Windows" }
+        if p.contains("linux") { return "Linux" }
+        return platform
+    }
+
+    var icon: String {
+        switch family {
+        case "iPhone", "Android": return "iphone"
+        case "iPad": return "ipad"
+        case "Mac": return "laptopcomputer"
+        case nil: return "questionmark.circle"
+        default: return "desktopcomputer"
+        }
+    }
+
+    /// "Maurice 1.4 (212) · iPhone17,1" — the app and its version, then the
+    /// maker's code, which tells two phones of the same family apart.
+    var detail: String? {
+        var parts: [String] = []
+        if let app = device?.app, !app.isEmpty {
+            let name = app.prefix(1).uppercased() + app.dropFirst()
+            parts.append([name, device?.app_version].compactMap { $0 }.joined(separator: " "))
+        }
+        if let model = device?.model, !model.isEmpty { parts.append(model) }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+}
+
+private struct OwnSessionsAnswer: Decodable { let sessions: [OwnSession] }
+private struct ClosedOthersAnswer: Decodable { let closed: Int }
+private struct NoBody: Encodable {}
+
+struct DevicesView: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
+    let accent: Color
+
+    @State private var sessions: [OwnSession]?
+    @State private var failed = false
+    @State private var busy: String?
+    @State private var closing: OwnSession?
+    @State private var confirmOthers = false
+    @State private var closingOthers = false
+    @State private var othersClosed = false
+
+    private var api: APIClient? { session.serverURL.map { APIClient(baseURL: $0) } }
+    private var token: String? { session.tokenForActiveUser }
+    private var locale: Locale { Locale(identifier: session.localeIdentifier ?? Locale.current.identifier) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text(session.localized("mydevices.caption"))
+                .font(.system(size: 12.5)).foregroundStyle(theme.inkSoft).lineSpacing(2)
+
+            if let sessions {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(sessions.enumerated()), id: \.element.id) { index, s in
+                        if index > 0 { Rectangle().fill(theme.rule).frame(height: 0.5) }
+                        row(s)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(theme.surfaceAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(theme.rule, lineWidth: 0.5))
+
+                if sessions.contains(where: { !$0.current }) {
+                    Button { confirmOthers = true } label: {
+                        HStack(spacing: 6) {
+                            if closingOthers { ProgressView().controlSize(.small) }
+                            Image(systemName: "rectangle.portrait.and.arrow.right").font(.system(size: 12))
+                            Text(session.localized("mydevices.close_others")).font(.system(size: 12, weight: .medium))
+                        }
+                        .foregroundStyle(Color.red.opacity(0.85))
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.red.opacity(0.7), lineWidth: 0.5))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(closingOthers)
+                } else {
+                    note(session.localized(othersClosed ? "mydevices.others_closed" : "mydevices.only_this"), ok: othersClosed)
+                }
+            } else if !failed {
+                ProgressView().controlSize(.small)
+            }
+            if failed { note(session.localized("mydevices.failed"), bad: true) }
+        }
+        .task { await load() }
+        .confirmationDialog(session.localized("mydevices.disconnect.confirm"),
+                            isPresented: Binding(get: { closing != nil }, set: { if !$0 { closing = nil } }),
+                            titleVisibility: .visible, presenting: closing) { s in
+            Button(session.localized("mydevices.disconnect"), role: .destructive) { Task { await close(s) } }
+            Button(session.localized("common.cancel"), role: .cancel) {}
+        } message: { _ in
+            Text(session.localized("mydevices.disconnect.body"))
+        }
+        .confirmationDialog(session.localized("mydevices.close_others.confirm"),
+                            isPresented: $confirmOthers, titleVisibility: .visible) {
+            Button(session.localized("mydevices.close_others"), role: .destructive) { Task { await closeOthers() } }
+            Button(session.localized("common.cancel"), role: .cancel) {}
+        } message: {
+            Text(session.localized("mydevices.close_others.body"))
+        }
+    }
+
+    // MARK: - Pieces
+
+    private func row(_ s: OwnSession) -> some View {
+        HStack(alignment: .top, spacing: 11) {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(accent.opacity(0.14)).frame(width: 26, height: 26)
+                .overlay(Image(systemName: s.icon).font(.system(size: 13)).foregroundStyle(accent.legible(onDark: theme.isDark)))
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 7) {
+                    Text(s.family ?? session.localized("mydevices.unknown"))
+                        .font(.system(size: 13.5, weight: .medium)).foregroundStyle(theme.ink)
+                    if s.current {
+                        Text(session.localized("mydevices.this"))
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(accent.legible(onDark: theme.isDark))
+                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .background(accent.opacity(0.14), in: Capsule())
+                    }
+                }
+                if let detail = s.detail {
+                    Text(detail).font(.system(size: 11.5)).foregroundStyle(theme.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text(usage(s)).font(.system(size: 11.5)).foregroundStyle(theme.inkMute)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            if !s.current {
+                Button { closing = s } label: {
+                    HStack(spacing: 5) {
+                        if busy == s.id { ProgressView().controlSize(.small) }
+                        Text(session.localized("mydevices.disconnect")).font(.system(size: 12, weight: .medium))
+                    }
+                    .foregroundStyle(Color.red.opacity(0.85))
+                }
+                .buttonStyle(.plain)
+                .disabled(busy != nil || closingOthers)
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 11)
+    }
+
+    private func note(_ text: String, ok: Bool = false, bad: Bool = false) -> some View {
+        Text(text).font(.system(size: 11.5)).foregroundStyle(bad ? .red : ok ? .green : theme.inkSoft)
+    }
+
+    /// "Last used 3 days ago" — or, for a session never used since it was
+    /// opened, the day it signed in.
+    private func usage(_ s: OwnSession) -> String {
+        if let used = s.last_used_at, let date = parseServerDate(used) {
+            return session.localized("mydevices.last_used", when(date))
+        }
+        let opened = parseServerDate(s.created_at).map(when) ?? s.created_at
+        return session.localized("mydevices.signed_in", opened)
+    }
+
+    /// Relative within the week ("3 days ago"), a date beyond it.
+    private func when(_ date: Date) -> String {
+        let age = Date().timeIntervalSince(date)
+        if age < 7 * 86_400 {
+            let f = RelativeDateTimeFormatter()
+            f.locale = locale
+            f.unitsStyle = .full
+            // Never "in 0 seconds" for a clock a little ahead of the server's.
+            return f.localizedString(for: min(date, Date().addingTimeInterval(-1)), relativeTo: Date())
+        }
+        return date.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: locale))
+    }
+
+    // MARK: - Work
+
+    private func load() async {
+        guard let api, let token else { return }
+        do {
+            let a: OwnSessionsAnswer = try await api.get("/api/me/sessions", token: token)
+            sessions = a.sessions
+            failed = false
+        } catch {
+            failed = true
+        }
+    }
+
+    private func close(_ s: OwnSession) async {
+        guard let api, let token else { return }
+        busy = s.id
+        defer { busy = nil }
+        do {
+            try await api.delete("/api/me/sessions/\(s.id)", token: token)
+            failed = false
+        } catch APIError.server(404, _) {
+            // Already closed from elsewhere: the list says so once reloaded.
+            failed = false
+        } catch {
+            failed = true
+            return
+        }
+        await load()
+    }
+
+    private func closeOthers() async {
+        guard let api, let token else { return }
+        closingOthers = true
+        defer { closingOthers = false }
+        do {
+            let _: ClosedOthersAnswer = try await api.post("/api/me/sessions/close-others", body: NoBody(), token: token)
+            othersClosed = true
+            failed = false
+        } catch {
+            failed = true
+            return
+        }
+        await load()
+    }
+}

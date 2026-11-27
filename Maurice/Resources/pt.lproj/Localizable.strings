@@ -15,7 +15,7 @@
 "picker.pin.title" = "Introduz o teu PIN";
 "picker.pin.placeholder" = "PIN";
 "picker.pin.error" = "PIN inválido";
-"picker.session_ended" = "A tua sessão neste Maurice terminou. Inicia sessão de novo.";
+"picker.session_ended" = "Este dispositivo foi desligado da tua conta. Inicia sessão de novo para voltar.";
 "picker.needs_invite" = "%@ não tem PIN: introduz um código de convite para entrar neste dispositivo.";
 "picker.pin.cancel" = "Cancelar";
 "picker.pin.submit" = "Entrar";
@@ -1275,3 +1275,20 @@
 "models.for.only" = "Só para";
 "models.for.nobody" = "Ninguém";
 "models.error" = "Não foi possível ler ou guardar os modelos. Tente de novo dentro de momentos.";
+
+// Settings → My devices (DevicesView)
+"mydevices.title" = "Os meus dispositivos";
+"mydevices.caption" = "Os dispositivos ligados à tua conta neste Maurice. Se perderes um ou o cederes, desliga-o aqui: terá de iniciar sessão de novo para voltar.";
+"mydevices.this" = "Este dispositivo";
+"mydevices.unknown" = "Dispositivo desconhecido";
+"mydevices.last_used" = "Última utilização: %@";
+"mydevices.signed_in" = "Ligado: %@";
+"mydevices.disconnect" = "Desligar";
+"mydevices.disconnect.confirm" = "Desligar este dispositivo?";
+"mydevices.disconnect.body" = "Sai da tua conta na próxima utilização. Para voltar, terá de iniciar sessão de novo.";
+"mydevices.close_others" = "Desligar todos os outros dispositivos";
+"mydevices.close_others.confirm" = "Desligar todos os outros dispositivos?";
+"mydevices.close_others.body" = "Todos os teus outros dispositivos saem da tua conta; este continua ligado.";
+"mydevices.others_closed" = "Os outros dispositivos estão desligados.";
+"mydevices.only_this" = "Nenhum outro dispositivo está ligado à tua conta.";
+"mydevices.failed" = "Não resultou. Tenta de novo daqui a pouco.";
