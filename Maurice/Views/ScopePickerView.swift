@@ -803,6 +803,16 @@ final class GardensStore {
         await load()
     }
 
+    /// The owner takes someone out of a note's audience. Nobody else can: the
+    /// server answers 403 `not_owner`.
+    func unshare(_ n: ServerGardenNote, from memberId: String) async {
+        guard let api, let t = session.tokenForActiveUser else { return }
+        let _: GardenOk? = try? await api.post(
+            "/api/v1/gardens/note/\(n.owner_id)/\(n.slug)/unshare",
+            body: ["member_id": memberId], token: t)
+        await load()
+    }
+
     func leave(_ n: ServerGardenNote) async {
         guard let api, let t = session.tokenForActiveUser else { return }
         let _: GardenOk? = try? await api.post(
@@ -1593,7 +1603,7 @@ private struct GardenNoteRow: View {
     }
 }
 
-// MARK: - Note access (the › on a note: share wider / remove yourself)
+// MARK: - Note access (the › on a note: its owner shares it and takes people out; the others remove themselves)
 
 private struct NoteAccessSheet: View {
     @Environment(SessionStore.self) private var session
@@ -1605,6 +1615,21 @@ private struct NoteAccessSheet: View {
 
     @State private var access: NoteAccessResponse?
     @State private var confirmLeave = false
+    @State private var removing: NoteAccessMember?
+
+    /// Only the note's owner brings someone in or takes someone out (the
+    /// server refuses anyone else, 403 `not_owner`); the others see who reads
+    /// it and may remove themselves.
+    private var iOwnIt: Bool { note.owner_id == session.activeUserId }
+    private var ownerName: String {
+        access?.members.first { $0.is_owner }?.display_name ?? note.owner_username
+    }
+    /// The owner chooses among the whole household; anyone else is shown the
+    /// people the note is shared with, not a list of who it is kept from.
+    private var shownMembers: [NoteAccessMember] {
+        let all = access?.members ?? []
+        return iOwnIt ? all : all.filter(\.tends)
+    }
 
     private var accent: Color { session.activeDeviceUser?.color ?? .blue }
     private var selfMember: NoteAccessMember? { access?.members.first { $0.is_self } }
@@ -1644,7 +1669,7 @@ private struct NoteAccessSheet: View {
 
             VStack(alignment: .leading, spacing: 12) {
                 VStack(spacing: 0) {
-                    let members = access?.members ?? []
+                    let members = shownMembers
                     ForEach(Array(members.enumerated()), id: \.element.id) { i, m in
                         memberRow(m, last: i == members.count - 1)
                     }
@@ -1656,7 +1681,8 @@ private struct NoteAccessSheet: View {
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(theme.rule, lineWidth: 0.5))
 
-                Text(session.localized("gardens.share_hint"))
+                Text(iOwnIt ? session.localized("gardens.share_hint")
+                            : session.localized("gardens.owner_shares_hint", ownerName))
                     .font(.system(size: 11.5))
                     .lineSpacing(3)
                     .foregroundStyle(theme.inkMute)
@@ -1684,6 +1710,20 @@ private struct NoteAccessSheet: View {
         .background(theme.surface)
         .presentationBackground(theme.surface)
         .task { access = await gardens.noteAccess(note) }
+        .confirmationDialog(
+            session.localized("gardens.remove_member_confirm", removing?.display_name ?? ""),
+            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button(session.localized("gardens.remove_member"), role: .destructive) {
+                guard let m = removing else { return }
+                removing = nil
+                Task {
+                    await gardens.unshare(note, from: m.member_id)
+                    access = await gardens.noteAccess(note)
+                }
+            }
+        }
         .confirmationDialog(session.localized("gardens.remove_self"), isPresented: $confirmLeave) {
             Button(session.localized("gardens.remove_self_confirm"), role: .destructive) {
                 Task {
@@ -1720,7 +1760,18 @@ private struct NoteAccessSheet: View {
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
                     .overlay(Capsule().strokeBorder(theme.ruleHard, lineWidth: 0.5))
-            } else {
+                if iOwnIt, !m.is_owner {
+                    Button { removing = m } label: {
+                        Text(session.localized("gardens.remove_member"))
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundStyle(Color(hex: "b3382c").legible(onDark: theme.isDark))
+                            .padding(.leading, 4)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            } else if iOwnIt {
                 Button {
                     Task {
                         await gardens.share(note, with: m.member_id)
