@@ -3,7 +3,7 @@ import Foundation
 import SafariServices
 
 /// The native half of the Safari extension (the web half is
-/// clients/web-clipper, the same code as in Chrome and Firefox). Its popup
+/// web-clipper, the same code as in Chrome and Firefox). Its popup
 /// asks two things:
 ///
 /// - `{type: "session"}` — answered with the name of the app it is part of
