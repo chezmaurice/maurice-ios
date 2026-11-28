@@ -1967,7 +1967,7 @@ private struct CardThumb: View {
     var body: some View {
         Group {
             if let url {
-                AsyncImage(url: url) { phase in
+                SessionImage(url: url) { phase in
                     switch phase {
                     case .success(let image): image.resizable().aspectRatio(contentMode: .fill)
                     default: placeholder
@@ -2470,7 +2470,7 @@ private struct ChatImageView: View {
     var maxSide: CGFloat = 300
 
     var body: some View {
-        AsyncImage(url: URL(string: url)) { phase in
+        SessionImage(url: URL(string: url)) { phase in
             switch phase {
             case .success(let image):
                 image
@@ -2486,6 +2486,115 @@ private struct ChatImageView: View {
                 ProgressView()
                     .frame(width: 120, height: 120)
             }
+        }
+    }
+}
+
+// MARK: - Pictures asked for as the member
+
+/// `AsyncImage`, with the member's session on the request — when, and only
+/// when, the picture is the household's own.
+///
+/// A photo sent in a conversation is its participants' (`/api/images/…`): the
+/// household answers whoever takes part in a conversation that names it, and
+/// may be set to answer nobody else. `AsyncImage(url:)` cannot carry a header,
+/// so the request went out anonymous. An address anywhere else — a cover on a
+/// provider's CDN — gets no header: the session is the household's to see.
+private struct SessionImage<Content: View>: View {
+    @Environment(SessionStore.self) private var session
+    let url: URL?
+    @ViewBuilder let content: (AsyncImagePhase) -> Content
+    @State private var phase: AsyncImagePhase = .empty
+
+    var body: some View {
+        content(phase)
+            .task(id: url) { await load() }
+    }
+
+    private func load() async {
+        guard let url else { phase = .empty; return }
+        if let kept = HouseholdPictures.kept(url) { phase = .success(kept); return }
+        phase = .empty
+        do {
+            let image = try await HouseholdPictures.fetch(
+                url, household: session.serverURL, token: session.tokenForActiveUser)
+            if !Task.isCancelled { phase = .success(image) }
+        } catch {
+            if !Task.isCancelled { phase = .failure(error) }
+        }
+    }
+}
+
+enum HouseholdPictures {
+    #if os(macOS)
+    private typealias Bitmap = NSImage
+    #else
+    private typealias Bitmap = UIImage
+    #endif
+
+    /// Decoded pictures, so that scrolling a conversation back does not ask
+    /// again. Keyed by the member too: what one may see says nothing of another.
+    @MainActor private static let cache = NSCache<NSString, Bitmap>()
+    @MainActor private static var who = ""
+
+    private static func image(_ bitmap: Bitmap) -> Image {
+        #if os(macOS)
+        Image(nsImage: bitmap)
+        #else
+        Image(uiImage: bitmap)
+        #endif
+    }
+
+    @MainActor static func kept(_ url: URL) -> Image? {
+        cache.object(forKey: (who + url.absoluteString) as NSString).map(image)
+    }
+
+    /// Same scheme, host and port: the only place a session may be sent.
+    static func isHousehold(_ url: URL, household: String?) -> Bool {
+        guard let household, let home = URL(string: household),
+              let a = url.scheme?.lowercased(), let b = home.scheme?.lowercased(), a == b,
+              let h = url.host?.lowercased(), let g = home.host?.lowercased(), h == g
+        else { return false }
+        func port(_ u: URL, _ scheme: String) -> Int { u.port ?? (scheme == "https" ? 443 : 80) }
+        return port(url, a) == port(home, b)
+    }
+
+    static func request(_ url: URL, household: String?, token: String?) -> URLRequest {
+        var request = URLRequest(url: url)
+        if let token, isHousehold(url, household: household) {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        return request
+    }
+
+    @MainActor static func fetch(_ url: URL, household: String?, token: String?) async throws -> Image {
+        // Another member on this device starts from an empty cache.
+        let member = token ?? ""
+        if member != who { cache.removeAllObjects(); who = member }
+        let request = request(url, household: household, token: token)
+        let (data, response) = try await URLSession.shared.data(
+            for: request, delegate: StayHome(household: household, token: token))
+        guard (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? true,
+              let bitmap = Bitmap(data: data)
+        else { throw URLError(.cannotDecodeContentData) }
+        cache.setObject(bitmap, forKey: (member + url.absoluteString) as NSString)
+        return image(bitmap)
+    }
+
+    /// A redirect is followed with the rule applied again: the session goes on
+    /// to the household, and to nowhere else.
+    private final class StayHome: NSObject, URLSessionTaskDelegate {
+        let household: String?
+        let token: String?
+        init(household: String?, token: String?) { self.household = household; self.token = token }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask,
+                        willPerformHTTPRedirection response: HTTPURLResponse,
+                        newRequest request: URLRequest) async -> URLRequest? {
+            guard let url = request.url else { return nil }
+            var next = HouseholdPictures.request(url, household: household, token: token)
+            next.httpMethod = request.httpMethod
+            return next
         }
     }
 }
