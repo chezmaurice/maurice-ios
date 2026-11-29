@@ -31,9 +31,10 @@ signing assets and is of use only to someone distributing their own build.
 
 ## License
 
-GNU Affero General Public License v3.0 — see [`LICENSE`](LICENSE), which also
-carries an additional permission (AGPL v3 §7) allowing distribution through
-Apple's App Store and TestFlight. Third-party assets are noted in
+GNU Affero General Public License v3.0 — see [`LICENSE`](LICENSE), the
+licence's own text, and [`NOTICE.md`](NOTICE.md), the copyright notice, which
+also carries an additional permission (AGPL v3 §7) allowing distribution
+through Apple's App Store and TestFlight. Third-party assets are noted in
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 Security reports: see [`SECURITY.md`](SECURITY.md).
