@@ -305,12 +305,29 @@ struct ChatView: View {
         VStack(spacing: 0) {
             // A room whose only lines are events (someone added, an item put on
             // the table) is a thread already, not the empty page.
-            if !chat.messages.isEmpty || !chat.roomEvents.isEmpty {
+            if !chat.messages.isEmpty || !chat.roomEvents.isEmpty || chat.activeEntry != nil {
                 GeometryReader { outer in
                   ScrollViewReader { proxy in
                    ZStack(alignment: .bottom) {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 22) {
+                            // Held from a garden entry (Carnet's Maurice
+                            // button): the entry's card heads the thread, its
+                            // subject, and stays there. Before anything is
+                            // said, a long press lets it go.
+                            if let entry = chat.activeEntry {
+                                HStack(spacing: 0) {
+                                    Spacer(minLength: 40)
+                                    HeldEntryCard(entry: entry)
+                                        .contextMenu {
+                                            if chat.messages.isEmpty {
+                                                Button(L("chat.entry.release"), systemImage: "xmark") {
+                                                    Task { if await chat.releaseEntry() { await composer.loadSpec() } }
+                                                }
+                                            }
+                                        }
+                                }
+                            }
                             ForEach(Array(chat.messages.enumerated()), id: \.element.id) { index, message in
                                 // What happened in the room since the message
                                 // before: an item put on the table, someone in.
@@ -3665,12 +3682,6 @@ private struct ComposerBar: View {
             )
     }
 
-    /// The entry a new conversation is held from, until the first message:
-    /// shown in the bubble the way a paste is.
-    private var heldEntry: ConversationEntry? {
-        chat.messages.isEmpty ? chat.activeEntry : nil
-    }
-
     /// The cards of the addresses typed in the field, once read, not taken back.
     private var typedLinkCards: [ServerLinkCard] {
         ComposerStore.links(in: inputText)
@@ -3684,29 +3695,9 @@ private struct ComposerBar: View {
                 // Long pastes and shared articles, then photos, in the order
                 // they were added; each can be taken back on its own, and a
                 // paste opened in full.
-                if !pendingPastes.isEmpty || !pendingImages.isEmpty || readingArticle != nil || heldEntry != nil {
+                if !pendingPastes.isEmpty || !pendingImages.isEmpty || readingArticle != nil {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            // A new conversation held from a garden entry
-                            // (Carnet's Maurice button): the entry, in the
-                            // bubble as a paste would be — it is in the
-                            // context; a tap shows the tray that holds it.
-                            if let heldEntry {
-                                Button(action: onToggleTray) {
-                                    HeldEntryTile(entry: heldEntry, inContext: composer.items.contains {
-                                        $0.type == .fiche && $0.rawId == "\(heldEntry.ref)-fiche"
-                                    })
-                                }
-                                .buttonStyle(.plain)
-                                // Taken off like a paste: the conversation
-                                // is then held from nothing, and the fiche
-                                // leaves its context.
-                                .overlay(alignment: .topTrailing) {
-                                    removeButton {
-                                        Task { if await chat.releaseEntry() { await composer.loadSpec() } }
-                                    }
-                                }
-                            }
                             if let readingArticle {
                                 ReadingArticleTile(label: readingArticle)
                             }
@@ -4659,40 +4650,6 @@ struct ReportsReviewView: View {
     }
     private func reasonLabel(_ raw: String) -> String {
         ReportReason(rawValue: raw)?.label ?? AIReplyReason(rawValue: raw)?.label ?? raw
-    }
-}
-
-/// The garden entry a new conversation is held from, in the composer's bubble
-/// beside what is pasted: its kind, its title, and that it is in the context.
-private struct HeldEntryTile: View {
-    @Environment(\.mauriceTheme) private var theme
-    let entry: ConversationEntry
-    /// Whether its fiche is still in the tray: the member may have taken it out.
-    var inContext = true
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(L("suggest.kind.\(entry.collection)"))
-                .font(.system(size: 8, weight: .medium))
-                .foregroundStyle(theme.inkMute)
-                .lineLimit(1)
-            Text(entry.title)
-                .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(theme.ink)
-                .lineLimit(2)
-                .multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
-            if inContext {
-                Label(L("chat.entry.in_context"), systemImage: "suitcase")
-                    .font(.system(size: 9, weight: .medium))
-                    .foregroundStyle(theme.inkMute)
-                    .lineLimit(1)
-            }
-        }
-        .padding(6)
-        .frame(width: 128, height: 60, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 6).fill(theme.codeBg))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(theme.rule, lineWidth: 0.5))
     }
 }
 

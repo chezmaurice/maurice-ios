@@ -34,6 +34,7 @@
 "chat.new_conversation_hint" = "nuova conversazione";
 "chat.composer.placeholder" = "Chiedi qualcosa a Maurice...";
 "chat.entry.in_context" = "Nel contesto";
+"chat.entry.release" = "Togli dalla conversazione";
 "chat.composer.hint" = "⏎ per inviare · ⇧⏎ per andare a capo";
 "chat.composer.hint_room" = "⏎ alla stanza · ⌘⏎ per Maurice · ⇧⏎ a capo";
 "chat.fallback_name" = "Tu";

@@ -1062,6 +1062,11 @@ struct ConversationEntry: Decodable, Equatable {
     let image: String?
     /// Its page in the garden — the way to it where Carnet is not (the Mac).
     let web_path: String?
+    /// For an article: the page it was saved from, its publication and its
+    /// excerpt — what its card shows, and the browser opens.
+    var url: String? = nil
+    var site: String? = nil
+    var description: String? = nil
 }
 
 struct ServerMessage: Decodable, Identifiable {

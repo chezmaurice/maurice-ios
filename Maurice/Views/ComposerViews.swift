@@ -1660,6 +1660,26 @@ extension View {
     }
 }
 
+// MARK: The entry a conversation is held from
+
+/// The garden entry a conversation is held from (Carnet's Maurice button):
+/// its card at the head of the thread, the conversation's subject, drawn as
+/// a link's card. Tapped: Carnet, or for an article the page in the browser.
+struct HeldEntryCard: View {
+    let entry: ConversationEntry
+
+    var body: some View {
+        LinkCardView(card: ServerLinkCard(url: entry.url ?? "", title: entry.title,
+                                          site: entry.site ?? L("suggest.kind.\(entry.collection)"),
+                                          description: entry.description ?? "", image: entry.image),
+                     opens: false)
+            .modifier(OpensCarnetEntry(title: entry.title, enabled: true,
+                                       web: entry.url.flatMap { URL(string: $0) },
+                                       state: { (ComposerStore.CarnetPlace(ref: entry.ref, webPath: entry.web_path), false) },
+                                       addIt: { nil }))
+    }
+}
+
 // MARK: A link's card
 
 /// An address in a message, or a page shared from Safari: a card as Messages
