@@ -1,0 +1,58 @@
+name: CodeQL
+
+# Static analysis of the app for iPhone, iPad and Mac (Swift, built unsigned
+# on a macOS runner, both schemes), the browser extension and the scripts: on
+# every push and pull request to main, and once a week so that a new query
+# finds old code. Results land under Security → Code scanning.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { language: swift, build-mode: manual, runner: macos-26 }
+          - { language: javascript-typescript, build-mode: none, runner: ubuntu-latest }
+          - { language: python, build-mode: none, runner: ubuntu-latest }
+          - { language: actions, build-mode: none, runner: ubuntu-latest }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: security-extended
+      - name: Build the app, unsigned
+        if: matrix.language == 'swift'
+        # The Xcode the app is built with on the Mac. Nothing is signed: the
+        # build only has to compile every source file CodeQL is to read.
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.app
+          xcodebuild -project Maurice.xcodeproj -scheme Maurice_iOS -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -project Maurice.xcodeproj -scheme Maurice_macOS -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+      - uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        with:
+          category: /language:${{ matrix.language }}
