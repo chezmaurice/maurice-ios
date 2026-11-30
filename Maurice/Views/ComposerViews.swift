@@ -1599,9 +1599,15 @@ private struct OpensCarnetEntry: ViewModifier {
     @State private var found: (place: ComposerStore.CarnetPlace?, canAdd: Bool)?
 
     func body(content: Content) -> some View {
+        // Disabled, it takes no tap at all: a card drawn inside another that
+        // opens (the held entry's) must leave the tap to it.
+        if enabled { wired(content) } else { content }
+    }
+
+    private func wired(_ content: Content) -> some View {
         content
             .contentShape(Rectangle())
-            .onTapGesture { if enabled { Task { await tap() } } }
+            .onTapGesture { Task { await tap() } }
             .alert(L("table.carnet.ask.title"), isPresented: $asking) {
                 Button(L("table.carnet.ask.add")) { Task { await add() } }
                 Button(L("common.cancel"), role: .cancel) {}
