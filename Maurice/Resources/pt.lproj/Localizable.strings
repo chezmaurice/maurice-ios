@@ -1294,3 +1294,35 @@
 "mydevices.others_closed" = "Os outros dispositivos estão desligados.";
 "mydevices.only_this" = "Nenhum outro dispositivo está ligado à tua conta.";
 "mydevices.failed" = "Não resultou. Tenta de novo daqui a pouco.";
+
+/* A room's table and the lines of the thread that are not messages (30 November 2026) */
+"table.title" = "Na mesa · %d";
+"table.mine" = "Só para mim";
+"table.by" = "posto por %@";
+"table.byYou" = "posto por ti";
+"table.takeOff" = "Tirar da mesa";
+"table.shareThis" = "Partilhar com a sala";
+"table.ask.title" = "Para quem é «%@»?";
+"table.ask.share" = "Partilhar com a sala";
+"table.ask.keep" = "Só para mim";
+"table.ask.message" = "Partilhado, todos o veem e o Maurice lê-o seja quem for a falar. Só para ti, o Maurice só o lê quando és tu a perguntar.";
+"event.table_added" = "%@ pôs «%@» na mesa";
+"event.table_added.you" = "Puseste «%@» na mesa";
+"event.table_removed" = "%@ tirou «%@» da mesa";
+"event.table_removed.you" = "Tiraste «%@» da mesa";
+"event.joined" = "%@ adicionou %@ à conversa";
+"event.joined.you" = "Adicionaste %@ à conversa";
+"event.joined.toyou" = "%@ adicionou-te à conversa";
+"event.removed" = "%@ tirou %@ da conversa";
+"event.removed.you" = "Tiraste %@ da conversa";
+"event.removed.toyou" = "%@ tirou-te da conversa";
+"event.left" = "%@ saiu da conversa";
+"event.left.you" = "Saíste da conversa";
+"table.failed.title" = "Não partilhado";
+"table.failed.message" = "«%@» não pôde ser posto na mesa. Fica só para ti; tenta de novo daqui a pouco.";
+"table.card.by" = "%@ pôs isto na mesa";
+"table.card.by.you" = "Puseste isto na mesa";
+"table.carnet.ask.title" = "Adicionar ao teu Carnet?";
+"table.carnet.ask.message" = "«%@» vai para o teu Carnet, com o que se escreveu sobre ele, sem as notas de quem o pôs.";
+"table.carnet.ask.add" = "Adicionar";
+"table.carnet.failed" = "Não é possível abrir agora.";

@@ -158,7 +158,8 @@ final class APIClient: Sendable {
         token: String,
         regenerate: Bool = false,
         summon: Bool = true,
-        mauriceId: String? = nil
+        mauriceId: String? = nil,
+        links: [String] = []
     ) throws -> AsyncThrowingStream<StreamEvent, Error> {
         var request = buildRequest(
             "/api/conversations/\(conversationId)/messages",
@@ -170,6 +171,7 @@ final class APIClient: Sendable {
         // a server that takes `images`.
         if images.count == 1 { body["image"] = images[0] } else if !images.isEmpty { body["images"] = images }
         if regenerate { body["regenerate"] = true }
+        if !links.isEmpty { body["links"] = links }
         // The armed Maurice (null = everyday) — arms the thread + is summoned by ➤.
         body["maurice_id"] = mauriceId ?? NSNull()
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
@@ -769,13 +771,16 @@ struct BubblePost: Encodable {
     let summon: Bool
     let image: String?
     let images: [String]?
+    /// The addresses the composer drew a card for.
+    let links: [String]?
 
     /// One photo as `image`, several as `images` — see `streamMessage`.
-    init(content: String, summon: Bool, images: [String]) {
+    init(content: String, summon: Bool, images: [String], links: [String] = []) {
         self.content = content
         self.summon = summon
         self.image = images.count == 1 ? images[0] : nil
         self.images = images.count > 1 ? images : nil
+        self.links = links.isEmpty ? nil : links
     }
 }
 
@@ -979,6 +984,72 @@ struct ServerConversationDetail: Decodable {
     /// Received from another household, read-only (see ServerConversation).
     let read_only: Bool?
     let imported_from: String?
+    /// What happened besides what was said — an item put on the room's table or
+    /// taken off, someone joining or leaving. Absent from an older server.
+    let events: [ServerRoomEvent]?
+}
+
+/// An id the server sends as a string or a number (a book's is a number).
+struct FlexibleId: Decodable, Equatable, Hashable {
+    let value: String
+    init(_ value: String) { self.value = value }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if let s = try? c.decode(String.self) { value = s }
+        else if let n = try? c.decode(Int.self) { value = String(n) }
+        else if let d = try? c.decode(Double.self) { value = String(Int(d)) }
+        else { value = "" }
+    }
+}
+
+/// A line in a room's thread (server: services/conversationEvents.ts).
+struct ServerRoomEvent: Decodable, Identifiable, Equatable {
+    struct Person: Decodable, Equatable {
+        let id: String
+        let display_name: String
+        let avatar_color: String?
+    }
+    struct Item: Decodable, Equatable {
+        let type: String
+        let id: FlexibleId
+        let title: String
+        /// A Carnet entry: its kind (movies, articles…) and cover, for the card.
+        let collection: String?
+        let image: String?
+    }
+    struct Payload: Decodable, Equatable {
+        let item: Item?
+        let member: Person?
+        let added_by: Person?
+    }
+    let id: String
+    /// table_added | table_removed | joined | left | removed
+    let kind: String
+    let actor: Person?
+    let data: Payload
+    let created_at: String
+}
+
+/// An item on a room's table (server: services/composer/roomTable.ts).
+struct ServerTableEntry: Decodable, Identifiable, Equatable {
+    struct Item: Decodable, Equatable {
+        let type: String
+        let id: FlexibleId
+    }
+    struct Entry: Decodable, Equatable {
+        let collection: String
+        let locale: String
+        let slug: String
+        let image: String?
+    }
+    let key: String
+    let item: Item
+    let title: String
+    /// A Carnet entry (an article, a film…): its kind and cover. Nil otherwise.
+    let entry: Entry?
+    let added_by: ServerRoomEvent.Person
+    let added_at: String
+    var id: String { key }
 }
 
 /// A garden entry a conversation is about: `ref` is `<collection>/<locale>/<slug>`.
@@ -1006,9 +1077,12 @@ struct ServerMessage: Decodable, Identifiable {
     /// What this turn cost. Nil for human turns, for local models before the
     /// server started recording, and for providers that report no usage.
     let usage: TurnUsage?
+    /// The link cards a member's message was sent with: an address pasted in
+    /// it, a page shared from Safari. Nil from a server that draws none.
+    let links: [ServerLinkCard]?
     let created_at: String
 
-    init(id: String, role: String, content: String, model: String?, author_id: String? = nil, data: [DataBlock]? = nil, usage: TurnUsage? = nil, created_at: String) {
+    init(id: String, role: String, content: String, model: String?, author_id: String? = nil, data: [DataBlock]? = nil, usage: TurnUsage? = nil, links: [ServerLinkCard]? = nil, created_at: String) {
         self.id = id
         self.role = role
         self.content = content
@@ -1016,7 +1090,24 @@ struct ServerMessage: Decodable, Identifiable {
         self.author_id = author_id
         self.data = data
         self.usage = usage
+        self.links = links
         self.created_at = created_at
+    }
+}
+
+/// What the household's server read of an address — once, for everyone —
+/// for the card under a message. `image` is served by the household.
+struct ServerLinkCard: Codable, Equatable, Hashable {
+    let url: String
+    let title: String
+    let site: String
+    let description: String
+    let image: String?
+
+    /// The card of an address not read yet: its site's name.
+    static func bare(_ url: String) -> ServerLinkCard {
+        let host = URL(string: url)?.host?.replacingOccurrences(of: "www.", with: "") ?? url
+        return ServerLinkCard(url: url, title: "", site: host, description: "", image: nil)
     }
 }
 

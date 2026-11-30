@@ -1293,3 +1293,35 @@
 "mydevices.others_closed" = "The other devices are signed out.";
 "mydevices.only_this" = "No other device is signed in to your account.";
 "mydevices.failed" = "That did not go through. Try again in a moment.";
+
+/* A room's table and the lines of the thread that are not messages (30 November 2026) */
+"table.title" = "On the table · %d";
+"table.mine" = "Kept for me";
+"table.by" = "put there by %@";
+"table.byYou" = "put there by you";
+"table.takeOff" = "Take off the table";
+"table.shareThis" = "Share with the room";
+"table.ask.title" = "Who is « %@ » for?";
+"table.ask.share" = "Share with the room";
+"table.ask.keep" = "Keep for me";
+"table.ask.message" = "Shared, everyone sees it and Maurice reads it whoever speaks. Kept, Maurice reads it only when you are the one asking.";
+"event.table_added" = "%@ put « %@ » on the table";
+"event.table_added.you" = "You put « %@ » on the table";
+"event.table_removed" = "%@ took « %@ » off the table";
+"event.table_removed.you" = "You took « %@ » off the table";
+"event.joined" = "%@ added %@ to the conversation";
+"event.joined.you" = "You added %@ to the conversation";
+"event.joined.toyou" = "%@ added you to the conversation";
+"event.removed" = "%@ took %@ out of the conversation";
+"event.removed.you" = "You took %@ out of the conversation";
+"event.removed.toyou" = "%@ took you out of the conversation";
+"event.left" = "%@ left the conversation";
+"event.left.you" = "You left the conversation";
+"table.failed.title" = "Not shared";
+"table.failed.message" = "« %@ » could not be put on the table. It is kept for you; try again in a moment.";
+"table.card.by" = "%@ put this on the table";
+"table.card.by.you" = "You put this on the table";
+"table.carnet.ask.title" = "Add to your Carnet?";
+"table.carnet.ask.message" = "« %@ » will be in your Carnet, with what was written about it, not the notes of whoever put it here.";
+"table.carnet.ask.add" = "Add";
+"table.carnet.failed" = "Could not reach it just now.";

@@ -1293,3 +1293,35 @@
 "mydevices.others_closed" = "Die anderen Geräte sind abgemeldet.";
 "mydevices.only_this" = "Kein anderes Gerät ist mit deinem Konto angemeldet.";
 "mydevices.failed" = "Das hat nicht geklappt. Versuche es gleich noch einmal.";
+
+/* A room's table and the lines of the thread that are not messages (30 November 2026) */
+"table.title" = "Auf dem Tisch · %d";
+"table.mine" = "Für mich behalten";
+"table.by" = "hingelegt von %@";
+"table.byYou" = "von dir hingelegt";
+"table.takeOff" = "Vom Tisch nehmen";
+"table.shareThis" = "Mit dem Raum teilen";
+"table.ask.title" = "Für wen ist „%@“?";
+"table.ask.share" = "Mit dem Raum teilen";
+"table.ask.keep" = "Für mich behalten";
+"table.ask.message" = "Geteilt sehen es alle, und Maurice liest es, wer auch immer fragt. Behalten liest Maurice es nur, wenn du fragst.";
+"event.table_added" = "%@ hat „%@“ auf den Tisch gelegt";
+"event.table_added.you" = "Du hast „%@“ auf den Tisch gelegt";
+"event.table_removed" = "%@ hat „%@“ vom Tisch genommen";
+"event.table_removed.you" = "Du hast „%@“ vom Tisch genommen";
+"event.joined" = "%@ hat %@ zum Gespräch hinzugefügt";
+"event.joined.you" = "Du hast %@ zum Gespräch hinzugefügt";
+"event.joined.toyou" = "%@ hat dich zum Gespräch hinzugefügt";
+"event.removed" = "%@ hat %@ aus dem Gespräch entfernt";
+"event.removed.you" = "Du hast %@ aus dem Gespräch entfernt";
+"event.removed.toyou" = "%@ hat dich aus dem Gespräch entfernt";
+"event.left" = "%@ hat das Gespräch verlassen";
+"event.left.you" = "Du hast das Gespräch verlassen";
+"table.failed.title" = "Nicht geteilt";
+"table.failed.message" = "„%@“ konnte nicht auf den Tisch gelegt werden. Es bleibt für dich; versuch es gleich noch einmal.";
+"table.card.by" = "%@ hat das auf den Tisch gelegt";
+"table.card.by.you" = "Du hast das auf den Tisch gelegt";
+"table.carnet.ask.title" = "Zu deinem Carnet hinzufügen?";
+"table.carnet.ask.message" = "„%@“ kommt in dein Carnet, mit dem, was darüber geschrieben wurde, ohne die Notizen dessen, der es hingelegt hat.";
+"table.carnet.ask.add" = "Hinzufügen";
+"table.carnet.failed" = "Gerade nicht erreichbar.";

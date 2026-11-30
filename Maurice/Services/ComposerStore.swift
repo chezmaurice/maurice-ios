@@ -155,6 +155,27 @@ final class ComposerStore {
 
     private var conversationId: String?
 
+    // ── A room's table (server: services/composer/roomTable.ts) ──
+    // With several people in the conversation, each item added is either put
+    // on the table — in front of everyone, read by Maurice whoever speaks — or
+    // kept for oneself, as before. The app asks which, every time.
+
+    /// Several people share the conversation: adding an item asks first.
+    var isRoom = false
+    /// The member opened this room: they may take anything off its table.
+    var iOpened = false
+    /// What is on the room's table, oldest first.
+    var table: [ServerTableEntry] = []
+    /// The entry waiting for "Share with the room" or "Keep for me".
+    var askToShare: SearchEntry?
+    /// The household's server answers for the table. A server from before it
+    /// does not: then nothing is asked, and an item is kept as it always was.
+    var tableAvailable = false
+    /// A share that did not go through: said, and the item kept instead.
+    var shareFailed: String?
+    /// The add-context sheet is up: it shows the failure itself.
+    var sheetOpen = false
+
     enum TrayStyle { case cards, chips }
 
     init(session: SessionStore) { self.session = session }
@@ -166,8 +187,21 @@ final class ComposerStore {
 
     func has(_ entryId: String) -> Bool { items.contains { $0.id == entryId } }
 
+    /// Add an entry. In a room, ask first whether it goes on the table.
     func add(_ e: SearchEntry) {
+        guard !has(e.id), !onTable(e) else { return }
+        if isRoom, tableAvailable, conversationId != nil { askToShare = e; return }
+        keep(e)
+    }
+
+    /// Add an entry to the member's own context ("Keep for me", or alone).
+    func keep(_ e: SearchEntry) {
         guard !has(e.id) else { return }
+        items.append(Self.trayItem(e))
+        Task { await reweigh(); await save() }
+    }
+
+    private static func trayItem(_ e: SearchEntry) -> TrayItem {
         var it = TrayItem(type: e.type, rawId: e.rawId, title: e.title, sub: e.sub)
         it.encrypted = e.encrypted
         it.moc = e.moc
@@ -176,12 +210,178 @@ final class ComposerStore {
         if e.type == .note { it.recurse = e.moc }
         if e.type == .folder { it.recurse = true }
         if e.type == .file { it.na = (e.kind == "img" || e.kind == "pdf") }
-        items.append(it)
-        Task { await reweigh(); await save() }
+        return it
     }
 
     func toggle(_ e: SearchEntry) {
         if has(e.id) { remove(e.id) } else { add(e) }
+    }
+
+    // MARK: the room's table
+
+    static func tableKey(_ type: ComposerItemType, _ rawId: String) -> String { "\(type.rawValue):\(rawId)" }
+
+    func onTable(_ e: SearchEntry) -> Bool { table.contains { $0.key == Self.tableKey(e.type, e.rawId) } }
+
+    /// "Share with the room": the entry goes on the table.
+    func share(_ e: SearchEntry) async {
+        guard await put(Self.trayItem(e).payload()) else {
+            // Not lost: kept for the member, and they are told.
+            shareFailed = e.title
+            keep(e)
+            return
+        }
+    }
+
+    /// Put one of the member's own items on the table: it leaves their own
+    /// context (the server moves it), so it is not loaded twice.
+    func shareOwn(_ item: TrayItem) async {
+        guard await put(item.payload()) else { shareFailed = item.title; return }
+        items.removeAll { $0.id == item.id }
+        await reweigh()
+    }
+
+    @discardableResult
+    private func put(_ payload: [String: Any]) async -> Bool {
+        guard let cid = conversationId,
+              let json = await request("POST", "/api/v1/composer/context/\(cid)/table", body: ["item": payload]) as? [String: Any]
+        else { return false }
+        if let t = Self.decodeTable(json["table"]) { table = t }
+        return true
+    }
+
+    func loadTable() async {
+        guard let cid = conversationId,
+              let json = await request("GET", "/api/v1/composer/context/\(cid)/table") as? [String: Any],
+              let t = Self.decodeTable(json["table"]) else { tableAvailable = false; return }
+        tableAvailable = true
+        table = t
+    }
+
+    /// Take an item off the table — for whoever put it there, or opened the room.
+    func takeOff(_ key: String) async {
+        guard let cid = conversationId,
+              let k = key.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+              let json = await request("DELETE", "/api/v1/composer/context/\(cid)/table/\(k)") as? [String: Any],
+              let t = Self.decodeTable(json["table"]) else { return }
+        table = t
+    }
+
+    /// Where an entry is in the member's own Carnet: Carnet's id for it, and
+    /// its page in their garden when it has one.
+    struct CarnetPlace { let ref: String; let webPath: String? }
+
+    private static func place(_ raw: Any?) -> CarnetPlace? {
+        guard let d = raw as? [String: Any], let ref = d["ref"] as? String else { return nil }
+        return CarnetPlace(ref: ref, webPath: d["web_path"] as? String)
+    }
+
+    /// Whether the member has this entry of the table in their Carnet, and
+    /// whether they can add it. Nil when the server could not say.
+    func carnetState(_ key: String) async -> (place: CarnetPlace?, canAdd: Bool)? {
+        guard let cid = conversationId,
+              let k = key.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+              let json = await request("GET", "/api/v1/composer/context/\(cid)/table/\(k)/carnet") as? [String: Any]
+        else { return nil }
+        return (Self.place(json["in_carnet"]), json["can_add"] as? Bool ?? false)
+    }
+
+    /// "Add to your Carnet": shared with the member, an article copied too.
+    /// Where it now is in their Carnet, or nil when it could not be added.
+    func addToCarnet(_ key: String) async -> CarnetPlace? {
+        guard let cid = conversationId,
+              let k = key.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+              let json = await request("POST", "/api/v1/composer/context/\(cid)/table/\(k)/carnet") as? [String: Any]
+        else { return nil }
+        return Self.place(json["in_carnet"])
+    }
+
+    // ── Link cards ──
+    //
+    // An address in the field gets its card above it, as in Messages; the
+    // household's server reads it (POST /api/v1/links/preview). A card taken
+    // back with its ✕ is not sent; the text keeps the address.
+
+    /// Cards read so far, by the address as written.
+    var linkCards: [String: ServerLinkCard] = [:]
+    /// Addresses whose card the member took back from this message.
+    var dismissedLinks: Set<String> = []
+    @ObservationIgnored private var linkLoading: Set<String> = []
+
+    /// The web addresses written out in a text (http and https, as typed), in order.
+    nonisolated static func links(in text: String) -> [String] {
+        guard text.contains("http"),
+              let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+        else { return [] }
+        var found: [String] = []
+        for match in detector.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+            guard let range = Range(match.range, in: text) else { continue }
+            let literal = String(text[range])
+            let lower = literal.lowercased()
+            guard lower.hasPrefix("http://") || lower.hasPrefix("https://"), !found.contains(literal) else { continue }
+            found.append(literal)
+        }
+        return Array(found.prefix(4))
+    }
+
+    /// Ask for the card of every address in the text not read yet.
+    func previewLinks(in text: String) {
+        for url in Self.links(in: text) where linkCards[url] == nil && !linkLoading.contains(url) {
+            linkLoading.insert(url)
+            Task {
+                if let card = await linkCard(url) { linkCards[url] = card }
+                linkLoading.remove(url)
+            }
+        }
+    }
+
+    /// The card of an address; `html` is the page Safari rendered, kept by the
+    /// server so adding the article to a Carnet keeps what was read.
+    func linkCard(_ url: String, html: String? = nil) async -> ServerLinkCard? {
+        var body: [String: Any] = ["url": url]
+        if let html, !html.isEmpty { body["html"] = html }
+        guard let json = await request("POST", "/api/v1/links/preview", body: body),
+              let data = try? JSONSerialization.data(withJSONObject: json) else { return nil }
+        return try? JSONDecoder().decode(ServerLinkCard.self, from: data)
+    }
+
+    /// The cards a message goes with: the addresses in its text not taken
+    /// back, then the articles shared into it.
+    func cardsToSend(text: String, articles: [String]) -> [ServerLinkCard] {
+        let urls = Self.links(in: text).filter { !dismissedLinks.contains($0) } + articles
+        var seen = Set<String>()
+        return urls.filter { seen.insert($0).inserted }.prefix(4).map { linkCards[$0] ?? .bare($0) }
+    }
+
+    /// Whether the member has this page in their Carnet.
+    func linkCarnetState(_ url: String) async -> (place: CarnetPlace?, canAdd: Bool)? {
+        guard let q = url.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+              let json = await request("GET", "/api/v1/links/carnet?url=\(q)") as? [String: Any]
+        else { return nil }
+        return (Self.place(json["in_carnet"]), true)
+    }
+
+    /// Save the page to the member's Carnet; where it now is.
+    func addLinkToCarnet(_ url: String) async -> CarnetPlace? {
+        if let json = await request("POST", "/api/v1/links/carnet", body: ["url": url]) as? [String: Any],
+           let place = Self.place(json["in_carnet"]) {
+            return place
+        }
+        // Already there (409): where.
+        return await linkCarnetState(url)?.place
+    }
+
+    /// A cover the server serves, as an address the app can load.
+    func imageURL(_ path: String?) -> URL? {
+        guard let path, !path.isEmpty else { return nil }
+        if path.hasPrefix("http") { return URL(string: path) }
+        guard let base else { return nil }
+        return URL(string: base + path)
+    }
+
+    nonisolated static func decodeTable(_ raw: Any?) -> [ServerTableEntry]? {
+        guard let raw, let data = try? JSONSerialization.data(withJSONObject: raw) else { return nil }
+        return try? JSONDecoder().decode([ServerTableEntry].self, from: data)
     }
 
     func remove(_ id: String) {
@@ -222,7 +422,11 @@ final class ComposerStore {
         carriedTo = nil
         conversationId = id
         clear()
+        table = []
+        askToShare = nil
+        tableAvailable = false
         await loadSpec()
+        await loadTable()
         await reweigh()
     }
 

@@ -1155,7 +1155,26 @@ struct ContextTray: View {
                 .padding(.horizontal, 14).padding(.bottom, 7)
             }
 
-            if store.items.isEmpty && trimMode {
+            // A room's table: in front of everyone, read by Maurice whoever
+            // speaks. Then the member's own items, kept for their questions.
+            if store.isRoom && !store.table.isEmpty {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(String(format: L("table.title"), store.table.count))
+                        .font(.system(size: 9.5, design: .monospaced)).tracking(0.5)
+                        .textCase(.uppercase).foregroundStyle(theme.inkMute)
+                    ForEach(store.table) { e in TableRow(entry: e, accent: accent) }
+                    if !store.items.isEmpty {
+                        Text(L("table.mine"))
+                            .font(.system(size: 9.5, design: .monospaced)).tracking(0.5)
+                            .textCase(.uppercase).foregroundStyle(theme.inkMute)
+                            .padding(.top, 4)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14).padding(.bottom, 6)
+            }
+
+            if store.items.isEmpty && store.table.isEmpty && trimMode {
                 Text(L("tray.noContextYet"))
                     .font(.system(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -1167,6 +1186,13 @@ struct ContextTray: View {
                     VStack(spacing: openId != nil ? 4 : 6) {
                         ForEach(store.items) { it in
                             TrayCard(item: it, accent: accent, openId: $openId)
+                                .contextMenu {
+                                    if store.isRoom {
+                                        Button {
+                                            Task { await store.shareOwn(it) }
+                                        } label: { Label(L("table.shareThis"), systemImage: "person.2") }
+                                    }
+                                }
                         }
                     }
                     .padding(.horizontal, 12).padding(.bottom, 8)
@@ -1203,6 +1229,12 @@ struct ContextTray: View {
         .background(theme.surface)
         .overlay(alignment: .bottom) { Rectangle().fill(theme.rule).frame(height: 0.5) }
         #endif
+        .alert(L("table.failed.title"),
+               isPresented: Binding(get: { store.shareFailed != nil && !store.sheetOpen }, set: { if !$0 { store.shareFailed = nil } })) {
+            Button("OK") { store.shareFailed = nil }
+        } message: {
+            Text(String(format: L("table.failed.message"), store.shareFailed ?? ""))
+        }
     }
 }
 
@@ -1386,6 +1418,27 @@ struct AddContextSheet: View {
             guard let found = await store.search(q), !Task.isCancelled else { return }
             results = found
         }
+        .confirmationDialog(
+            String(format: L("table.ask.title"), store.askToShare?.title ?? ""),
+            isPresented: Binding(get: { store.askToShare != nil }, set: { if !$0 { store.askToShare = nil } }),
+            titleVisibility: .visible
+        ) {
+            if let e = store.askToShare {
+                Button(L("table.ask.share")) { store.askToShare = nil; Task { await store.share(e) } }
+                Button(L("table.ask.keep")) { store.askToShare = nil; store.keep(e) }
+                Button(L("common.cancel"), role: .cancel) { store.askToShare = nil }
+            }
+        } message: {
+            Text(L("table.ask.message"))
+        }
+        .onAppear { store.sheetOpen = true }
+        .onDisappear { store.sheetOpen = false }
+        .alert(L("table.failed.title"),
+               isPresented: Binding(get: { store.shareFailed != nil }, set: { if !$0 { store.shareFailed = nil } })) {
+            Button("OK") { store.shareFailed = nil }
+        } message: {
+            Text(String(format: L("table.failed.message"), store.shareFailed ?? ""))
+        }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.item]) { result in
             guard case .success(let url) = result else { return }
             let scoped = url.startAccessingSecurityScopedResource()
@@ -1398,7 +1451,8 @@ struct AddContextSheet: View {
     }
 
     private func row(_ e: SearchEntry) -> some View {
-        let on = store.has(e.id)
+        let shared = store.onTable(e)
+        let on = store.has(e.id) || shared
         return Button { store.toggle(e) } label: {
             HStack(spacing: 12) {
                 Image(systemName: typeSymbol(e.type, moc: e.moc, kind: e.kind)).font(.system(size: 16))
@@ -1411,11 +1465,267 @@ struct AddContextSheet: View {
                     Text(e.sub).font(.system(size: 10, design: .monospaced)).foregroundStyle(theme.inkMute).lineLimit(1)
                 }
                 Spacer()
-                Image(systemName: on ? "checkmark.circle.fill" : "plus.circle")
+                Image(systemName: shared ? "person.2.circle.fill" : on ? "checkmark.circle.fill" : "plus.circle")
                     .font(.system(size: 18)).foregroundStyle(on ? accent : theme.inkMute)
             }
         }
         .buttonStyle(.plain)
         .listRowBackground(on ? accent.opacity(0.10) : Color.clear)
+    }
+}
+
+
+// MARK: An item on a room's table
+
+/// One item a participant put on the room's table: what it is, who put it
+/// there, and what can be done with it — an article added to one's own Carnet,
+/// the item taken off by whoever put it there or opened the room.
+struct TableRow: View {
+    @Environment(\.mauriceTheme) private var theme
+    @Environment(ComposerStore.self) private var store
+    let entry: ServerTableEntry
+    let accent: Color
+    private var mine: Bool { entry.added_by.id == store.session.activeUserId }
+    private var type: ComposerItemType { ComposerItemType(rawValue: entry.item.type) ?? .note }
+
+    var body: some View {
+        HStack(spacing: 9) {
+            Image(systemName: typeSymbol(type, moc: false)).font(.system(size: 13))
+                .foregroundStyle(accent.legible(onDark: theme.isDark)).frame(width: 18)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(entry.title).font(.system(size: 12.5)).foregroundStyle(theme.ink).lineLimit(1)
+                Text(mine ? L("table.byYou") : String(format: L("table.by"), entry.added_by.display_name))
+                    .font(.system(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute).lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            if mine || store.iOpened {
+            Menu {
+                if mine || store.iOpened {
+                    Button(role: .destructive) {
+                        Task { await store.takeOff(entry.key) }
+                    } label: { Label(L("table.takeOff"), systemImage: "minus.circle") }
+                }
+            } label: {
+                Image(systemName: "ellipsis").font(.system(size: 13)).foregroundStyle(theme.inkMute)
+                    .frame(width: 26, height: 22).contentShape(Rectangle())
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            }
+        }
+        .padding(.horizontal, 10).padding(.vertical, 7)
+        .background(RoundedRectangle(cornerRadius: 8).fill(theme.bg))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(accent.opacity(0.35), lineWidth: 0.6))
+        .opensTableEntry(key: entry.key, title: entry.title, enabled: entry.entry != nil, store: store)
+    }
+}
+
+// MARK: A Carnet entry of the table, in the thread
+
+/// An article, a film, a series… put on the table: a card as a social app
+/// shows a shared link — who put it there, the cover, the title, the kind.
+/// Tapped, it opens in one's Carnet, or offers to add it there.
+struct TableEntryCard: View {
+    @Environment(\.mauriceTheme) private var theme
+    @Environment(ComposerStore.self) private var store
+    @Environment(SessionStore.self) private var session
+    let event: ServerRoomEvent
+    let item: ServerRoomEvent.Item
+
+    private var byLine: String {
+        event.actor?.id == session.activeUserId ? L("table.card.by.you")
+            : String(format: L("table.card.by"), event.actor?.display_name ?? "?")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 5) {
+                Image(systemName: "tray.and.arrow.down").font(.system(size: 10))
+                Text(byLine).font(.system(size: 11))
+            }
+            .foregroundStyle(theme.inkMute)
+            HStack(alignment: .top, spacing: 12) {
+                cover
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(item.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(theme.ink)
+                        .lineLimit(3).multilineTextAlignment(.leading)
+                    if let c = item.collection {
+                        Text(L("suggest.kind.\(c)")).font(.system(size: 10.5, design: .monospaced))
+                            .textCase(.uppercase).tracking(0.5).foregroundStyle(theme.inkMute)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: 360, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 14).fill(theme.bg))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(theme.rule, lineWidth: 0.6))
+        .opensTableEntry(key: "\(item.type):\(item.id.value)", title: item.title, enabled: true, store: store)
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder private var cover: some View {
+        let shape = RoundedRectangle(cornerRadius: 6)
+        if let url = store.imageURL(item.image) {
+            AsyncImage(url: url) { phase in
+                if let img = phase.image { img.resizable().scaledToFill() }
+                else { shape.fill(theme.rule.opacity(0.5)) }
+            }
+            .frame(width: 64, height: 92).clipShape(shape)
+        } else {
+            shape.fill(theme.rule.opacity(0.5)).frame(width: 64, height: 92)
+                .overlay(Image(systemName: "books.vertical").foregroundStyle(theme.inkMute))
+        }
+    }
+}
+
+/// Tapping an entry of the table, or a link's card: open it in the member's
+/// Carnet when they have it; otherwise ask "Add to your Carnet?", add it, and
+/// open it.
+private struct OpensCarnetEntry: ViewModifier {
+    @Environment(SessionStore.self) private var session
+    let title: String
+    let enabled: Bool
+    let state: () async -> (place: ComposerStore.CarnetPlace?, canAdd: Bool)?
+    let addIt: () async -> ComposerStore.CarnetPlace?
+    @State private var asking = false
+    @State private var failed = false
+
+    func body(content: Content) -> some View {
+        content
+            .contentShape(Rectangle())
+            .onTapGesture { if enabled { Task { await tap() } } }
+            .alert(L("table.carnet.ask.title"), isPresented: $asking) {
+                Button(L("table.carnet.ask.add")) { Task { await add() } }
+                Button(L("common.cancel"), role: .cancel) {}
+            } message: {
+                Text(String(format: L("table.carnet.ask.message"), title))
+            }
+            .alert(L("table.carnet.failed"), isPresented: $failed) { Button("OK") {} }
+    }
+
+    private func tap() async {
+        guard let state = await state() else { failed = true; return }
+        if let place = state.place { await open(place) }
+        else if state.canAdd { asking = true }
+    }
+
+    private func add() async {
+        guard let place = await addIt() else { failed = true; return }
+        await open(place)
+    }
+
+    @MainActor private func open(_ place: ComposerStore.CarnetPlace) async {
+        #if os(iOS)
+        if let url = URL(string: "carnet://entry/\(place.ref)"), await UIApplication.shared.open(url) { return }
+        #endif
+        if let path = place.webPath { await openInGarden(path, session: session) }
+    }
+}
+
+extension View {
+    func opensTableEntry(key: String, title: String, enabled: Bool, store: ComposerStore) -> some View {
+        modifier(OpensCarnetEntry(title: title, enabled: enabled,
+                                  state: { await store.carnetState(key) },
+                                  addIt: { await store.addToCarnet(key) }))
+    }
+
+    func opensLink(_ card: ServerLinkCard, store: ComposerStore) -> some View {
+        modifier(OpensCarnetEntry(title: card.title.isEmpty ? card.url : card.title, enabled: true,
+                                  state: { await store.linkCarnetState(card.url) },
+                                  addIt: { await store.addLinkToCarnet(card.url) }))
+    }
+}
+
+// MARK: A link's card
+
+/// An address in a message, or a page shared from Safari: a card as Messages
+/// draws one — the cover, the site, the title. Tapped, the article opens in
+/// the member's Carnet, or is offered to it.
+struct LinkCardView: View {
+    @Environment(\.mauriceTheme) private var theme
+    @Environment(ComposerStore.self) private var store
+    let card: ServerLinkCard
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let url = store.imageURL(card.image) {
+                AsyncImage(url: url) { phase in
+                    if let img = phase.image { img.resizable().scaledToFill() }
+                    else { Rectangle().fill(theme.rule.opacity(0.4)) }
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 170)
+                .clipped()
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(card.site.uppercased())
+                    .font(.system(size: 10.5, design: .monospaced)).tracking(0.5)
+                    .foregroundStyle(theme.inkMute).lineLimit(1)
+                Text(card.title.isEmpty ? card.url : card.title)
+                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(theme.ink)
+                    .lineLimit(3).multilineTextAlignment(.leading)
+                if !card.description.isEmpty {
+                    Text(card.description).font(.system(size: 12.5)).foregroundStyle(theme.inkSoft)
+                        .lineLimit(2).multilineTextAlignment(.leading)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxWidth: 360, alignment: .leading)
+        .background(theme.bg)
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(theme.rule, lineWidth: 0.6))
+        .opensLink(card, store: store)
+    }
+}
+
+/// A link's card in the composer, above the field, before it is sent.
+struct LinkPreviewTile: View {
+    @Environment(\.mauriceTheme) private var theme
+    @Environment(ComposerStore.self) private var store
+    let card: ServerLinkCard
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if let url = store.imageURL(card.image) {
+                AsyncImage(url: url) { phase in
+                    if let img = phase.image { img.resizable().scaledToFill() }
+                    else { theme.rule.opacity(0.4) }
+                }
+                .frame(width: 48, height: 48)
+                .clipShape(RoundedRectangle(cornerRadius: 5))
+            } else {
+                RoundedRectangle(cornerRadius: 5).fill(theme.rule.opacity(0.4)).frame(width: 48, height: 48)
+                    .overlay(Image(systemName: "link").font(.system(size: 14)).foregroundStyle(theme.inkMute))
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(card.site).font(.system(size: 9, weight: .medium)).foregroundStyle(theme.inkMute).lineLimit(1)
+                Text(card.title.isEmpty ? card.url : card.title)
+                    .font(.system(size: 10.5, weight: .semibold)).foregroundStyle(theme.ink)
+                    .lineLimit(2).multilineTextAlignment(.leading)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(6)
+        .frame(width: 220, height: 60, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 6).fill(theme.codeBg))
+        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(theme.rule, lineWidth: 0.5))
+    }
+}
+
+/// The addresses of a message drawn as cards: its text leaves out a shared
+/// article they stand for (see `ReplyText`).
+private struct LinkCardURLsKey: EnvironmentKey {
+    static let defaultValue: Set<String> = []
+}
+
+extension EnvironmentValues {
+    var linkCardURLs: Set<String> {
+        get { self[LinkCardURLsKey.self] }
+        set { self[LinkCardURLsKey.self] = newValue }
     }
 }

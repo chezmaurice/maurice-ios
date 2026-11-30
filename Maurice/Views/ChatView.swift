@@ -137,6 +137,15 @@ struct ChatView: View {
             // question creates.
             chat.onCreated = { [composer] id in await composer.carryTo(id) }
         }
+        // A room asks, at every item added, whether it goes on the table; its
+        // opener may take anything off it. The table follows the socket.
+        .onChange(of: chat.participants.map(\.member_id), initial: true) { _, _ in
+            composer.isRoom = chat.isRoom
+            composer.iOpened = chat.participants.contains { $0.member_id == session.activeUserId && $0.role == "owner" }
+        }
+        .onChange(of: chat.roomTable) { _, table in
+            if let table { composer.table = table }
+        }
         .task(id: chat.activeConversationId) {
             // A freshly opened thread follows to the latest; the one a first
             // question has just created keeps that question pinned.
@@ -278,17 +287,40 @@ struct ChatView: View {
         chat.finishing.flatMap { $0.conversationId == chat.activeConversationId ? $0 : nil }
     }
 
+    /// The room's events that fall before message `index` and after the one
+    /// before it; at `messages.count`, those after the last message.
+    private func eventsBefore(_ index: Int) -> [ServerRoomEvent] {
+        guard !chat.roomEvents.isEmpty else { return [] }
+        let msgs = chat.messages
+        let lower = index > 0 && index - 1 < msgs.count ? msgs[index - 1].created_at : nil
+        let upper = index < msgs.count ? msgs[index].created_at : nil
+        return chat.roomEvents.filter { e in
+            (lower.map { e.created_at > $0 } ?? true) && (upper.map { e.created_at <= $0 } ?? true)
+        }
+    }
+
     /// The scrolling conversation (or the empty state) + an error banner.
     @ViewBuilder
     private var streamView: some View {
         VStack(spacing: 0) {
-            if !chat.messages.isEmpty {
+            // A room whose only lines are events (someone added, an item put on
+            // the table) is a thread already, not the empty page.
+            if !chat.messages.isEmpty || !chat.roomEvents.isEmpty {
                 GeometryReader { outer in
                   ScrollViewReader { proxy in
                    ZStack(alignment: .bottom) {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 22) {
                             ForEach(Array(chat.messages.enumerated()), id: \.element.id) { index, message in
+                                // What happened in the room since the message
+                                // before: an item put on the table, someone in.
+                                ForEach(eventsBefore(index)) { e in
+                                    if e.kind == "table_added", let item = e.data.item, item.collection != nil {
+                                    TableEntryCard(event: e, item: item)
+                                } else {
+                                    RoomEventLine(event: e) { if e.kind.hasPrefix("table_") { trayOpen = true } }
+                                }
+                                }
                                 // A reply still typing out is drawn by the
                                 // streaming row below until it is done.
                                 if message.id != finishing?.id {
@@ -299,6 +331,14 @@ struct ChatView: View {
                                                 PinMarker(cap: outer.size.height / 3)
                                             }
                                         }
+                                }
+                            }
+
+                            ForEach(eventsBefore(chat.messages.count)) { e in
+                                if e.kind == "table_added", let item = e.data.item, item.collection != nil {
+                                    TableEntryCard(event: e, item: item)
+                                } else {
+                                    RoomEventLine(event: e) { if e.kind.hasPrefix("table_") { trayOpen = true } }
                                 }
                             }
 
@@ -587,6 +627,7 @@ struct ChatView: View {
         guard !text.isEmpty || !images.isEmpty else { return }
         let typed = inputText
         let pastes = pendingPastes
+        let links = linkCardsToSend()
         inputText = ""
         pendingImages = []
         pendingPastes = []
@@ -597,7 +638,7 @@ struct ChatView: View {
             // Not sent — no conversation could be made for it, or ⏹ came
             // first: the question goes back in the composer, unless another
             // has been started there meanwhile.
-            guard await !chat.send(text, images: images) else { return }
+            guard await !chat.send(text, images: images, links: links) else { return }
             armPin = false
             guard inputText.isEmpty, pendingImages.isEmpty, pendingPastes.isEmpty else { return }
             inputText = typed
@@ -621,13 +662,26 @@ struct ChatView: View {
                                       pastes: pendingPastes)
         let images = pendingImages
         guard !text.isEmpty || !images.isEmpty else { return }
+        let links = linkCardsToSend()
         inputText = ""
         pendingImages = []
         pendingPastes = []
         trayOpen = false
         dismissKeyboard()
         armPin = true
-        Task { await chat.postBubble(text, images: images) }
+        Task { await chat.postBubble(text, images: images, links: links) }
+    }
+
+    /// The cards the message goes with: the addresses typed in it, then the
+    /// articles shared into it. The ✕ taken on one is forgotten once sent.
+    private func linkCardsToSend() -> [ServerLinkCard] {
+        let articles = pendingPastes.compactMap { paste -> String? in
+            if case .article(let a) = paste, !a.url.isEmpty { return a.url }
+            return nil
+        }
+        let cards = composer.cardsToSend(text: inputText, articles: articles)
+        composer.dismissedLinks = []
+        return cards
     }
 
     /// The content's padding under the end of the text.
@@ -1563,10 +1617,18 @@ private struct MessageRow: View {
                 .contextMenu { roomSafetyMenu }
             }
         }
-        if !textContent.isEmpty {
-            SelectableMarkdown(text: textContent, menu: roomMenuItems)
-        } else if paths.isEmpty {
-            SelectableMarkdown(text: message.content, menu: roomMenuItems)
+        let links = message.links ?? []
+        Group {
+            if !textContent.isEmpty {
+                SelectableMarkdown(text: textContent, menu: roomMenuItems)
+            } else if paths.isEmpty {
+                SelectableMarkdown(text: message.content, menu: roomMenuItems)
+            }
+        }
+        .environment(\.linkCardURLs, Set(links.map(\.url)))
+        ForEach(links, id: \.url) { card in
+            LinkCardView(card: card)
+                .contextMenu { roomSafetyMenu }
         }
         if let blocks = message.data, DataCardStack.hasCards(blocks) {
             DataCardStack(blocks: blocks)
@@ -3161,7 +3223,14 @@ private struct ComposerBar: View {
         pendingImages = []
         Task {
             await chat.startNewConversation()
+            // The card first, from the page Safari rendered: kept by the
+            // server, it is what "Add to your Carnet" saves.
+            async let card = composer.linkCard(page.url, html: page.html.isEmpty ? nil : page.html)
             let article = await chat.readSharedArticle(page)
+            if let card = await card {
+                composer.linkCards[page.url] = card
+                if article.url != page.url { composer.linkCards[article.url] = card }
+            }
             readingArticle = nil
             pendingPastes.append(.article(article))
             let quote = page.selection.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -3556,13 +3625,21 @@ private struct ComposerBar: View {
         chat.messages.isEmpty ? chat.activeEntry : nil
     }
 
+    /// The cards of the addresses typed in the field, once read, not taken back.
+    private var typedLinkCards: [ServerLinkCard] {
+        ComposerStore.links(in: inputText)
+            .filter { !composer.dismissedLinks.contains($0) }
+            .compactMap { composer.linkCards[$0] }
+    }
+
     var body: some View {
         VStack(spacing: 8) {
             VStack(spacing: 8) {
                 // Long pastes and shared articles, then photos, in the order
                 // they were added; each can be taken back on its own, and a
                 // paste opened in full.
-                if !pendingPastes.isEmpty || !pendingImages.isEmpty || readingArticle != nil || heldEntry != nil {
+                if !pendingPastes.isEmpty || !pendingImages.isEmpty || readingArticle != nil || heldEntry != nil
+                    || !typedLinkCards.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             // A new conversation held from a garden entry
@@ -3588,9 +3665,19 @@ private struct ComposerBar: View {
                             if let readingArticle {
                                 ReadingArticleTile(label: readingArticle)
                             }
+                            ForEach(typedLinkCards, id: \.url) { card in
+                                LinkPreviewTile(card: card)
+                                    .overlay(alignment: .topTrailing) {
+                                        removeButton { composer.dismissedLinks.insert(card.url) }
+                                    }
+                            }
                             ForEach(Array(pendingPastes.enumerated()), id: \.offset) { index, paste in
                                 Button { openPaste = PendingPaste(id: index) } label: {
-                                    PastedTextTile(snippet: paste)
+                                    if case .article(let a) = paste, let card = composer.linkCards[a.url] {
+                                        LinkPreviewTile(card: card)
+                                    } else {
+                                        PastedTextTile(snippet: paste)
+                                    }
                                 }
                                 .buttonStyle(.plain)
                                 .overlay(alignment: .topTrailing) {
@@ -3864,6 +3951,12 @@ private struct ComposerBar: View {
             // Floating glass field (the dock provides the horizontal margin).
             // Liquid Glass on OS 26+, a tinted material before.
             .glassPanel(theme, cornerRadius: 22)
+        }
+        // An address in the field gets its card once the typing pauses.
+        .task(id: inputText) {
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            composer.previewLinks(in: inputText)
         }
         // Dictated text is appended, not assigned: you may have typed a few words
         // before reaching for the mic, and losing them would be worse than a
@@ -4586,5 +4679,71 @@ private struct ReceivedConversationBand: View {
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(theme.surface))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(theme.rule, lineWidth: 0.5))
+    }
+}
+
+
+// MARK: A line of the room that is not a message
+
+/// "Anna put « Allotment » on the table", "Anna added Ben": centred, small,
+/// between the messages. A line about the table opens the context tray, where
+/// the item is — and, for an article, "Add to my Carnet".
+struct RoomEventLine: View {
+    @Environment(\.mauriceTheme) private var theme
+    @Environment(SessionStore.self) private var session
+    let event: ServerRoomEvent
+    var onTap: () -> Void = {}
+
+    private func isMe(_ p: ServerRoomEvent.Person?) -> Bool { p?.id == session.activeUserId }
+
+    // Each sentence has its own form when "you" did it or had it done to you:
+    // the verb agrees ("Vous avez posé", "Anna vous a ajouté").
+    private var text: String {
+        let who = event.actor?.display_name ?? "?"
+        let title = event.data.item?.title ?? ""
+        let member = event.data.member?.display_name ?? "?"
+        switch event.kind {
+        case "table_added":
+            return isMe(event.actor) ? String(format: L("event.table_added.you"), title)
+                                     : String(format: L("event.table_added"), who, title)
+        case "table_removed":
+            return isMe(event.actor) ? String(format: L("event.table_removed.you"), title)
+                                     : String(format: L("event.table_removed"), who, title)
+        case "joined", "removed":
+            let k = "event.\(event.kind)"
+            if isMe(event.actor) { return String(format: L("\(k).you"), member) }
+            if isMe(event.data.member) { return String(format: L("\(k).toyou"), who) }
+            return String(format: L(k), who, member)
+        case "left":
+            return isMe(event.actor) ? L("event.left.you") : String(format: L("event.left"), who)
+        default: return ""
+        }
+    }
+
+    private var symbol: String {
+        switch event.kind {
+        case "table_added": return "tray.and.arrow.down"
+        case "table_removed": return "tray.and.arrow.up"
+        case "joined": return "person.badge.plus"
+        default: return "person.badge.minus"
+        }
+    }
+
+    var body: some View {
+        if !text.isEmpty {
+            Button(action: onTap) {
+                HStack(spacing: 6) {
+                    Image(systemName: symbol).font(.system(size: 10))
+                    Text(text).font(.system(size: 11.5)).multilineTextAlignment(.center)
+                }
+                .foregroundStyle(theme.inkMute)
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .background(Capsule().fill(theme.bg.opacity(0.6)))
+                .overlay(Capsule().strokeBorder(theme.rule, lineWidth: 0.5))
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity)
+            .accessibilityLabel(text)
+        }
     }
 }

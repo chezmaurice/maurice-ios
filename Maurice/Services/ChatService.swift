@@ -180,6 +180,12 @@ final class ChatService {
     // ── Rooms ───────────────────────────────────────────────────
     /// Participants of the active room (the owner alone for a 1:1 chat).
     var participants: [ServerParticipant] = []
+    /// The lines of the active room's thread that are not messages: an item
+    /// put on the table or taken off, someone joining or leaving.
+    var roomEvents: [ServerRoomEvent] = []
+    /// The room's table as the socket last told it — the composer follows it.
+    /// Nil until the socket says something.
+    var roomTable: [ServerTableEntry]?
     /// Household roster, for the "add member" picker.
     var roster: [ServerUser] = []
     /// Someone summoned Maurice and his reply hasn't landed — shown to observers
@@ -257,6 +263,7 @@ final class ChatService {
         let message: ServerMessage
         let text: String
         let images: [Data]
+        let links: [ServerLinkCard]
         /// The server's messages known when it was sent: a message of the
         /// member's that is not among them is this question, arrived.
         let before: Set<String>
@@ -727,6 +734,7 @@ final class ChatService {
             messagesLoadedFor = convo.id
             currentMauriceId = mauriceId  // sticky for this thread; nil = everyday
             messages = []
+            roomEvents = []
             knownIds = []
             pendingSummon = false
             // Held from no entry: the one the previous thread was held from
@@ -793,6 +801,7 @@ final class ChatService {
             Task { await loadMessages(for: nextId) }
         } else {
             messages = []
+            roomEvents = []
             participants = []
             knownIds = []
             activeEntry = nil
@@ -823,6 +832,7 @@ final class ChatService {
         conversations.removeAll { $0.id == id }
         activeConversationId = conversations.first?.id
         messages = []
+        roomEvents = []
         knownIds = []
     }
 
@@ -890,6 +900,7 @@ final class ChatService {
         activeConversationId = nil
         messagesLoadedFor = nil
         messages = []
+        roomEvents = []
         participants = []
         activeEntry = nil
         knownIds = []
@@ -915,6 +926,8 @@ final class ChatService {
             messages = keepingUnsent(detail.messages, in: conversationId)
             notice = nil
             participants = detail.participants ?? []
+            roomEvents = detail.events ?? []
+            roomTable = nil
             activeEntry = detail.entry
             if detail.read_only == true {
                 receivedFrom[conversationId] = detail.imported_from ?? ""
@@ -965,6 +978,7 @@ final class ChatService {
         let thread = keepingUnsent(detail.messages, in: id)
         if !Self.sameThread(messages, thread) { messages = thread }
         participants = detail.participants ?? []
+        if let events = detail.events, events != roomEvents { roomEvents = events }
         knownIds = Set(detail.messages.map { $0.id })
         pendingSummon = false
     }
@@ -1014,6 +1028,10 @@ final class ChatService {
             if let m = event.message { mergeIncoming(m) }
         case "participants":
             if let p = event.participants { participants = p }
+        case "event":
+            if let e = event.event, !roomEvents.contains(where: { $0.id == e.id }) { roomEvents.append(e) }
+        case "table":
+            if let table = event.table { roomTable = table }
         case "summoned":
             // Observers (who didn't summon) get a "Maurice is thinking" hint.
             if !isStreaming { pendingSummon = true }
@@ -1190,7 +1208,7 @@ final class ChatService {
     /// be created, ⏹ before it left: the caller still has the text and puts
     /// it back in the composer.
     @discardableResult
-    func send(_ text: String, images: [Data] = []) async -> Bool {
+    func send(_ text: String, images: [Data] = [], links: [ServerLinkCard] = []) async -> Bool {
         guard api != nil, token != nil else { return false }
         // One at a time. A second question sent while the first was still
         // waiting for its conversation started a second follower.
@@ -1226,19 +1244,20 @@ final class ChatService {
             content: displayContent,
             model: nil,
             author_id: session.activeUserId,
+            links: links.isEmpty ? nil : links,
             created_at: ISO8601DateFormatter().string(from: Date())
         )
         messages.append(userMsg)
         unsent = UnsentQuestion(convoId: convoId, message: userMsg, text: text, images: images,
-                                before: knownIds)
+                                links: links, before: knownIds)
 
         await runAssistantStream(convoId: convoId, content: text, imageDataUris: Self.dataUris(images),
-                                 mauriceId: currentMauriceId)
+                                 mauriceId: currentMauriceId, links: links.map(\.url))
         return true
     }
 
     /// 💬 — post a human-only turn to the room without summoning any Maurice.
-    func postBubble(_ text: String, images: [Data] = []) async {
+    func postBubble(_ text: String, images: [Data] = [], links: [ServerLinkCard] = []) async {
         guard let api, let token else { return }
         if activeConversationId == nil {
             await createConversation()
@@ -1248,12 +1267,13 @@ final class ChatService {
 
         messages.append(ServerMessage(
             id: UUID().uuidString, role: "user", content: Self.displayContent(text, imageCount: images.count),
-            model: nil, author_id: session.activeUserId,
+            model: nil, author_id: session.activeUserId, links: links.isEmpty ? nil : links,
             created_at: ISO8601DateFormatter().string(from: Date())
         ))
         let _: OkResponse? = try? await api.post(
             "/api/conversations/\(convoId)/messages",
-            body: BubblePost(content: text, summon: false, images: Self.dataUris(images)), token: token)
+            body: BubblePost(content: text, summon: false, images: Self.dataUris(images), links: links.map(\.url)),
+            token: token)
     }
 
     /// The local message shown until the server's copy arrives: one placeholder
@@ -1386,7 +1406,8 @@ final class ChatService {
         content: String,
         imageDataUris: [String],
         regenerate: Bool = false,
-        mauriceId: String? = nil
+        mauriceId: String? = nil,
+        links: [String] = []
     ) async {
         guard let api, let token else { return }
         await followTurn(convoId: convoId, api: api, token: token) {
@@ -1397,7 +1418,8 @@ final class ChatService {
                 token: token,
                 regenerate: regenerate,
                 summon: true,
-                mauriceId: mauriceId
+                mauriceId: mauriceId,
+                links: links
             )
         }
     }
@@ -1759,6 +1781,7 @@ final class ChatService {
         userSocket = nil // reconnects for the new user via loadConversations()
         conversations = []
         messages = []
+        roomEvents = []
         participants = []
         roster = []
         knownIds = []
@@ -2117,11 +2140,15 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
 ///   "message"      → a new authored message (human or Maurice)
 ///   "participants" → the room roster changed
 ///   "summoned"     → someone @-mentioned Maurice; he's about to reply
+///   "event"        → a line of the thread that is not a message
+///   "table"        → the room's table changed
 struct RoomEvent: Decodable {
     let type: String
     let message: ServerMessage?
     let participants: [ServerParticipant]?
     let by: String?
+    let event: ServerRoomEvent?
+    let table: [ServerTableEntry]?
 }
 
 /// Events on the global per-user channel (/api/me/ws): you were added to a

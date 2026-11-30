@@ -1293,3 +1293,35 @@
 "mydevices.others_closed" = "Gli altri dispositivi sono disconnessi.";
 "mydevices.only_this" = "Nessun altro dispositivo è collegato al tuo account.";
 "mydevices.failed" = "Non è andata a buon fine. Riprova tra un momento.";
+
+/* A room's table and the lines of the thread that are not messages (30 November 2026) */
+"table.title" = "Sul tavolo · %d";
+"table.mine" = "Solo per me";
+"table.by" = "messo da %@";
+"table.byYou" = "messo da te";
+"table.takeOff" = "Togli dal tavolo";
+"table.shareThis" = "Condividi con la stanza";
+"table.ask.title" = "Per chi è «%@»?";
+"table.ask.share" = "Condividi con la stanza";
+"table.ask.keep" = "Solo per me";
+"table.ask.message" = "Condiviso, lo vedono tutti e Maurice lo legge chiunque parli. Solo per te, Maurice lo legge solo quando sei tu a chiedere.";
+"event.table_added" = "%@ ha messo «%@» sul tavolo";
+"event.table_added.you" = "Hai messo «%@» sul tavolo";
+"event.table_removed" = "%@ ha tolto «%@» dal tavolo";
+"event.table_removed.you" = "Hai tolto «%@» dal tavolo";
+"event.joined" = "%@ ha aggiunto %@ alla conversazione";
+"event.joined.you" = "Hai aggiunto %@ alla conversazione";
+"event.joined.toyou" = "%@ ti ha aggiunto alla conversazione";
+"event.removed" = "%@ ha tolto %@ dalla conversazione";
+"event.removed.you" = "Hai tolto %@ dalla conversazione";
+"event.removed.toyou" = "%@ ti ha tolto dalla conversazione";
+"event.left" = "%@ ha lasciato la conversazione";
+"event.left.you" = "Hai lasciato la conversazione";
+"table.failed.title" = "Non condiviso";
+"table.failed.message" = "«%@» non è stato messo sul tavolo. Resta solo per te; riprova tra poco.";
+"table.card.by" = "%@ ha messo questo sul tavolo";
+"table.card.by.you" = "Hai messo questo sul tavolo";
+"table.carnet.ask.title" = "Aggiungere al tuo Carnet?";
+"table.carnet.ask.message" = "«%@» sarà nel tuo Carnet, con quello che ne è stato scritto, senza le note di chi l’ha messo.";
+"table.carnet.ask.add" = "Aggiungi";
+"table.carnet.failed" = "Non raggiungibile in questo momento.";

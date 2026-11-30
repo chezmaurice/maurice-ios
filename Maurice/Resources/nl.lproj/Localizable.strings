@@ -1294,3 +1294,35 @@
 "mydevices.others_closed" = "De andere apparaten zijn afgemeld.";
 "mydevices.only_this" = "Er is geen ander apparaat op je account aangemeld.";
 "mydevices.failed" = "Dat is niet gelukt. Probeer het zo opnieuw.";
+
+/* A room's table and the lines of the thread that are not messages (30 November 2026) */
+"table.title" = "Op tafel · %d";
+"table.mine" = "Voor mezelf";
+"table.by" = "neergelegd door %@";
+"table.byYou" = "door jou neergelegd";
+"table.takeOff" = "Van tafel halen";
+"table.shareThis" = "Delen met de kamer";
+"table.ask.title" = "Voor wie is ‘%@’?";
+"table.ask.share" = "Delen met de kamer";
+"table.ask.keep" = "Voor mezelf";
+"table.ask.message" = "Gedeeld ziet iedereen het en leest Maurice het, wie er ook spreekt. Voor jezelf leest Maurice het alleen als jij iets vraagt.";
+"event.table_added" = "%@ legde ‘%@’ op tafel";
+"event.table_added.you" = "Je legde ‘%@’ op tafel";
+"event.table_removed" = "%@ haalde ‘%@’ van tafel";
+"event.table_removed.you" = "Je haalde ‘%@’ van tafel";
+"event.joined" = "%@ voegde %@ toe aan het gesprek";
+"event.joined.you" = "Je voegde %@ toe aan het gesprek";
+"event.joined.toyou" = "%@ voegde je toe aan het gesprek";
+"event.removed" = "%@ haalde %@ uit het gesprek";
+"event.removed.you" = "Je haalde %@ uit het gesprek";
+"event.removed.toyou" = "%@ haalde je uit het gesprek";
+"event.left" = "%@ verliet het gesprek";
+"event.left.you" = "Je verliet het gesprek";
+"table.failed.title" = "Niet gedeeld";
+"table.failed.message" = "‘%@’ kon niet op tafel worden gelegd. Het blijft voor jou; probeer het zo opnieuw.";
+"table.card.by" = "%@ legde dit op tafel";
+"table.card.by.you" = "Je legde dit op tafel";
+"table.carnet.ask.title" = "Toevoegen aan je Carnet?";
+"table.carnet.ask.message" = "‘%@’ komt in je Carnet, met wat erover geschreven is, zonder de notities van wie het neerlegde.";
+"table.carnet.ask.add" = "Toevoegen";
+"table.carnet.failed" = "Nu even niet bereikbaar.";

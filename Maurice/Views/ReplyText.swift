@@ -1132,6 +1132,7 @@ struct ReplyText: View {
     var menu: [ReplyMenuItem] = []
     @Environment(\.mauriceTheme) private var theme
     @Environment(\.openURL) private var openURL
+    @Environment(\.linkCardURLs) private var linkCardURLs
 
     var body: some View {
         let doc = ReplyDocument.make(markdown, style: ReplyStyle(theme))
@@ -1144,7 +1145,10 @@ struct ReplyText: View {
                 case .paste(let text):
                     PastedTextCard(snippet: .paste(text), theme: theme)
                 case .article(let article):
-                    PastedTextCard(snippet: .article(article), theme: theme)
+                    // Its card stands under the message (LinkCardView).
+                    if !linkCardURLs.contains(article.url) {
+                        PastedTextCard(snippet: .article(article), theme: theme)
+                    }
                 }
             }
         }
