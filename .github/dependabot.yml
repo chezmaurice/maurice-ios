@@ -1,0 +1,13 @@
+# Dependency updates, proposed as pull requests once a week. Nothing is
+# updated by itself: each proposal is merged, or not, by hand.
+#
+# Only the workflows' actions: the app's Swift packages are declared in the
+# Xcode project, a form Dependabot does not read.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 3
+    groups:
+      actions: { patterns: ["*"] }
