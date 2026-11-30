@@ -11,6 +11,8 @@
  */
 import { createSign } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
+/** A name built from what Apple gives, as one file name in OUT: never a path. */
+const safeName = (name: unknown) => String(name).replace(/[^\w.-]/g, "_").replace(/^\.+/, "_") || "file";
 const KEY_ID = process.env.ASC_KEY_ID!, ISSUER = process.env.ASC_ISSUER_ID!;
 const key = readFileSync(`${process.env.HOME}/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8`, "utf8");
 const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -40,10 +42,10 @@ for (const kind of ["betaFeedbackCrashSubmissions", "betaFeedbackScreenshotSubmi
         try {
           const cl = await api(`/v1/betaFeedbackCrashSubmissions/${d.id}/crashLog`);
           const url = cl.data?.attributes?.url; console.log("crashLog url:", url ? "yes" : cl);
-          if (url) { const txt = await (await fetch(url)).text(); writeFileSync(`${process.env.OUT}/crash-${d.id}.txt`, txt); console.log("saved", txt.length, "bytes"); }
+          if (url) { const txt = await (await fetch(url)).text(); writeFileSync(`${process.env.OUT}/${safeName(`crash-${d.id}.txt`)}`, txt); console.log("saved", txt.length, "bytes"); }
         } catch (e) { console.log("crashLog:", String(e).slice(0, 300)); }
       } else {
-        for (const im of a.screenshots ?? []) { try { const bin = await (await fetch(im.url)).arrayBuffer(); const f = `${process.env.OUT}/shot-${d.id}-${im.fileName ?? "png"}`; writeFileSync(f, Buffer.from(bin)); console.log("saved", f); } catch (e) { console.log("shot:", String(e).slice(0,200)); } }
+        for (const im of a.screenshots ?? []) { try { const bin = await (await fetch(im.url)).arrayBuffer(); const f = `${process.env.OUT}/${safeName(`shot-${d.id}-${im.fileName ?? "png"}`)}`; writeFileSync(f, Buffer.from(bin)); console.log("saved", f); } catch (e) { console.log("shot:", String(e).slice(0,200)); } }
       }
     }
   } catch (e) { console.log(`${kind}:`, String(e).slice(0, 400)); }
