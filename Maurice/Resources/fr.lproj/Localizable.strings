@@ -1325,3 +1325,6 @@
 "table.carnet.ask.message" = "« %@ » rejoindra votre Carnet, avec ce qui en a été écrit, sans les notes de celui qui l’a posé.";
 "table.carnet.ask.add" = "Ajouter";
 "table.carnet.failed" = "Impossible de l’atteindre pour l’instant.";
+"link.open.browser" = "Ouvrir dans le navigateur";
+"link.open.carnet" = "Ouvrir dans Carnet";
+"link.add.carnet" = "Enregistrer dans Carnet";

@@ -1326,3 +1326,6 @@
 "table.carnet.ask.message" = "‘%@’ komt in je Carnet, met wat erover geschreven is, zonder de notities van wie het neerlegde.";
 "table.carnet.ask.add" = "Toevoegen";
 "table.carnet.failed" = "Nu even niet bereikbaar.";
+"link.open.browser" = "Openen in de browser";
+"link.open.carnet" = "Openen in Carnet";
+"link.add.carnet" = "Bewaren in Carnet";

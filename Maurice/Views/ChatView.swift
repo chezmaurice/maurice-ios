@@ -1499,6 +1499,31 @@ private struct MessageRow: View {
         #endif
     }
 
+    /// The link cards the message was sent with.
+    private var links: [ServerLinkCard] { message.links ?? [] }
+
+    /// Whether the message has anything for a bubble besides its cards: a
+    /// page shared from Safari is an article block its card stands for.
+    private var bubbleHasText: Bool {
+        if !imagePaths.isEmpty { return true }
+        let carded = Set(links.map(\.url))
+        let text = textContent.isEmpty ? message.content : textContent
+        return ReplyDocument.make(text, style: ReplyStyle(theme)).pieces.contains {
+            if case .article(let a) = $0 { return !carded.contains(a.url) }
+            return true
+        }
+    }
+
+    /// In a room, the sender's name over what they sent; in a 1:1 it's unambiguous.
+    @ViewBuilder
+    private var senderName: some View {
+        if chat.isRoom, let name = userDisplayName {
+            Text(name)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle((authorParticipant?.color ?? session.activeDeviceUser?.color ?? theme.inkMute).legible(onDark: theme.isDark))
+        }
+    }
+
     /// Desktop window: avatar gutter + uppercase name row.
     private var desktopBody: some View {
         HStack(alignment: .top, spacing: 14) {
@@ -1518,20 +1543,32 @@ private struct MessageRow: View {
     private var phoneBody: some View {
         Group {
             if message.role == "user" {
-                HStack(spacing: 0) {
-                    Spacer(minLength: 40)
-                    VStack(alignment: .leading, spacing: 4) {
-                        // In a room, name the sender; in a 1:1 it's unambiguous.
-                        if chat.isRoom, let name = userDisplayName {
-                            Text(name)
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle((authorParticipant?.color ?? session.activeDeviceUser?.color ?? theme.inkMute).legible(onDark: theme.isDark))
+                // A page shared from Safari is its card alone: no bubble.
+                if bubbleHasText {
+                    HStack(spacing: 0) {
+                        Spacer(minLength: 40)
+                        VStack(alignment: .leading, spacing: 4) {
+                            senderName
+                            messageContent
                         }
-                        messageContent
+                        .padding(.horizontal, 15)
+                        .padding(.vertical, 11)
+                        .background(RoundedRectangle(cornerRadius: 18).fill(theme.surfaceAlt))
                     }
-                    .padding(.horizontal, 15)
-                    .padding(.vertical, 11)
-                    .background(RoundedRectangle(cornerRadius: 18).fill(theme.surfaceAlt))
+                } else if links.isEmpty {
+                    // Nothing to draw outside a bubble: the message as it is.
+                    HStack(spacing: 0) { Spacer(minLength: 40); messageContent }
+                } else {
+                    senderName.frame(maxWidth: .infinity, alignment: .trailing)
+                }
+                // The cards follow the bubble in the thread, on its side,
+                // as a table's cards do — not inside it.
+                ForEach(links, id: \.url) { card in
+                    HStack(spacing: 0) {
+                        Spacer(minLength: 40)
+                        LinkCardView(card: card)
+                            .contextMenu { roomSafetyMenu }
+                    }
                 }
                 if isLast, chat.lastTurnUnanswered {
                     replayRow.frame(maxWidth: .infinity, alignment: .trailing)
@@ -1617,7 +1654,6 @@ private struct MessageRow: View {
                 .contextMenu { roomSafetyMenu }
             }
         }
-        let links = message.links ?? []
         Group {
             if !textContent.isEmpty {
                 SelectableMarkdown(text: textContent, menu: roomMenuItems)
@@ -1626,10 +1662,14 @@ private struct MessageRow: View {
             }
         }
         .environment(\.linkCardURLs, Set(links.map(\.url)))
+        #if os(macOS)
+        // The Mac draws no bubble: the cards follow the text in its column.
+        // The phone draws them after the bubble (phoneBody).
         ForEach(links, id: \.url) { card in
             LinkCardView(card: card)
                 .contextMenu { roomSafetyMenu }
         }
+        #endif
         if let blocks = message.data, DataCardStack.hasCards(blocks) {
             DataCardStack(blocks: blocks)
                 .contextMenu { roomSafetyMenu }
@@ -3209,9 +3249,9 @@ private struct ComposerBar: View {
         #endif
     }
 
-    /// Lay an article shared from another app (ShareInbox) in the composer of
-    /// a new conversation, as a card the way a long paste is: the share is a
-    /// fresh start, like the Action Button's, so the field is cleared too. The
+    /// Put an article shared from another app (ShareInbox) in a new
+    /// conversation, as its link card in the thread: the share is a fresh
+    /// start, like the Action Button's, so the field is cleared too. The
     /// passage highlighted in Safari goes in the field as a quote — it is
     /// usually what the question will be about.
     private func takeSharedArticle() {
@@ -3227,12 +3267,18 @@ private struct ComposerBar: View {
             // server, it is what "Add to your Carnet" saves.
             async let card = composer.linkCard(page.url, html: page.html.isEmpty ? nil : page.html)
             let article = await chat.readSharedArticle(page)
-            if let card = await card {
-                composer.linkCards[page.url] = card
-                if article.url != page.url { composer.linkCards[article.url] = card }
-            }
+            let read = await card
             readingArticle = nil
-            pendingPastes.append(.article(article))
+            // Shared is put on the table: the card goes straight into the
+            // thread, Maurice silent, the article's text with it for the
+            // question that may follow. The card is the address the message
+            // holds (the article's, which may be the canonical one).
+            let address = article.url.isEmpty ? page.url : article.url
+            let shown = read.map { ServerLinkCard(url: address, title: $0.title, site: $0.site,
+                                                  description: $0.description, image: $0.image) }
+                ?? .bare(address)
+            composer.linkCards[address] = shown
+            await chat.postBubble(PastedText.compose("", pastes: [.article(article)]), links: [shown])
             let quote = page.selection.trimmingCharacters(in: .whitespacesAndNewlines)
             if !quote.isEmpty, !PastedText.isLong(quote) {
                 inputText = quote.components(separatedBy: "\n").map { "> \($0)" }.joined(separator: "\n") + "\n\n"
@@ -3638,8 +3684,7 @@ private struct ComposerBar: View {
                 // Long pastes and shared articles, then photos, in the order
                 // they were added; each can be taken back on its own, and a
                 // paste opened in full.
-                if !pendingPastes.isEmpty || !pendingImages.isEmpty || readingArticle != nil || heldEntry != nil
-                    || !typedLinkCards.isEmpty {
+                if !pendingPastes.isEmpty || !pendingImages.isEmpty || readingArticle != nil || heldEntry != nil {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             // A new conversation held from a garden entry
@@ -3665,19 +3710,9 @@ private struct ComposerBar: View {
                             if let readingArticle {
                                 ReadingArticleTile(label: readingArticle)
                             }
-                            ForEach(typedLinkCards, id: \.url) { card in
-                                LinkPreviewTile(card: card)
-                                    .overlay(alignment: .topTrailing) {
-                                        removeButton { composer.dismissedLinks.insert(card.url) }
-                                    }
-                            }
                             ForEach(Array(pendingPastes.enumerated()), id: \.offset) { index, paste in
                                 Button { openPaste = PendingPaste(id: index) } label: {
-                                    if case .article(let a) = paste, let card = composer.linkCards[a.url] {
-                                        LinkPreviewTile(card: card)
-                                    } else {
-                                        PastedTextTile(snippet: paste)
-                                    }
+                                    PastedTextTile(snippet: paste)
                                 }
                                 .buttonStyle(.plain)
                                 .overlay(alignment: .topTrailing) {
@@ -3762,6 +3797,20 @@ private struct ComposerBar: View {
                     return .handled
                 }
                 #endif
+
+                // An address typed in the field: the card the message will
+                // carry into the thread, as it will look there — under the
+                // text, in the bubble, not with the context above it. The ✕
+                // leaves it out of this message.
+                ForEach(typedLinkCards, id: \.url) { card in
+                    LinkCardView(card: card, opens: false, coverHeight: 130)
+                        .overlay(alignment: .topTrailing) {
+                            removeButton { composer.dismissedLinks.insert(card.url) }
+                        }
+                        .padding(.top, 6)
+                        .padding(.trailing, 6)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
 
                 GlassGroup(spacing: 6) {
                 HStack(spacing: 4) {

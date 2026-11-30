@@ -1325,3 +1325,6 @@
 "table.carnet.ask.message" = "« %@ » will be in your Carnet, with what was written about it, not the notes of whoever put it here.";
 "table.carnet.ask.add" = "Add";
 "table.carnet.failed" = "Could not reach it just now.";
+"link.open.browser" = "Open in the browser";
+"link.open.carnet" = "Open in Carnet";
+"link.add.carnet" = "Save to Carnet";

@@ -1580,17 +1580,23 @@ struct TableEntryCard: View {
     }
 }
 
-/// Tapping an entry of the table, or a link's card: open it in the member's
-/// Carnet when they have it; otherwise ask "Add to your Carnet?", add it, and
-/// open it.
+/// Tapping an entry of the table: open it in the member's Carnet when they
+/// have it; otherwise ask "Add to your Carnet?", add it, and open it.
+/// A link's card (`web` set) offers the choice instead: the page in the
+/// browser, or the article in Carnet — opened, or saved there — or nothing.
 private struct OpensCarnetEntry: ViewModifier {
     @Environment(SessionStore.self) private var session
+    @Environment(\.openURL) private var openURL
     let title: String
     let enabled: Bool
+    var web: URL? = nil
     let state: () async -> (place: ComposerStore.CarnetPlace?, canAdd: Bool)?
     let addIt: () async -> ComposerStore.CarnetPlace?
     @State private var asking = false
     @State private var failed = false
+    @State private var choosing = false
+    /// What the link's choice found: the article in Carnet, or whether it may be saved.
+    @State private var found: (place: ComposerStore.CarnetPlace?, canAdd: Bool)?
 
     func body(content: Content) -> some View {
         content
@@ -1603,9 +1609,24 @@ private struct OpensCarnetEntry: ViewModifier {
                 Text(String(format: L("table.carnet.ask.message"), title))
             }
             .alert(L("table.carnet.failed"), isPresented: $failed) { Button("OK") {} }
+            .confirmationDialog(title, isPresented: $choosing, titleVisibility: .visible) {
+                if let web { Button(L("link.open.browser")) { openURL(web) } }
+                if let place = found?.place {
+                    Button(L("link.open.carnet")) { Task { await open(place) } }
+                } else if found?.canAdd == true {
+                    Button(L("link.add.carnet")) { Task { await add() } }
+                }
+                Button(L("common.cancel"), role: .cancel) {}
+            }
     }
 
     private func tap() async {
+        if web != nil {
+            // Carnet unreachable: the browser is still a choice.
+            found = await state()
+            choosing = true
+            return
+        }
         guard let state = await state() else { failed = true; return }
         if let place = state.place { await open(place) }
         else if state.canAdd { asking = true }
@@ -1631,8 +1652,9 @@ extension View {
                                   addIt: { await store.addToCarnet(key) }))
     }
 
-    func opensLink(_ card: ServerLinkCard, store: ComposerStore) -> some View {
-        modifier(OpensCarnetEntry(title: card.title.isEmpty ? card.url : card.title, enabled: true,
+    func opensLink(_ card: ServerLinkCard, store: ComposerStore, enabled: Bool = true) -> some View {
+        modifier(OpensCarnetEntry(title: card.title.isEmpty ? card.url : card.title, enabled: enabled,
+                                  web: URL(string: card.url),
                                   state: { await store.linkCarnetState(card.url) },
                                   addIt: { await store.addLinkToCarnet(card.url) }))
     }
@@ -1647,6 +1669,9 @@ struct LinkCardView: View {
     @Environment(\.mauriceTheme) private var theme
     @Environment(ComposerStore.self) private var store
     let card: ServerLinkCard
+    /// Off in the composer: the card is not sent yet, nothing to open.
+    var opens = true
+    var coverHeight: CGFloat = 170
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -1656,7 +1681,7 @@ struct LinkCardView: View {
                     else { Rectangle().fill(theme.rule.opacity(0.4)) }
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: 170)
+                .frame(height: coverHeight)
                 .clipped()
             }
             VStack(alignment: .leading, spacing: 3) {
@@ -1679,41 +1704,7 @@ struct LinkCardView: View {
         .background(theme.bg)
         .clipShape(RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(theme.rule, lineWidth: 0.6))
-        .opensLink(card, store: store)
-    }
-}
-
-/// A link's card in the composer, above the field, before it is sent.
-struct LinkPreviewTile: View {
-    @Environment(\.mauriceTheme) private var theme
-    @Environment(ComposerStore.self) private var store
-    let card: ServerLinkCard
-
-    var body: some View {
-        HStack(spacing: 8) {
-            if let url = store.imageURL(card.image) {
-                AsyncImage(url: url) { phase in
-                    if let img = phase.image { img.resizable().scaledToFill() }
-                    else { theme.rule.opacity(0.4) }
-                }
-                .frame(width: 48, height: 48)
-                .clipShape(RoundedRectangle(cornerRadius: 5))
-            } else {
-                RoundedRectangle(cornerRadius: 5).fill(theme.rule.opacity(0.4)).frame(width: 48, height: 48)
-                    .overlay(Image(systemName: "link").font(.system(size: 14)).foregroundStyle(theme.inkMute))
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(card.site).font(.system(size: 9, weight: .medium)).foregroundStyle(theme.inkMute).lineLimit(1)
-                Text(card.title.isEmpty ? card.url : card.title)
-                    .font(.system(size: 10.5, weight: .semibold)).foregroundStyle(theme.ink)
-                    .lineLimit(2).multilineTextAlignment(.leading)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(6)
-        .frame(width: 220, height: 60, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 6).fill(theme.codeBg))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(theme.rule, lineWidth: 0.5))
+        .opensLink(card, store: store, enabled: opens)
     }
 }
 
