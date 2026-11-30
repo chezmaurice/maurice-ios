@@ -1349,7 +1349,9 @@ final class ReplyUITextView: UITextView, UITextViewDelegate {
             UIAction(title: item.title, image: UIImage(systemName: item.systemImage),
                      attributes: item.destructive ? .destructive : []) { _ in item.action() }
         }
-        return UIMenu(children: suggestedActions + [UIMenu(options: .displayInline, children: extra)])
+        // A room's Report and Block come first: after Copy, Look Up, Translate,
+        // Search Web and Share they were behind the menu's › and went unseen.
+        return UIMenu(children: [UIMenu(options: .displayInline, children: extra)] + suggestedActions)
     }
 
     func textViewDidChangeSelection(_ textView: UITextView) {
@@ -1556,12 +1558,13 @@ final class ReplyNSTextView: NSTextView, NSTextViewDelegate {
         for item in menu.items where item.action.map({ editing.contains(NSStringFromSelector($0)) }) == true {
             menu.removeItem(item)
         }
+        // A room's Report and Block at the top of the menu, where they are seen.
         if !menuItems.isEmpty {
-            menu.addItem(.separator())
-            for entry in menuItems {
+            if !menu.items.isEmpty { menu.insertItem(.separator(), at: 0) }
+            for entry in menuItems.reversed() {
                 let item = ClosureMenuItem(title: entry.title, action: entry.action)
                 item.image = NSImage(systemSymbolName: entry.systemImage, accessibilityDescription: nil)
-                menu.addItem(item)
+                menu.insertItem(item, at: 0)
             }
         }
         return menu
