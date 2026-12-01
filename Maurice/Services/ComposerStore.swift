@@ -361,9 +361,12 @@ final class ComposerStore {
         return (Self.place(json["in_carnet"]), true)
     }
 
-    /// Save the page to the member's Carnet; where it now is.
+    /// Save the page to the member's Carnet; where it now is. The conversation
+    /// lets the server save the whole page a member shared in it, Safari's.
     func addLinkToCarnet(_ url: String) async -> CarnetPlace? {
-        if let json = await request("POST", "/api/v1/links/carnet", body: ["url": url]) as? [String: Any],
+        var body: [String: Any] = ["url": url]
+        if let conversationId { body["conversation_id"] = conversationId }
+        if let json = await request("POST", "/api/v1/links/carnet", body: body) as? [String: Any],
            let place = Self.place(json["in_carnet"]) {
             return place
         }
