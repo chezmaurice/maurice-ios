@@ -375,7 +375,7 @@ private struct SourceThumb: View {
     var body: some View {
         Group {
             if let url {
-                AsyncImage(url: url) { phase in
+                SessionImage(url: url) { phase in
                     switch phase {
                     case .success(let image): image.resizable().aspectRatio(contentMode: .fill)
                     default: mark

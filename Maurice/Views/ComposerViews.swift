@@ -1568,7 +1568,7 @@ struct TableEntryCard: View {
     @ViewBuilder private var cover: some View {
         let shape = RoundedRectangle(cornerRadius: 6)
         if let url = store.imageURL(item.image) {
-            AsyncImage(url: url) { phase in
+            SessionImage(url: url) { phase in
                 if let img = phase.image { img.resizable().scaledToFill() }
                 else { shape.fill(theme.rule.opacity(0.5)) }
             }
@@ -1702,7 +1702,7 @@ struct LinkCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let url = store.imageURL(card.image) {
-                AsyncImage(url: url) { phase in
+                SessionImage(url: url) { phase in
                     if let img = phase.image { img.resizable().scaledToFill() }
                     else { Rectangle().fill(theme.rule.opacity(0.4)) }
                 }

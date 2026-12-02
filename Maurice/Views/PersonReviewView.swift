@@ -105,7 +105,7 @@ private struct GardenTokenRequest: Encodable { let rotate: Bool }
 // MARK: - Opening the garden signed in
 
 /// Open a path of this household's server in the browser, signed in — through
-/// `/login?token=…&to=…`, as the garden buttons do.
+/// `/login?code=…&to=…` (WebLogin), as the garden buttons do.
 @MainActor
 func openInGarden(_ path: String, session: SessionStore) async {
     guard let server = session.serverURL else { return }
@@ -113,8 +113,9 @@ func openInGarden(_ path: String, session: SessionStore) async {
     if let token = await gardenToken(session: session) {
         var cs = CharacterSet.alphanumerics
         cs.insert(charactersIn: "-._~")
-        if let to = path.addingPercentEncoding(withAllowedCharacters: cs) {
-            target = URL(string: "\(server)/login?token=\(token)&to=\(to)") ?? target
+        if let to = path.addingPercentEncoding(withAllowedCharacters: cs),
+           let signed = await WebLogin.url(server: server, token: token, query: "&to=\(to)") {
+            target = signed
         }
     }
     guard let url = target else { return }

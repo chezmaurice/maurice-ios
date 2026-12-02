@@ -2658,10 +2658,13 @@ private struct ChatImageView: View {
 ///
 /// A photo sent in a conversation is its participants' (`/api/images/…`): the
 /// household answers whoever takes part in a conversation that names it, and
-/// may be set to answer nobody else. `AsyncImage(url:)` cannot carry a header,
-/// so the request went out anonymous. An address anywhere else — a cover on a
+/// may be set to answer nobody else. A garden cover (`/api/garden-images/…`,
+/// on a table entry, a link card, a source or a suggestion) is asked for with
+/// the session too, so the household may keep a cover to those it was shown
+/// to. `AsyncImage(url:)` cannot carry a header, so the request went out
+/// anonymous. An address anywhere else — a cover on a
 /// provider's CDN — gets no header: the session is the household's to see.
-private struct SessionImage<Content: View>: View {
+struct SessionImage<Content: View>: View {
     @Environment(SessionStore.self) private var session
     let url: URL?
     @ViewBuilder let content: (AsyncImagePhase) -> Content
@@ -3129,7 +3132,7 @@ private struct SelectableMarkdown: View {
 
     /// A link into the member's garden on this household's server — the
     /// "À vérifier" footer's links to a person fiche — opens signed in, through
-    /// `/login?token=…&to=…`, as the garden buttons do; anything else opens as
+    /// `/login?code=…&to=…` (WebLogin), as the garden buttons do; anything else opens as
     /// the system would.
     private func gardenLink(_ url: URL) -> OpenURLAction.Result {
         guard let s = session.serverURL, let server = URL(string: s),
@@ -3153,7 +3156,7 @@ private struct SelectableMarkdown: View {
             var cs = CharacterSet.alphanumerics
             cs.insert(charactersIn: "-._~")
             if let to = path.addingPercentEncoding(withAllowedCharacters: cs),
-               let signed = URL(string: "\(server)/login?token=\(token)&to=\(to)") {
+               let signed = await WebLogin.url(server: server, token: token, query: "&to=\(to)") {
                 target = signed
             }
         }

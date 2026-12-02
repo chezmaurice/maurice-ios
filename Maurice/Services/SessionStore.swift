@@ -241,6 +241,8 @@ final class SessionStore {
         currentHouseholdId = UserDefaults.standard.string(forKey: "maurice.currentHousehold") ?? households.first?.id
         loadLocalPrefs()
         syncActiveUserMirror()
+        // A sign-out that could not reach its household: sent first.
+        Task { @MainActor in await PendingLogouts.flush() }
         // A 401 on a request that carried a token means its session is closed
         // (signed out from another device, a change of PIN, 90 days unused)
         // or its member removed.
@@ -341,17 +343,12 @@ final class SessionStore {
     /// Remove (disconnect) the current household + its tokens. Falls back to
     /// another household, or fully unpaired if it was the last. Each member's
     /// session ends on the server first, as `signOut` does: a copy of a token
-    /// (a backup, another device) must not outlive the household here.
-    func unpair() {
+    /// (a backup, another device) must not outlive the household here, and
+    /// the household stops pushing this device (PendingLogouts).
+    @MainActor func unpair() {
         guard let hid = currentHouseholdId else { return }
         if let url = serverURL {
-            let tokens = deviceUsers.compactMap { tokenForUser($0.id) }
-            Task {
-                let api = APIClient(baseURL: url)
-                for token in tokens {
-                    let _: OkResponse? = try? await api.post("/api/auth/logout", body: [String: String](), token: token)
-                }
-            }
+            PendingLogouts.signOut(server: url, tokens: deviceUsers.compactMap { tokenForUser($0.id) })
         }
         for user in deviceUsers { removeToken(for: user.id); clearMcpToken(for: user.id) }
         households.removeAll { $0.id == hid }
@@ -375,14 +372,13 @@ final class SessionStore {
     /// "Sign out": this member's session ends — on the server too, so the
     /// token is dead even if a copy survives — and the device goes back to
     /// "Who's here?". The household stays paired; "Forget this household"
-    /// (`unpair`) is the other, bigger step.
-    func signOut() {
+    /// (`unpair`) is the other, bigger step. The household also stops pushing
+    /// this device for them; offline, both wait for the next launch
+    /// (PendingLogouts).
+    @MainActor func signOut() {
         guard let uid = activeUserId else { return }
         if let url = serverURL, let token = tokenForUser(uid) {
-            Task {
-                let _: OkResponse? = try? await APIClient(baseURL: url)
-                    .post("/api/auth/logout", body: [String: String](), token: token)
-            }
+            PendingLogouts.signOut(server: url, tokens: [token])
         }
         clearMcpToken(for: uid)
         logoutUser(uid)

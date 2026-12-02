@@ -777,13 +777,16 @@ struct SettingsView: View {
             if token == nil { await loadToken() }
             guard let t = token, let s = session.serverURL,
                   let theme = session.webTheme.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
-                  let url = URL(string: "\(s)/login?token=\(t)&theme=\(theme)") else { return }
+                  let url = await WebLogin.url(server: s, token: t, query: "&theme=\(theme)") else { return }
             openURL(url)
         }
     }
     private func openTokenLogin() {
-        guard let t = token, let s = session.serverURL, let url = URL(string: "\(s)/login?token=\(t)") else { return }
-        openURL(url)
+        guard let t = token, let s = session.serverURL else { return }
+        Task {
+            guard let url = await WebLogin.url(server: s, token: t) else { return }
+            openURL(url)
+        }
     }
     private func openURL(_ url: URL) {
         #if os(iOS)

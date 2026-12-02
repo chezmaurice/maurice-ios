@@ -653,7 +653,7 @@ final class ChatService {
         let token: String
         let platform: String
         let household_tag: String
-        let keys: PushSeal.Keys?
+        let keys: PushSeal.Keys
     }
 
     private func uploadDeviceToken(_ deviceToken: String) async {
@@ -662,27 +662,23 @@ final class ChatService {
         #else
         let platform = "macos"
         #endif
-        // The keys the notification extension opens sealed pushes with.
-        let keys = PushSeal.keys()
+        // The keys the notification extension opens sealed pushes with. None
+        // (the keychain refused): no registration now, the next launch tries
+        // again — a token without keys would be pushed in clear.
+        guard let keys = PushSeal.keys() else { return }
         // Register with EVERY household's server (tagged by local household id) so
         // each can push this device — even while you're viewing another household.
         for h in session.households {
             guard let bearer = session.token(for: h) else { continue }
             let api = APIClient(baseURL: h.serverURL)
-            let sealed: OkResponse? = try? await api.post(
+            // Always with the keys. A registration that fails is tried again
+            // at the next launch, with them: never without, which would have
+            // the household push this device in clear (APL-16).
+            let _: OkResponse? = try? await api.post(
                 "/api/users/me/device-token",
                 body: DeviceTokenBody(token: deviceToken, platform: platform, household_tag: h.id, keys: keys),
                 token: bearer
             )
-            // A household older than sealed pushes refuses keys beside an Apple
-            // token: register the token alone, and be pushed in clear there.
-            if sealed == nil, keys != nil {
-                let _: OkResponse? = try? await api.post(
-                    "/api/users/me/device-token",
-                    body: DeviceTokenBody(token: deviceToken, platform: platform, household_tag: h.id, keys: nil),
-                    token: bearer
-                )
-            }
         }
     }
 

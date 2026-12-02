@@ -871,7 +871,7 @@ final class GardensStore {
 
     private func open(to path: String?, theme: String?) async {
         guard let s = session.serverURL, let token = await ensureToken() else { return }
-        var url = "\(s)/login?token=\(token)"
+        var url = ""
         if let theme, let t = theme.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) {
             url += "&theme=\(t)"
         }
@@ -882,7 +882,7 @@ final class GardensStore {
                 url += "&to=\(to)"
             }
         }
-        guard let u = URL(string: url) else { return }
+        guard let u = await WebLogin.url(server: s, token: token, query: url) else { return }
         #if os(iOS)
         await UIApplication.shared.open(u)
         #elseif os(macOS)
