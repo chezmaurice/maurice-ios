@@ -374,6 +374,9 @@
 /* Fiche cards — the media picker and the fiche working surface */
 "fiche.pick_title" = "Which one?";
 "fiche.open_prefill" = "Open the fiche for “%1$@” (%2$@, %3$@)";
+"page_offer.why" = "Maurice doesn’t open an address found in a document without your say-so.";
+"page_offer.button" = "Open this page";
+"page_offer.prefill" = "Open %@";
 "fiche.state_absent" = "no card yet";
 "fiche.state_draft" = "card in draft";
 "fiche.state_published" = "card published";

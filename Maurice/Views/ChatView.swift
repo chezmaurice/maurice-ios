@@ -1832,7 +1832,7 @@ private struct MessageRow: View {
 private struct DataCardStack: View {
     let blocks: [DataBlock]
 
-    static let answerKinds: Set<String> = ["candidates", "media", "fact", "review"]
+    static let answerKinds: Set<String> = ["candidates", "media", "fact", "review", "page_offer"]
 
     static func hasCards(_ blocks: [DataBlock]) -> Bool {
         blocks.contains { answerKinds.contains($0.data.cardKind ?? "") }
@@ -1846,6 +1846,7 @@ private struct DataCardStack: View {
                 case "media": MediaFicheCard(data: block.data)
                 case "fact": LifeFactCard(data: block.data)
                 case "review": ReviewCard(data: block.data)
+                case "page_offer": PageOfferCard(data: block.data)
                 default: EmptyView()
                 }
             }
@@ -2102,6 +2103,47 @@ private struct CardThumb: View {
 
     private var placeholder: some View {
         RoundedRectangle(cornerRadius: 4).fill(theme.inkMute.opacity(0.15))
+    }
+}
+
+/// An address Maurice was not allowed to open on his own — found in a note, a
+/// mail or a document (server: `pageOfferCard` in `services/pageGate.ts`).
+///
+/// The address is shown whole, query and all, so nothing rides along unseen;
+/// tapping sends it as the member's own message, which is what lets the server
+/// open it. Like the candidate picker, no back-channel: the ask stays in the
+/// transcript.
+private struct PageOfferCard: View {
+    @Environment(\.mauriceTheme) private var theme
+    @Environment(ChatService.self) private var chat
+    let data: JSONValue
+    @State private var sent = false
+
+    private var url: String { data.string("url") }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L("page_offer.why"))
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(theme.inkMute)
+            Text(url)
+                .font(.system(size: 12, design: .monospaced))
+                .foregroundStyle(theme.ink)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                sent = true
+                Task { await chat.send(L("page_offer.prefill", url)) }
+            } label: {
+                Label(L("page_offer.button"), systemImage: "safari")
+                    .font(.system(size: 13, weight: .medium))
+            }
+            .buttonStyle(.bordered)
+            .disabled(sent || url.isEmpty)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 8).fill(theme.inkMute.opacity(0.06)))
     }
 }
 

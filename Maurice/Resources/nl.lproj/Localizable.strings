@@ -374,6 +374,9 @@
 /* Fiche cards — the media picker and the fiche working surface */
 "fiche.pick_title" = "Welke?";
 "fiche.open_prefill" = "Open de fiche voor ‘%1$@’ (%2$@, %3$@)";
+"page_offer.why" = "Maurice opent een adres uit een document niet zonder uw toestemming.";
+"page_offer.button" = "Deze pagina openen";
+"page_offer.prefill" = "Open %@";
 "fiche.state_absent" = "nog geen kaart";
 "fiche.state_draft" = "kaart in concept";
 "fiche.state_published" = "kaart gepubliceerd";

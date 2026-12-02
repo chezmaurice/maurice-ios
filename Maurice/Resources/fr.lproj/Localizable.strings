@@ -374,6 +374,9 @@
 /* Fiche cards — the media picker and the fiche working surface */
 "fiche.pick_title" = "Lequel ?";
 "fiche.open_prefill" = "Ouvre la fiche pour « %1$@ » (%2$@, %3$@)";
+"page_offer.why" = "Maurice n’ouvre pas sans votre accord une adresse trouvée dans un document.";
+"page_offer.button" = "Ouvrir cette page";
+"page_offer.prefill" = "Ouvre %@";
 "fiche.state_absent" = "pas encore de carte";
 "fiche.state_draft" = "carte en brouillon";
 "fiche.state_published" = "carte publiée";

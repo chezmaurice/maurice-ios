@@ -374,6 +374,9 @@
 /* Fiche cards — the media picker and the fiche working surface */
 "fiche.pick_title" = "Welches?";
 "fiche.open_prefill" = "Öffne die Notizkarte für „%1$@“ (%2$@, %3$@)";
+"page_offer.why" = "Maurice öffnet eine in einem Dokument gefundene Adresse nicht ohne Ihre Zustimmung.";
+"page_offer.button" = "Diese Seite öffnen";
+"page_offer.prefill" = "Öffne %@";
 "fiche.state_absent" = "noch keine Karte";
 "fiche.state_draft" = "Karte im Entwurf";
 "fiche.state_published" = "Karte veröffentlicht";
