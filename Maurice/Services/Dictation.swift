@@ -321,6 +321,11 @@ struct HouseholdTranscription: Sendable, Equatable {
         return (info.available, info.engine == "local")
     }
 
+    /// How long a clip of this length may take to come back.
+    static func timeout(for seconds: TimeInterval) -> TimeInterval {
+        min(240, max(30, 20 + seconds * 4))
+    }
+
     /// Send a recorded clip; the text Whisper heard, or nil on any failure.
     /// No language goes with it: Whisper hears which one was spoken, where the
     /// app's would be the language its interface is read in — a phone set to
@@ -334,7 +339,7 @@ struct HouseholdTranscription: Sendable, Equatable {
         // the server is still producing — and, through a provider, billing — it.
         // In proportion to the clip, though: a few words that had not come
         // back after four minutes were never going to.
-        var request = URLRequest(url: url, timeoutInterval: min(240, max(30, 20 + seconds * 4)))
+        var request = URLRequest(url: url, timeoutInterval: Self.timeout(for: seconds))
         request.httpMethod = "POST"
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("audio/mp4", forHTTPHeaderField: "Content-Type")
@@ -886,9 +891,12 @@ final class Dictation {
                 if #available(iOS 26.0, macOS 26.0, *), let session = session as? AnalyzerSession {
                     text = await session.finish()
                 }
-                guard attempt == self.generation else { return }
+                guard attempt == self.generation, self.state == .transcribing else { return }
                 self.deliver(text, userStopped: userStopped)
             }
+            // The analyzer has its own ten seconds to finalise; this is the
+            // bound on everything around it.
+            deliver(by: 15, attempt: attempt, userStopped: userStopped) { self.transcript }
         case .household:
             let recorder = self.recorder
             self.recorder = nil
@@ -916,14 +924,39 @@ final class Dictation {
                 } else {
                     text = ""   // A tap and a release: nothing was said.
                 }
-                guard attempt == self.generation else { return }
+                guard attempt == self.generation, self.state == .transcribing else { return }
                 if text == nil, self.pendingFailure == nil { self.pendingFailure = .transcriptionFailed }
                 self.deliver(text ?? "", userStopped: userStopped)
             }
+            // The upload's own timeout only counts silence on the connection,
+            // and the device's fallback adds its own minute after it.
+            deliver(by: HouseholdTranscription.timeout(for: seconds) + 5,
+                    attempt: attempt, userStopped: userStopped) { preview }
         case .legacy, nil:
             let text = transcript
             teardown()
             deliver(text, userStopped: userStopped)
+        }
+    }
+
+    /// The bound on `.transcribing`, whatever the engine is waiting on.
+    ///
+    /// The mic shows progress and takes no taps while text is on its way, so a
+    /// wait that never returned — the analyzer not finalising, a request that
+    /// neither answered nor failed — left it spinning until the app was
+    /// quit. Past the deadline the best text at hand is delivered; the late
+    /// answer, if it ever comes, finds the session closed (the state guard in
+    /// finish) and is dropped.
+    private func deliver(by seconds: TimeInterval, attempt: Int, userStopped: Bool,
+                         fallback: @escaping @MainActor () -> String) {
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            guard let self, attempt == self.generation, self.state == .transcribing else { return }
+            let text = fallback()
+            if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, self.pendingFailure == nil {
+                self.pendingFailure = .transcriptionFailed
+            }
+            self.deliver(text, userStopped: userStopped)
         }
     }
 
@@ -1525,8 +1558,11 @@ private final class AnalyzerSession {
         let watchdog = Task {
             try? await Task.sleep(nanoseconds: 10_000_000_000)
             guard !Task.isCancelled else { return }
-            await analyzer.cancelAndFinishNow()
+            // The results first: cancelAndFinishNow may itself wait on the
+            // finalising it is meant to cut short, and awaiting it here kept
+            // the results — and so this finish — from ever ending.
             results?.cancel()
+            Task { await analyzer.cancelAndFinishNow() }
         }
         try? await analyzer.finalizeAndFinishThroughEndOfInput()
         await results?.value
