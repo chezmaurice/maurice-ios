@@ -15,11 +15,19 @@ public struct CarnetSection: View {
     @State private var syncService = SyncService()
     @State private var aiConsent = AIConsentStore()
     private let bar: AnyView
+    private let host: CarnetHostActions
 
     /// `bar`: the host's section switcher, drawn at the foot of the list of
-    /// entries (not on the screens pushed over it).
-    public init<Bar: View>(@ViewBuilder bar: () -> Bar) {
+    /// entries (not on the screens pushed over it). `proposals`: how many
+    /// domain proposals the member has not seen, shown on the way to
+    /// `onOpenDomains`, the host's list of domains. `onOpenSettings`: the
+    /// host's Settings, which are this section's too.
+    public init<Bar: View>(proposals: Int = 0,
+                           onOpenDomains: @escaping () -> Void = {},
+                           onOpenSettings: @escaping () -> Void = {},
+                           @ViewBuilder bar: () -> Bar) {
         self.bar = AnyView(bar())
+        self.host = CarnetHostActions(proposals: proposals, openDomains: onOpenDomains, openSettings: onOpenSettings)
     }
 
     public var body: some View {
@@ -51,6 +59,7 @@ public struct CarnetSection: View {
         .environment(CarnetHost.router)
         .environment(aiConsent)
         .environment(\.carnetSectionBar, bar)
+        .environment(\.carnetHost, host)
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             Task { await SessionClosures.shared.flush() }
         }
@@ -78,9 +87,22 @@ public enum CarnetHost {
     }
 }
 
-extension Bundle {
-    /// This module's own bundle: its strings and pictures are not the host's.
-    static let carnet = Bundle(for: CarnetSession.self)
+/// What the list of entries asks of the host app (CarnetSection).
+struct CarnetHostActions {
+    var proposals = 0
+    var openDomains: () -> Void = {}
+    var openSettings: () -> Void = {}
+}
+
+private struct CarnetHostKey: EnvironmentKey {
+    static let defaultValue = CarnetHostActions()
+}
+
+extension EnvironmentValues {
+    var carnetHost: CarnetHostActions {
+        get { self[CarnetHostKey.self] }
+        set { self[CarnetHostKey.self] = newValue }
+    }
 }
 
 private struct CarnetSectionBarKey: EnvironmentKey {

@@ -17,7 +17,7 @@ final class NotificationService: UNNotificationServiceExtension {
         if let body = opened["body"] as? String { content.body = body }
         var info = content.userInfo
         info["sealed"] = nil
-        for key in ["conversationId", "householdTag"] {
+        for key in ["conversationId", "entry", "householdTag"] {
             if let value = opened[key] as? String { info[key] = value }
         }
         content.userInfo = info

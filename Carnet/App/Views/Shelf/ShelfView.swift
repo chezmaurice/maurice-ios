@@ -71,6 +71,7 @@ struct ShelfView: View {
     @AppStorage("carnet.shelf.sort") private var sortRaw = ShelfSort.defaultChoice.rawValue
     @Environment(CarnetRouter.self) private var router
     @Environment(\.carnetSectionBar) private var sectionBar
+    @Environment(\.carnetHost) private var host
     @Environment(CarnetSession.self) private var session
     @Environment(\.scenePhase) private var scenePhase
 
@@ -93,8 +94,6 @@ struct ShelfView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(spacing: 0) {
-                    header
-                    if searching { searchField }
                     if loading {
                         GridLoading().frame(minHeight: 240)
                     } else if let error {
@@ -116,14 +115,23 @@ struct ShelfView: View {
                 // A row kept opens its entry, as a `carnet://entry/…` link does.
                 AddEntrySheet { ref in router.openEntryId = ref }
             }
-            .gridTopChrome {
+            // The head stays put — the controls, what is shown, the book being
+            // read, the search field — on the page's own colour: the list
+            // goes under it, and melts away under the foot only.
+            .safeAreaInset(edge: .top, spacing: 0) {
+              VStack(spacing: 0) {
                 GridChromeRow {
-                    Button { withAnimation(.easeOut(duration: 0.18)) { menuOpen.toggle() } } label: {
-                        MemberBadge(member: session.activeMember, size: 30)
-                            .frame(width: 40, height: 40)
+                    GridIconButton(systemName: "sidebar.left", size: 40) {
+                        withAnimation(.easeOut(duration: 0.22)) { menuOpen.toggle() }
                     }
-                    .buttonStyle(.plain)
                     .accessibilityLabel(L("shelf.menu"))
+                    // Domain proposals not seen yet: they are in the menu.
+                    .overlay(alignment: .topTrailing) {
+                        if host.proposals > 0 {
+                            Circle().fill(CarnetTheme.ink).frame(width: 8, height: 8).offset(x: -5, y: 7)
+                                .allowsHitTesting(false)
+                        }
+                    }
                 } trailing: {
                     GridIconButton(systemName: "magnifyingglass", primary: searching, size: 40) {
                         withAnimation(.easeOut(duration: 0.18)) { searching.toggle() }
@@ -133,17 +141,27 @@ struct ShelfView: View {
                     .accessibilityLabel(L("shelf.search"))
                     GridSortMenu<ShelfSort>(raw: $sortRaw, size: 40)
                 }
+                header
+                if searching { searchField }
+              }
+              .background { CarnetTheme.bg.ignoresSafeArea(edges: .top) }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 // The host's section switcher under the panel, on the list
                 // only: the screens pushed over it keep their own foot.
-                VStack(spacing: 0) {
-                    panel
+                // Maurice's composer dock, measure for measure: 8 between
+                // the band and the switcher, 4 under it.
+                VStack(spacing: 4) {
+                    if !kinds.isEmpty { panel.glassFooter() }
                     if let sectionBar { sectionBar }
                 }
-                .glassFooter()
+                .padding(.bottom, 4)
+                // The list melts away under the foot: blurred, then lost in
+                // the page's colour, so the switcher's icons never sit on a
+                // row's text.
+                .background { FootFade().padding(.top, -28).ignoresSafeArea(edges: .bottom) }
             }
-            .overlay(alignment: .topLeading) { if menuOpen { menu } }
+            .overlay(alignment: .leading) { menu }
             .background(CarnetTheme.bg)
             .navigationBarBackButtonHidden(true)
             .toolbar(.hidden, for: .navigationBar)
@@ -280,15 +298,12 @@ struct ShelfView: View {
                     .buttonStyle(.plain)
                 }
             }
-            Text("Carnet")
-                .font(CarnetTheme.headerTitle)
-                .tracking(CarnetTheme.headerTitleTracking)
-                .foregroundStyle(CarnetTheme.ink)
+            if !showArchived { resumeCard }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, CarnetTheme.pageHorizontalPadding)
         .padding(.top, 4)
-        .padding(.bottom, 16)
+        .padding(.bottom, 10)
     }
 
     private var kicker: String {
@@ -380,49 +395,99 @@ struct ShelfView: View {
             .max { ($0.source?.progress?.updatedAt ?? "") < ($1.source?.progress?.updatedAt ?? "") }
     }
 
-    private var panel: some View {
-        VStack(spacing: 10) {
-            if let entry = reading, let bookId = entry.source?.bookId {
-                HStack(spacing: 12) {
-                    CoverImage(shelf: entry, width: 28, height: 40)
-                    VStack(alignment: .leading, spacing: 3) {
-                        GridLabel(L("shelf.continue", entry.source?.progress?.chapterTitle ?? ""), size: 9.5).lineLimit(1)
-                        Text(entry.title)
-                            .font(CarnetTheme.sans(14, weight: .medium))
-                            .foregroundStyle(CarnetTheme.ink)
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
-                    GridButton(title: L("shelf.resume"), systemImage: "book", primary: true, small: true) {
-                        path.append(ShelfRoute.resume(bookId: bookId, title: entry.title, byline: entry.byline))
-                    }
+    /// The book being read, at the head of the list: where it is, and the
+    /// way back into it.
+    @ViewBuilder private var resumeCard: some View {
+        if let entry = reading, let bookId = entry.source?.bookId {
+            HStack(spacing: 12) {
+                CoverImage(shelf: entry, width: 28, height: 40)
+                VStack(alignment: .leading, spacing: 3) {
+                    GridLabel(L("shelf.continue", entry.source?.progress?.chapterTitle ?? ""), size: 9.5).lineLimit(1)
+                    Text(entry.title)
+                        .font(CarnetTheme.sans(14, weight: .medium))
+                        .foregroundStyle(CarnetTheme.ink)
+                        .lineLimit(1)
                 }
-                .padding(.horizontal, 6)
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(kinds, id: \.kind) { k in
-                        Button { toggle(k.kind) } label: {
-                            KindChip(label: k.kind.label, count: k.count, on: ticked.contains(k.kind))
-                        }
-                        .buttonStyle(.plain)
-                    }
+                Spacer(minLength: 0)
+                GridButton(title: L("shelf.resume"), systemImage: "book", primary: true, small: true) {
+                    path.append(ShelfRoute.resume(bookId: bookId, title: entry.title, byline: entry.byline))
                 }
-                .padding(.horizontal, 6)
             }
+            .padding(.top, 8)
         }
-        .padding(.vertical, 12)
+    }
+
+    /// The kinds, as a thin band at the foot of the list: the width and the
+    /// place of the composer on Maurice's home screen, so the section
+    /// switcher sits the same way under either.
+    private var panel: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(kinds, id: \.kind) { k in
+                    Button { toggle(k.kind) } label: {
+                        KindChip(label: k.kind.label, count: k.count, on: ticked.contains(k.kind))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 6)
+        }
+        .padding(.vertical, 8)
     }
 
     // MARK: - Member menu (what is not an entry)
 
+    /// A side menu, as in Maurice's section: what is not an entry, and at
+    /// its foot the member (who is here, the household, Settings). Always in
+    /// the tree, off screen while closed, so it slides.
     private var menu: some View {
-        ZStack(alignment: .topLeading) {
-            Color.black.opacity(0.001)
+        ZStack(alignment: .leading) {
+            Color.black.opacity(menuOpen ? 0.22 : 0)
                 .ignoresSafeArea()
-                .onTapGesture { withAnimation(.easeOut(duration: 0.15)) { menuOpen = false } }
+                .onTapGesture { closeMenu() }
             VStack(alignment: .leading, spacing: 0) {
-                Button { menuOpen = false; onIdentity() } label: {
+                HStack(alignment: .center, spacing: 7) {
+                    // Carnet's pipe beside its name, as the hat beside
+                    // Maurice's. The picture is a square with wide margins:
+                    // they are taken back so the pipe sits on the text's line.
+                    Image("carnet-emblem", bundle: .carnet)
+                        .resizable().aspectRatio(contentMode: .fit)
+                        .frame(width: 46, height: 46)
+                        .padding(.horizontal, -8).padding(.vertical, -13)
+                        .foregroundStyle(CarnetTheme.ink)
+                        .accessibilityHidden(true)
+                    Text("Carnet")
+                        .font(CarnetTheme.display(22))
+                        .foregroundStyle(CarnetTheme.ink)
+                }
+                    .padding(.horizontal, 18)
+                    .padding(.top, 10)
+                    .padding(.bottom, 18)
+                menuRow(L("shelf.menu.entries"), system: "doc.text", count: entries.isEmpty || showArchived ? nil : "\(entries.count)", current: !showArchived) {
+                    closeMenu()
+                    setShowArchived(false)
+                }
+                menuRow(L("shelf.archived"), system: "archivebox", count: nil, current: showArchived) {
+                    closeMenu()
+                    setShowArchived(!showArchived)
+                }
+                menuRow(L("notes.title"), system: "note.text", count: nil, current: false) {
+                    closeMenu()
+                    path.append(ShelfRoute.notes)
+                }
+                menuRow("Maurice", system: "bubble.left", count: nil, current: false) {
+                    closeMenu()
+                    path.append(ShelfRoute.maurice)
+                }
+                // The member's domains and what Maurice proposes for them:
+                // the host's list, with the count of proposals not seen.
+                menuRow(L("domains.title"), system: "books.vertical", count: host.proposals > 0 ? "\(host.proposals)" : nil, current: false) {
+                    closeMenu()
+                    host.openDomains()
+                }
+                Spacer(minLength: 0)
+                // Settings are the app's: the same in every section.
+                Button { closeMenu(); host.openSettings() } label: {
                     HStack(spacing: 11) {
                         MemberBadge(member: session.activeMember, size: 36)
                         VStack(alignment: .leading, spacing: 2) {
@@ -432,38 +497,29 @@ struct ShelfView: View {
                             GridLabel(session.currentHouseholdName, size: 9)
                         }
                         Spacer(minLength: 0)
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.system(size: 11)).foregroundStyle(CarnetTheme.inkMute)
+                        Image(systemName: "gearshape")
+                            .font(.system(size: 15)).foregroundStyle(CarnetTheme.inkMute)
                     }
-                    .padding(.horizontal, 14).padding(.vertical, 12)
+                    .padding(.horizontal, 18).padding(.vertical, 12)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                GridRule().padding(.horizontal, 14)
-                menuRow(L("shelf.menu.entries"), system: "doc.text", count: entries.isEmpty || showArchived ? nil : "\(entries.count)", current: !showArchived) {
-                    menuOpen = false
-                    setShowArchived(false)
-                }
-                menuRow(L("shelf.archived"), system: "archivebox", count: nil, current: showArchived) {
-                    menuOpen = false
-                    setShowArchived(!showArchived)
-                }
-                menuRow(L("notes.title"), system: "note.text", count: nil, current: false) {
-                    menuOpen = false
-                    path.append(ShelfRoute.notes)
-                }
-                menuRow("Maurice", system: "bubble.left", count: nil, current: false) {
-                    menuOpen = false
-                    path.append(ShelfRoute.maurice)
-                }
             }
-            .padding(.bottom, 6)
-            .frame(width: 250)
-            .glassCard()
-            .padding(.leading, 12)
-            .padding(.top, 50)
+            .frame(width: 300)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .background(CarnetTheme.bg.ignoresSafeArea())
+            .overlay(alignment: .trailing) {
+                Rectangle().fill(CarnetTheme.ruleHard).frame(width: CarnetTheme.hairline).ignoresSafeArea()
+            }
+            .offset(x: menuOpen ? 0 : -320)
+            .gesture(DragGesture(minimumDistance: 20).onEnded { if $0.translation.width < -40 { closeMenu() } })
         }
-        .transition(.opacity)
+        .allowsHitTesting(menuOpen)
+        .accessibilityHidden(!menuOpen)
+    }
+
+    private func closeMenu() {
+        withAnimation(.easeOut(duration: 0.22)) { menuOpen = false }
     }
 
     private func menuRow(_ title: String, system: String, count: String?, current: Bool,
@@ -471,12 +527,12 @@ struct ShelfView: View {
         Button(action: action) {
             HStack(spacing: 12) {
                 Image(systemName: system).font(.system(size: 15)).frame(width: 20)
-                Text(title).font(CarnetTheme.sans(15, weight: current ? .semibold : .regular))
+                Text(title).font(CarnetTheme.sans(16.5, weight: current ? .semibold : .regular))
                 Spacer(minLength: 0)
                 if let count { GridLabel(count, size: 9.5) }
             }
             .foregroundStyle(CarnetTheme.ink)
-            .padding(.horizontal, 12).padding(.vertical, 10)
+            .padding(.horizontal, 12).padding(.vertical, 12)
             .background {
                 if current {
                     RoundedRectangle(cornerRadius: 12, style: .continuous).fill(CarnetTheme.rule)
@@ -780,5 +836,24 @@ enum ShelfCache {
     static func cached() -> ShelfResponse? {
         guard let url, let data = try? Data(contentsOf: url) else { return nil }
         return try? JSONDecoder().decode(ShelfResponse.self, from: data)
+    }
+}
+
+
+/// What scrolls under a floating foot fades out: a blur that sets in from
+/// the top, and the page's colour that takes over towards the bottom.
+struct FootFade: View {
+    var body: some View {
+        ZStack {
+            Rectangle().fill(.ultraThinMaterial)
+                .mask(LinearGradient(stops: [.init(color: .clear, location: 0),
+                                             .init(color: .black, location: 0.35)],
+                                     startPoint: .top, endPoint: .bottom))
+            LinearGradient(stops: [.init(color: CarnetTheme.bg.opacity(0), location: 0),
+                                   .init(color: CarnetTheme.bg.opacity(0.75), location: 0.45),
+                                   .init(color: CarnetTheme.bg, location: 0.8)],
+                           startPoint: .top, endPoint: .bottom)
+        }
+        .allowsHitTesting(false)
     }
 }

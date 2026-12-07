@@ -19,10 +19,20 @@ final class AppSections {
         case chat, carnet
         var id: String { rawValue }
 
-        var symbol: String {
+        /// An SF Symbol, or nil for a section with a mark of its own.
+        var symbol: String? {
             switch self {
             case .chat: return "bubble.left.and.bubble.right.fill"
-            case .carnet: return "books.vertical.fill"
+            case .carnet: return nil
+            }
+        }
+
+        /// A template image of the app's assets: Carnet's pipe, cut from
+        /// the icon the Carnet app had.
+        var mark: String? {
+            switch self {
+            case .chat: return nil
+            case .carnet: return "CarnetPipe"
             }
         }
 
@@ -63,6 +73,15 @@ final class AppSections {
     }
 }
 
+extension AppSections {
+    /// The list of entries may have changed elsewhere (a push about one).
+    func entriesChanged() {
+        #if os(iOS)
+        CarnetHost.entriesChanged()
+        #endif
+    }
+}
+
 #if os(iOS)
 /// The root of the signed-in app: both sections stay alive, one is shown.
 /// Carnet is built on the first visit. Everything before a member is signed
@@ -71,7 +90,13 @@ struct SectionShell: View {
     @Environment(SessionStore.self) private var session
     @Environment(ChatService.self) private var chat
     @State private var sections = AppSections.shared
+    @Environment(DomainsState.self) private var domains
+    @Environment(BudgetStore.self) private var budget
+    @Environment(StoreStore.self) private var store
+    @Environment(\.colorScheme) private var colorScheme
     @State private var carnetBuilt = false
+    /// Settings, asked for from Carnet: the app's own, the same everywhere.
+    @State private var showSettings = false
 
     private var showsCarnet: Bool { sections.current == .carnet && session.hasActiveSession }
 
@@ -82,7 +107,9 @@ struct SectionShell: View {
                 .allowsHitTesting(!showsCarnet)
                 .accessibilityHidden(showsCarnet)
             if carnetBuilt, session.hasActiveSession {
-                CarnetSection { SectionBar() }
+                CarnetSection(proposals: chat.proposalsUnseen,
+                              onOpenDomains: { domains.openList() },
+                              onOpenSettings: { showSettings = true }) { SectionBar() }
                     .opacity(showsCarnet ? 1 : 0)
                     .allowsHitTesting(showsCarnet)
                     .accessibilityHidden(!showsCarnet)
@@ -98,6 +125,13 @@ struct SectionShell: View {
                 AppSections.shared.current = .chat
                 NotificationManager.shared.open(id, household: nil)
             }
+        }
+        .sheet(isPresented: $showSettings) {
+            SettingsView()
+                .environment(session)
+                .environment(budget)
+                .environment(store)
+                .environment(\.mauriceTheme, MauriceTheme.named(session.palette, colorScheme: colorScheme))
         }
         .onChange(of: sections.current) { _, now in
             if now == .carnet { carnetBuilt = true }
@@ -115,11 +149,18 @@ struct SectionShell: View {
 }
 
 /// The row of icons at the foot of a section's home screen. Steps aside
-/// while the keyboard is up.
+/// while the keyboard is up. On a phone it sinks into the strip the system
+/// keeps for the home indicator, which is far taller than the indicator: the
+/// row, and whatever sits on it (the composer, Carnet's band of kinds), come
+/// down by as much in every section.
 struct SectionBar: View {
     @Environment(SessionStore.self) private var session
+    @Environment(ChatService.self) private var chat
     @State private var sections = AppSections.shared
     @State private var keyboardUp = false
+
+    /// Not on iPad, where the column already reaches the screen's edge.
+    private var sink: CGFloat { Platform.isPad ? 0 : 16 }
 
     var body: some View {
         Group {
@@ -128,12 +169,26 @@ struct SectionBar: View {
                     ForEach(AppSections.Section.allCases) { section in
                         let on = sections.current == section
                         Button { sections.current = section } label: {
-                            Image(systemName: section.symbol)
-                                .font(.system(size: 19, weight: .semibold))
+                            Group {
+                                if let mark = section.mark {
+                                    Image(mark).resizable().aspectRatio(contentMode: .fit).frame(width: 30)
+                                } else {
+                                    Image(systemName: section.symbol ?? "circle")
+                                        .font(.system(size: 19, weight: .semibold))
+                                }
+                            }
                                 .foregroundStyle(on ? Color.primary : Color.secondary.opacity(0.7))
                                 .frame(width: 64, height: 40)
                                 .background(Capsule().fill(Color.primary.opacity(on ? 0.07 : 0)))
                                 .contentShape(Capsule())
+                                // Domain proposals not seen yet: they are
+                                // read from Carnet's menu.
+                                .overlay(alignment: .topTrailing) {
+                                    if section == .carnet, chat.proposalsUnseen > 0 {
+                                        Circle().fill(session.activeDeviceUser?.color ?? .blue)
+                                            .frame(width: 8, height: 8).offset(x: -14, y: 6)
+                                    }
+                                }
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(session.localized(section.labelKey))
@@ -142,7 +197,7 @@ struct SectionBar: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.top, 6)
-                .padding(.bottom, 2)
+                .padding(.bottom, 2 - sink)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardUp = true }

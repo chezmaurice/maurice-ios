@@ -31,15 +31,7 @@ struct SidebarView: View {
     @Environment(\.mauriceTheme) private var theme
     @State private var showSettings = false
     @State private var gardensExpanded = true
-    /// The floating search: a magnifier button that opens into a full-width
-    /// field (the iOS 26 minimized-search idiom, drawn ourselves).
-    @State private var searchOpen = false
     @FocusState private var searchFocused: Bool
-    /// Set by the magnifier only: the field takes the keyboard when it opens,
-    /// not each time the column comes back on screen (on iPhone, back from a
-    /// conversation, which raised the keyboard over a field it then hid).
-    @State private var focusSearchOnAppear = false
-    @Namespace private var glassNS
 
     /// Called when a conversation is opened, so the compact (iPhone) layout can
     /// slide from the sidebar to the chat. No-op on iPad/Mac (both columns show).
@@ -65,9 +57,6 @@ struct SidebarView: View {
     private let chipAvatarSize: CGFloat = 34
     private let chipNameSize: CGFloat = 15
     #endif
-
-    /// New conversation and the domains button read as one row: same height.
-    private let actionHeight: CGFloat = 50
 
     /// Every conversation, always — the specialist list filter is gone.
     // Content-first: the list is no longer filtered by a pre-selected specialist
@@ -100,71 +89,17 @@ struct SidebarView: View {
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
                     Spacer(minLength: 8)
+                    if budget.isLimited { budgetButton }
+                    #if os(macOS)
+                    // The Mac has no Carnet section yet: the domains stay
+                    // within reach here.
+                    domainsButton
+                    #endif
                 }
                 .padding(.horizontal, 14)
                 .padding(.top, 8)
                 .padding(.bottom, 18)
             }
-
-            // New conversation (with the one Maurice) + the domains button,
-            // which opens the list of the member's domains and companions.
-            HStack(spacing: 8) {
-                let disabled = chat.activeConversationIsEmpty
-                Button {
-                    gardens.openGardenId = nil
-                    activate()
-                    // One Maurice: a new conversation is his. Entering a
-                    // domain is done from its page ("Talk about it").
-                    Task { await chat.createConversation(mauriceId: nil) }
-                } label: {
-                    HStack(spacing: 9) {
-                        // Accent-filled plus circle (muted when disabled).
-                        Image(systemName: "plus")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .frame(width: 26, height: 26)
-                            .background((disabled ? theme.inkMute.opacity(0.5) : accent), in: Circle())
-                        Text(session.localized("sidebar.new_conversation"))
-                            .font(.system(size: 14.5, weight: .medium))
-                            .foregroundStyle(disabled ? theme.inkMute : theme.ink)
-                        Spacer(minLength: 4)
-                    }
-                    .padding(.horizontal, 14)
-                    .frame(maxWidth: .infinity, minHeight: actionHeight, maxHeight: actionHeight)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .glassControl(theme, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                .disabled(disabled)
-
-                Button { domains.openList() } label: {
-                    Image(systemName: "books.vertical")
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(theme.inkSoft)
-                        .frame(width: actionHeight, height: actionHeight)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .glassControl(theme, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                // Proposals made since the list was last opened: this dot is
-                // the one sign of them, and it goes when the list is read.
-                .overlay(alignment: .topTrailing) {
-                    if chat.proposalsUnseen > 0 {
-                        Text("\(chat.proposalsUnseen)")
-                            .font(.system(size: 10, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 5).frame(minWidth: 17, minHeight: 17)
-                            .background(accent, in: Capsule())
-                            .offset(x: 5, y: -5)
-                            .allowsHitTesting(false)
-                    }
-                }
-                .help(session.localized("domains.open.help"))
-                .accessibilityLabel(session.localized("domains.title"))
-                .accessibilityValue(chat.proposalsUnseen > 0 ? String(format: session.localized("proposals.badge"), chat.proposalsUnseen) : "")
-            }
-            .padding(.horizontal, 10)
-            .padding(.bottom, 8)
 
             // GARDENS — your garden first (leaf), then the shared sets, each
             // named by its people. Collapsible, like the conversations below.
@@ -303,53 +238,100 @@ struct SidebarView: View {
 
     // MARK: Floating controls
 
-    /// Two glass buttons hovering over the conversation list instead of an
-    /// opaque, hairline-separated bar: the identity chip (avatar + name + muted
-    /// cog — ONE tap target → Settings) and the search magnifier, which opens
-    /// into a full-width field. The foyer switcher moved into Settings.
+    /// Three glass controls hovering over the conversation list: the member
+    /// (their picture: who is here, and the way to Settings), the search
+    /// field, and a new conversation. The domains left this column on iPhone
+    /// and iPad on 7 December 2026: they are in the Carnet section.
     private var floatingControls: some View {
         GlassGroup(spacing: 10) {
             HStack(spacing: 8) {
-                if searchOpen {
-                    searchField
-                } else {
-                    userChip
-                    if budget.isLimited { budgetButton }
-                    Spacer(minLength: 8)
-                    searchButton
-                }
+                settingsButton
+                // iPad has no header row (the wordmark is in the toolbar).
+                if Platform.isPad, budget.isLimited { budgetButton }
+                searchField
+                newConversationButton
             }
         }
         .padding(.horizontal, 10)
         .padding(.bottom, 10)
-        .animation(.spring(duration: 0.35, bounce: 0.15), value: searchOpen)
     }
 
-    // The magnifier and the open field share one glass identity, so on OS 26
-    // the button morphs into the field instead of being swapped out.
     #if os(macOS)
     private let searchControlSize: CGFloat = 30
     #else
     private let searchControlSize: CGFloat = 44
     #endif
 
-    private var searchButton: some View {
-        Button { focusSearchOnAppear = true; searchOpen = true } label: {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: searchControlSize * 0.42, weight: .medium))
+    private var settingsButton: some View {
+        Button { showSettings = true } label: {
+            chipAvatar
+                .frame(width: searchControlSize, height: searchControlSize)
+                .contentShape(Circle())
+                // An unread line in the register of interventions (MyDataView).
+                .overlay(alignment: .topTrailing) { InterventionDot().offset(x: -2, y: 2) }
+        }
+        .buttonStyle(.plain)
+        .glassControl(theme, in: Circle())
+        .help(session.localized("settings.title"))
+        .accessibilityLabel(session.localized("settings.title"))
+    }
+
+    /// A new conversation with the one Maurice (entering a domain is done
+    /// from its page). When the one on screen has not begun, it is the new
+    /// conversation already: the button just goes to it.
+    private var newConversationButton: some View {
+        Button {
+            gardens.openGardenId = nil
+            activate()
+            if !chat.activeConversationIsEmpty {
+                Task { await chat.createConversation(mauriceId: nil) }
+            }
+        } label: {
+            Image(systemName: "square.and.pencil")
+                .font(.system(size: searchControlSize * 0.4, weight: .semibold))
+                .foregroundStyle(theme.bg)
+                .frame(width: searchControlSize, height: searchControlSize)
+                .background(theme.ink, in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help(session.localized("sidebar.new_conversation"))
+        .accessibilityLabel(session.localized("sidebar.new_conversation"))
+    }
+
+    #if os(macOS)
+    private var domainsButton: some View {
+        Button { domains.openList() } label: {
+            Image(systemName: "books.vertical")
+                .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(theme.inkSoft)
                 .frame(width: searchControlSize, height: searchControlSize)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .glassControl(theme, in: Circle(), morph: "sidebar.search", namespace: glassNS)
-        .help(session.localized("sidebar.search"))
-        .accessibilityLabel(session.localized("sidebar.search"))
+        .glassControl(theme, in: Circle())
+        // Proposals made since the list was last opened: this dot is the
+        // one sign of them, and it goes when the list is read.
+        .overlay(alignment: .topTrailing) {
+            if chat.proposalsUnseen > 0 {
+                Text("\(chat.proposalsUnseen)")
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 5).frame(minWidth: 17, minHeight: 17)
+                    .background(accent, in: Capsule())
+                    .offset(x: 5, y: -5)
+                    .allowsHitTesting(false)
+            }
+        }
+        .help(session.localized("domains.open.help"))
+        .accessibilityLabel(session.localized("domains.title"))
+        .accessibilityValue(chat.proposalsUnseen > 0 ? String(format: session.localized("proposals.badge"), chat.proposalsUnseen) : "")
     }
+    #endif
 
-    /// Full-text search over the member's rooms. While a query is in, the list
-    /// above shows the hits (title + the passage that matched) instead of the
-    /// recency-ordered conversations.
+    /// Full-text search over the member's rooms, always in view. While a
+    /// query is in, the list above shows the hits (title + the passage that
+    /// matched) instead of the recency-ordered conversations.
     private var searchField: some View {
         HStack(spacing: 7) {
             Image(systemName: "magnifyingglass")
@@ -362,9 +344,6 @@ struct SidebarView: View {
                 .textInputAutocapitalization(.never)
                 .submitLabel(.search)
                 #endif
-                .onAppear {
-                    if focusSearchOnAppear { searchFocused = true; focusSearchOnAppear = false }
-                }
                 #if os(macOS)
                 .onExitCommand { closeSearch() }
                 #endif
@@ -377,19 +356,21 @@ struct SidebarView: View {
             #endif
             // The whole height of the bar, not the 28-point glyph: a thumb
             // aiming at the cross landed on the row above and opened it.
-            Button { closeSearch() } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 15)).foregroundStyle(theme.inkMute)
-                    .frame(width: 40, height: searchControlSize)
-                    .contentShape(Rectangle())
+            if !chat.searchQuery.isEmpty {
+                Button { closeSearch() } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 15)).foregroundStyle(theme.inkMute)
+                        .frame(width: 40, height: searchControlSize)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(session.localized("sidebar.search_clear"))
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(session.localized("sidebar.search_clear"))
         }
-        .padding(.leading, 12).padding(.trailing, 2)
+        .padding(.leading, 12).padding(.trailing, chat.searchQuery.isEmpty ? 12 : 2)
         .frame(height: searchControlSize)
         .frame(maxWidth: .infinity)
-        .glassControl(theme, in: Capsule(), morph: "sidebar.search", namespace: glassNS)
+        .glassControl(theme, in: Capsule())
     }
 
     /// Opens what a sidebar row points at. The search field gives up the
@@ -402,24 +383,6 @@ struct SidebarView: View {
     private func closeSearch() {
         chat.clearSearch()
         searchFocused = false
-        searchOpen = false
-    }
-
-    private var userChip: some View {
-        Button { showSettings = true } label: {
-            HStack(spacing: 8) {
-                chipAvatar
-                chipName
-                chipCog
-            }
-            .padding(.leading, 5)
-            .padding(.trailing, 12)
-            .frame(height: searchControlSize)
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .glassControl(theme, in: Capsule())
-        .help(session.localized("settings.title"))
     }
 
     /// What is left of the household's budget, shown only when it holds one.
@@ -447,21 +410,6 @@ struct SidebarView: View {
                    initial: session.activeDeviceUser?.initial ?? "?",
                    color: session.activeDeviceUser?.color ?? .gray,
                    size: chipAvatarSize)
-    }
-
-    private var chipName: some View {
-        Text(session.activeDeviceUser?.displayName ?? "")
-            .font(.system(size: chipNameSize, weight: .medium))
-            .foregroundStyle(theme.ink)
-            .lineLimit(1)
-    }
-
-    private var chipCog: some View {
-        Image(systemName: "gearshape")
-            .font(.system(size: chipNameSize))
-            .foregroundStyle(theme.inkMute)
-            // An unread line in the register of interventions (MyDataView).
-            .overlay(alignment: .topTrailing) { InterventionDot().offset(x: 4, y: -3) }
     }
 
 }

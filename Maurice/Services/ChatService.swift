@@ -560,6 +560,9 @@ final class ChatService {
         NotificationManager.shared.onTap = { [weak self] id, tag in
             Task { @MainActor in await self?.openFromNotification(id, household: tag) }
         }
+        NotificationManager.shared.onEntryTap = { [weak self] ref, tag in
+            Task { @MainActor in self?.openEntryFromNotification(ref, household: tag) }
+        }
         // Upload this device's APNs token for the active user (now or when it
         // arrives) so the server can push when the app is backgrounded.
         NotificationManager.shared.onDeviceToken = { [weak self] token in
@@ -654,6 +657,9 @@ final class ChatService {
         let platform: String
         let household_tag: String
         let keys: PushSeal.Keys
+        /// This app shows the member's entries (Carnet is a section of it):
+        /// a push about an entry — one shared with them — comes here too.
+        let entries: Bool
     }
 
     private func uploadDeviceToken(_ deviceToken: String) async {
@@ -676,7 +682,8 @@ final class ChatService {
             // the household push this device in clear (APL-16).
             let _: OkResponse? = try? await api.post(
                 "/api/users/me/device-token",
-                body: DeviceTokenBody(token: deviceToken, platform: platform, household_tag: h.id, keys: keys),
+                body: DeviceTokenBody(token: deviceToken, platform: platform, household_tag: h.id, keys: keys,
+                                      entries: AppSections.holdsCarnet),
                 token: bearer
             )
         }
@@ -695,6 +702,17 @@ final class ChatService {
         if !conversations.contains(where: { $0.id == id }) { await loadConversations() }
         await selectConversation(id)
         revealed += 1
+    }
+
+    /// Tapped a notification about an entry (one shared with the member): to
+    /// its household first, then the Carnet section, which opens it — its own
+    /// session follows the household through the shared pairings.
+    private func openEntryFromNotification(_ ref: String, household tag: String?) {
+        if let tag, tag != session.currentHouseholdId,
+           session.households.contains(where: { $0.id == tag }) {
+            session.switchHousehold(tag)
+        }
+        AppSections.shared.openEntry(ref)
     }
 
     /// Bumped each time a conversation is opened from outside — a link, a
@@ -2063,6 +2081,22 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
     }
     private var pendingTap: (String, String?)?
 
+    /// Open an entry when its notification is tapped (entry, householdTag):
+    /// the same waiting as `onTap` for a tap that launched the app.
+    var onEntryTap: ((String, String?) -> Void)? {
+        didSet {
+            if let onEntryTap, let (ref, tag) = pendingEntryTap {
+                pendingEntryTap = nil
+                onEntryTap(ref, tag)
+            }
+        }
+    }
+    private var pendingEntryTap: (String, String?)?
+
+    func openEntry(_ ref: String, household tag: String?) {
+        if let onEntryTap { onEntryTap(ref, tag) } else { pendingEntryTap = (ref, tag) }
+    }
+
     /// Open this conversation — now, or once the app is ready to.
     /// `maurice://conversations/<id>` (Carnet, a kept note's link) and a
     /// tapped notification both come through here.
@@ -2115,10 +2149,15 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
+        // A push about an entry while the app is open: the list of entries
+        // reads itself again, so what was shared is there at once.
+        if notification.request.content.userInfo["entry"] is String {
+            Task { @MainActor in AppSections.shared.entriesChanged() }
+        }
         completionHandler([.banner, .sound])
     }
 
-    // Tapping a notification opens the conversation.
+    // Tapping a notification opens the conversation, or the entry.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
@@ -2126,8 +2165,12 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
     ) {
         let info = response.notification.request.content.userInfo
         let id = info["conversationId"] as? String
+        let entry = info["entry"] as? String
         let tag = info["householdTag"] as? String
-        Task { @MainActor in if let id { NotificationManager.shared.open(id, household: tag) } }
+        Task { @MainActor in
+            if let id { NotificationManager.shared.open(id, household: tag) }
+            else if let entry { NotificationManager.shared.openEntry(entry, household: tag) }
+        }
         completionHandler()
     }
 }
