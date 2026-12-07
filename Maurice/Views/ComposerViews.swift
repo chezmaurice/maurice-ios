@@ -1645,9 +1645,10 @@ private struct OpensCarnetEntry: ViewModifier {
 
     @MainActor private func open(_ place: ComposerStore.CarnetPlace) async {
         #if os(iOS)
-        if let url = URL(string: "carnet://entry/\(place.ref)"), await UIApplication.shared.open(url) { return }
-        #endif
+        AppSections.shared.openEntry(place.ref)
+        #else
         if let path = place.webPath { await openInGarden(path, session: session) }
+        #endif
     }
 }
 

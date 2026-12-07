@@ -789,10 +789,11 @@ private struct HeldEntryRow: View {
     @MainActor
     private func open() async {
         #if os(iOS)
-        if let url = URL(string: "carnet://entry/\(entry.ref)"), await UIApplication.shared.open(url) { return }
-        #endif
+        AppSections.shared.openEntry(entry.ref)
+        #else
         guard let path = entry.web_path else { return }
         await openInGarden(path, session: session)
+        #endif
     }
 }
 
@@ -834,8 +835,8 @@ private struct KeptRow: View {
     @MainActor
     private func open() async {
         #if os(iOS)
-        if row.kind != "people", let entry = row.entry, let url = URL(string: "carnet://entry/\(entry)"),
-           await UIApplication.shared.open(url) {
+        if row.kind != "people", let entry = row.entry {
+            AppSections.shared.openEntry(entry)
             return
         }
         #endif

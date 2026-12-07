@@ -1332,3 +1332,7 @@
 "link.open.browser" = "Apri nel browser";
 "link.open.carnet" = "Apri in Carnet";
 "link.add.carnet" = "Salva in Carnet";
+
+/* The app's sections (SectionShell) */
+"sections.chat" = "Conversazioni";
+"sections.carnet" = "Carnet";

@@ -73,6 +73,29 @@ targetTemplates:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
 
 targets:
+  # Carnet, a section of the app on iPhone and iPad since 7 December 2026
+  # (it was an app of its own, eu.chezmaurice.carnet.app). A module apart for
+  # now: it keeps its own session, API client and theme, several of whose
+  # types bear the names of Maurice's; the app sees CarnetSection and
+  # CarnetHost only (Carnet/App/CarnetSection.swift).
+  CarnetKit:
+    type: framework
+    platform: iOS
+    sources:
+      - path: Carnet
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: eu.chezmaurice.maurice.carnetkit
+        DEVELOPMENT_TEAM: F5B4ZC8LEU
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+        # An app's own code, never handed to anyone else.
+        BUILD_LIBRARY_FOR_DISTRIBUTION: NO
+        APPLICATION_EXTENSION_API_ONLY: NO
+
   Maurice_iOS:
     templates: [MauriceApp]
     platform: iOS
@@ -89,6 +112,7 @@ targets:
       - path: Maurice.storekit
         buildPhase: none
     dependencies:
+      - target: CarnetKit
       - target: MauriceShareExtension
       - target: MauriceNotificationService
     scheme:

@@ -599,6 +599,11 @@ struct ChatView: View {
                         onPostBubble: { postBubbleMessage() }) {
                 sendMessage()
             }
+            // The app's sections, on the home screen only (a conversation
+            // not begun), as long as nothing is being typed.
+            if chat.messages.isEmpty, chat.roomEvents.isEmpty, !trayOpen, !isInputFocused {
+                SectionBar()
+            }
         }
         .padding(.horizontal, 12)
         // iPad: 10pt off the screen's edge, like the sidebar's controls (the

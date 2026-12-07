@@ -30,9 +30,9 @@ struct MauriceApp: App {
         WindowGroup {
             Group {
                 #if DEBUG
-                if ReplyGallery.requested { ReplyGallery() } else { ContentView() }
+                if ReplyGallery.requested { ReplyGallery() } else { rootView }
                 #else
-                ContentView()
+                rootView
                 #endif
             }
                 #if DEBUG && os(macOS)
@@ -82,6 +82,15 @@ struct MauriceApp: App {
         #if os(macOS)
         .defaultSize(width: 900, height: 700)
         .windowStyle(.hiddenTitleBar)
+        #endif
+    }
+
+    /// iPhone and iPad: the sections (Maurice, Carnet). The Mac: Maurice alone.
+    @ViewBuilder private var rootView: some View {
+        #if os(iOS)
+        SectionShell()
+        #else
+        ContentView()
         #endif
     }
 

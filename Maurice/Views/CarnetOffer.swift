@@ -34,8 +34,9 @@ final class CarnetOffer {
         // `-carnetOffer.pretendAbsent YES`.
         if defaults.bool(forKey: "carnetOffer.pretendAbsent") { return false }
         #endif
-        guard let url = URL(string: "carnet://") else { return false }
-        return UIApplication.shared.canOpenURL(url)
+        // Carnet is a section of this app since 7 December 2026: there is
+        // nothing left to offer.
+        return true
         #else
         return false
         #endif

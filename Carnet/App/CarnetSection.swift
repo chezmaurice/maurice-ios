@@ -1,0 +1,96 @@
+import SwiftUI
+
+/// Carnet inside the Maurice app (7 December 2026): what was the Carnet app's
+/// root, as one section of Maurice's. The module keeps its own session, API
+/// client and theme for now; it follows the member signed in to Maurice
+/// through the pairings both already share (SharedPairings), so there is no
+/// pairing or sign-in of its own here: the host shows this section only to a
+/// signed-in member.
+///
+/// Push is the host's: Carnet's own registration (CarnetNotifications) is not
+/// wired, or the device token would be uploaded a second time under a topic
+/// that is not this app's.
+public struct CarnetSection: View {
+    @State private var session = CarnetSession()
+    @State private var syncService = SyncService()
+    @State private var aiConsent = AIConsentStore()
+    private let bar: AnyView
+
+    /// `bar`: the host's section switcher, drawn at the foot of the list of
+    /// entries (not on the screens pushed over it).
+    public init<Bar: View>(@ViewBuilder bar: () -> Bar) {
+        self.bar = AnyView(bar())
+    }
+
+    public var body: some View {
+        Group {
+            if session.isPaired, session.hasActiveSession {
+                AppShell()
+                    .onAppear { syncService.startMonitoring() }
+                    .onChange(of: session.activeMemberId) { Task { await syncService.syncNow() } }
+                    .task(id: "\(session.currentHouseholdId ?? "")#\(session.activeMemberId ?? "")") { await aiConsent.refresh() }
+                    .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+                        Task { await aiConsent.refresh() }
+                    }
+            } else {
+                // The shared pairings have not caught up with the host yet.
+                VStack(spacing: 0) {
+                    Spacer()
+                    ProgressView().tint(CarnetTheme.inkMute)
+                    Spacer()
+                    bar
+                }
+                .frame(maxWidth: .infinity)
+                .background(CarnetTheme.bg)
+            }
+        }
+        .environment(\.locale, AppLanguage.locale)
+        .id(session.language)
+        .environment(session)
+        .environment(syncService)
+        .environment(CarnetHost.router)
+        .environment(aiConsent)
+        .environment(\.carnetSectionBar, bar)
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            Task { await SessionClosures.shared.flush() }
+        }
+    }
+}
+
+/// What the host app and this module say to each other.
+public enum CarnetHost {
+    /// A `maurice://…` link followed from Carnet (a conversation to open):
+    /// the host handles it in place, no other app is involved.
+    public static var openInMaurice: ((URL) -> Void)?
+
+    static let router = CarnetRouter()
+
+    /// Open an entry of the garden, as the list names it
+    /// (`<collection>/<locale>/<slug>`): what `carnet://entry/…` did between
+    /// the two apps. The host brings the section forward itself.
+    public static func openEntry(_ ref: String) {
+        router.openEntryId = ref
+    }
+
+    /// The list may have changed elsewhere (a push about an entry).
+    public static func entriesChanged() {
+        router.shelfStale += 1
+    }
+}
+
+extension Bundle {
+    /// This module's own bundle: its strings and pictures are not the host's.
+    static let carnet = Bundle(for: CarnetSession.self)
+}
+
+private struct CarnetSectionBarKey: EnvironmentKey {
+    static let defaultValue: AnyView? = nil
+}
+
+extension EnvironmentValues {
+    /// The host's section switcher (CarnetSection).
+    var carnetSectionBar: AnyView? {
+        get { self[CarnetSectionBarKey.self] }
+        set { self[CarnetSectionBarKey.self] = newValue }
+    }
+}
