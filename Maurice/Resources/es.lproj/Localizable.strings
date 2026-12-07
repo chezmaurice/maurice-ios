@@ -1336,3 +1336,10 @@
 /* The app's sections (SectionShell) */
 "sections.chat" = "Conversaciones";
 "sections.carnet" = "Carnet";
+
+/* First-use tips (FirstUseTips.swift) */
+"tips.sections.title" = "Dos espacios, una sola app";
+"tips.sections.body" = "Aquí, sus conversaciones con Maurice. La pipa abre su carnet: lo que lee, guarda y anota.";
+"tips.pipe.title" = "¿Para guardar?";
+"tips.pipe.body" = "Maurice ha visto en este intercambio obras o personas que merece la pena guardar. Toque la pipa para verlas y guardarlas en su carnet.";
+"tips.got_it" = "Entendido";

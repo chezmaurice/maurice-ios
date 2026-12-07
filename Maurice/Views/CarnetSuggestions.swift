@@ -100,6 +100,8 @@ struct CarnetSuggestionsButton: View {
         if !count.isEmpty || conversation.entry_ref != nil {
             Button { showDrawer = true } label: { label }
                 .buttonStyle(.plain)
+                // The first time something waits here: what the pipe is.
+                .firstUseTip(.pipe, isActive: count.pending > 0 && !showDrawer)
                 .help(L("suggest.help"))
                 .accessibilityLabel(count.pending > 0 ? L("suggest.a11y_pending", count.pending) : L("suggest.help"))
                 .sheet(isPresented: $showDrawer) {

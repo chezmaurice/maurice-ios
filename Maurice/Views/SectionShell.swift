@@ -193,6 +193,9 @@ struct SectionBar: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel(session.localized(section.labelKey))
                         .accessibilityAddTraits(on ? .isSelected : [])
+                        // Said once, from Maurice's side: this row changes
+                        // section, and the pipe is the carnet.
+                        .firstUseTip(.sections, isActive: section == .carnet && sections.current == .chat)
                     }
                 }
                 .frame(maxWidth: .infinity)

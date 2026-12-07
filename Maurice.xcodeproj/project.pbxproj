@@ -198,6 +198,7 @@
 		C7B1798B0EC27B1252084DE1 /* SharedPairings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06C56ED7D952E232A31E88F0 /* SharedPairings.swift */; };
 		C7BD68334428257EC3D28348 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB44B231EF92352C98B90F3F /* SettingsView.swift */; };
 		C7DC46C55A51BFABAD7031CE /* PushSeal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7BB738FDA251A7B0ECDA0E /* PushSeal.swift */; };
+		C86A17207F3687AFA36AE8BC /* FirstUseTips.swift in Sources */ = {isa = PBXBuildFile; fileRef = 967256A5F74601F350BBABC7 /* FirstUseTips.swift */; };
 		C8C934C400A253AFC27851C2 /* SearchKeyboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 437B5ED8350A54E9167D4BF5 /* SearchKeyboard.swift */; };
 		C8E6214CAB3DBD5D3E6FFDF6 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0C292CD4B7E393CC90323703 /* Localizable.xcstrings */; };
 		C9171EFCE6A6CFED2BA206CD /* SharedSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C270F6B79D0BE8CD1ECAD120 /* SharedSession.swift */; };
@@ -254,6 +255,7 @@
 		F96C2B2D974F15AC97AFC477 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C5F7A16D701B0F743DEDA0E9 /* PrivacyInfo.xcprivacy */; };
 		FAA23EF2D33055096075C464 /* QRScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22280466A8106D3397E57719 /* QRScannerView.swift */; };
 		FC048C01A4C3D1A8A1288D23 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC1D1CF5E771602027F16201 /* NotificationService.swift */; };
+		FE5497DDE12769377F29F43C /* FirstUseTips.swift in Sources */ = {isa = PBXBuildFile; fileRef = 967256A5F74601F350BBABC7 /* FirstUseTips.swift */; };
 		FF9F6DF88F721A8C74CFAEF4 /* PairingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00B700626149A3D1C0D6D5CB /* PairingView.swift */; };
 /* End PBXBuildFile section */
 
@@ -457,6 +459,7 @@
 		914BD1920F5C795E13923359 /* AskMauriceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskMauriceView.swift; sourceTree = "<group>"; };
 		952242560AC7FFD79838EE23 /* CarnetTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarnetTheme.swift; sourceTree = "<group>"; };
 		966211EA2B009160293D6582 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		967256A5F74601F350BBABC7 /* FirstUseTips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstUseTips.swift; sourceTree = "<group>"; };
 		9823486787DFD1871EC84A35 /* ReplyText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplyText.swift; sourceTree = "<group>"; };
 		988F2B4726342A3066B8B593 /* SourcesCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourcesCard.swift; sourceTree = "<group>"; };
 		9BF26FE82F8A718D32D2FDBA /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -751,6 +754,7 @@
 				0D1A322B73BEA06F034F1718 /* DomainEditorView.swift */,
 				F2BCD320C3B31E341073ED84 /* DomainsViews.swift */,
 				624FED3E13C53E4FC9F6BDE1 /* EntryChrome.swift */,
+				967256A5F74601F350BBABC7 /* FirstUseTips.swift */,
 				C5ABD3D073D2DB74064F5A13 /* Glass.swift */,
 				DCDEAA0E48CC14C7C18BE8FD /* Hats.swift */,
 				3B5F6F2E3C5F7D8FFDE02630 /* ImportConversationsView.swift */,
@@ -1289,6 +1293,7 @@
 				159E0D9DFBCB74432ABCE781 /* DomainEditorView.swift in Sources */,
 				523860360F61C3CB54C38030 /* DomainsViews.swift in Sources */,
 				1C180714056F0B06EA63444D /* EntryChrome.swift in Sources */,
+				C86A17207F3687AFA36AE8BC /* FirstUseTips.swift in Sources */,
 				EEF2722A0817C78F1649422B /* Glass.swift in Sources */,
 				B7B27FA57D3972C51780458C /* GuestInvite.swift in Sources */,
 				CAF942F37AE2F3E45A4761D0 /* Hats.swift in Sources */,
@@ -1381,6 +1386,7 @@
 				C75DA94A1212FB984F5CDC62 /* DomainEditorView.swift in Sources */,
 				9BCAFB3EF7CD1C5F4BB61912 /* DomainsViews.swift in Sources */,
 				2F771D6EA481376A11096CE5 /* EntryChrome.swift in Sources */,
+				FE5497DDE12769377F29F43C /* FirstUseTips.swift in Sources */,
 				6E60BACFAEB5A57C921B21BE /* Glass.swift in Sources */,
 				8A7260C6686668374F180779 /* GuestInvite.swift in Sources */,
 				58C19733EBF8E99AB41D71A9 /* Hats.swift in Sources */,

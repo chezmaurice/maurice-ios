@@ -1336,3 +1336,10 @@
 /* The app's sections (SectionShell) */
 "sections.chat" = "Gespräche";
 "sections.carnet" = "Carnet";
+
+/* First-use tips (FirstUseTips.swift) */
+"tips.sections.title" = "Zwei Bereiche, eine App";
+"tips.sections.body" = "Hier Ihre Gespräche mit Maurice. Die Pfeife öffnet Ihr Carnet: was Sie lesen, aufbewahren und notieren.";
+"tips.pipe.title" = "Aufbewahren?";
+"tips.pipe.body" = "Maurice hat in diesem Austausch Werke oder Personen bemerkt, die es wert sind, aufbewahrt zu werden. Tippen Sie auf die Pfeife, um sie zu sehen und in Ihrem Carnet abzulegen.";
+"tips.got_it" = "Verstanden";

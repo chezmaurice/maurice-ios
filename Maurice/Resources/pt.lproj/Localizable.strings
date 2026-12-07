@@ -1337,3 +1337,10 @@
 /* The app's sections (SectionShell) */
 "sections.chat" = "Conversas";
 "sections.carnet" = "Carnet";
+
+/* First-use tips (FirstUseTips.swift) */
+"tips.sections.title" = "Dois espaços, uma só app";
+"tips.sections.body" = "Aqui, as suas conversas com o Maurice. O cachimbo abre o seu carnet: o que lê, guarda e anota.";
+"tips.pipe.title" = "Vale a pena guardar?";
+"tips.pipe.body" = "O Maurice reparou nesta conversa em obras ou pessoas que vale a pena guardar. Toque no cachimbo para as ver e as guardar no seu carnet.";
+"tips.got_it" = "Entendi";

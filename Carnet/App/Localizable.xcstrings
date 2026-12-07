@@ -36050,6 +36050,194 @@
           }
         }
       }
+    },
+    "tips.add.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faster from the browser"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus rapide depuis le navigateur"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Più veloce dal browser"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schneller aus dem Browser"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más rápido desde el navegador"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mais rápido a partir do navegador"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sneller vanuit de browser"
+          }
+        }
+      }
+    },
+    "tips.add.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this device: Share → Maurice, from Safari or any app. On a computer: the “Save to Carnet” extension exists for Chrome, Firefox, Safari and their kin."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur cet appareil : Partager → Maurice, depuis Safari ou n’importe quelle app. Sur ordinateur : l’extension « Save to Carnet » existe pour Chrome, Firefox, Safari et leurs cousins."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su questo dispositivo: Condividi → Maurice, da Safari o da qualsiasi app. Sul computer: l’estensione «Save to Carnet» esiste per Chrome, Firefox, Safari e i loro simili."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem Gerät: Teilen → Maurice, aus Safari oder jeder anderen App. Am Computer: Die Erweiterung „Save to Carnet“ gibt es für Chrome, Firefox, Safari und ihre Verwandten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En este dispositivo: Compartir → Maurice, desde Safari o cualquier app. En el ordenador: la extensión «Save to Carnet» existe para Chrome, Firefox, Safari y sus parientes."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neste dispositivo: Partilhar → Maurice, a partir do Safari ou de qualquer app. No computador: a extensão «Save to Carnet» existe para Chrome, Firefox, Safari e os seus parentes."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Op dit toestel: Deel → Maurice, vanuit Safari of om het even welke app. Op een computer: de extensie ‘Save to Carnet’ bestaat voor Chrome, Firefox, Safari en hun verwanten."
+          }
+        }
+      }
+    },
+    "tips.add.link": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See the extensions"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir les extensions"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vedere le estensioni"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erweiterungen ansehen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver las extensiones"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver as extensões"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De extensies bekijken"
+          }
+        }
+      }
+    },
+    "tips.got_it": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Got it"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compris"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capito"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verstanden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entendido"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entendi"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Begrepen"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

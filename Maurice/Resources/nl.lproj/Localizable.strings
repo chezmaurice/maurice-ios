@@ -1337,3 +1337,10 @@
 /* The app's sections (SectionShell) */
 "sections.chat" = "Gesprekken";
 "sections.carnet" = "Carnet";
+
+/* First-use tips (FirstUseTips.swift) */
+"tips.sections.title" = "Twee ruimtes, één app";
+"tips.sections.body" = "Hier uw gesprekken met Maurice. De pijp opent uw carnet: wat u leest, bewaart en noteert.";
+"tips.pipe.title" = "Het bewaren waard?";
+"tips.pipe.body" = "Maurice heeft in dit gesprek werken of personen opgemerkt die het bewaren waard zijn. Tik op de pijp om ze te zien en in uw carnet op te bergen.";
+"tips.got_it" = "Begrepen";

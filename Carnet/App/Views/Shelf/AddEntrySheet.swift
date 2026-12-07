@@ -27,6 +27,36 @@ struct AddEntrySheet: View {
     @State private var sendingFile = false
     /// What the library said, when there is no book to open.
     @State private var fileNote: String?
+    /// The first time the sheet is opened: the other ways in (FirstAddTip).
+    @State private var showTip = FirstAddTip.owed
+    @Environment(\.openURL) private var openURL
+
+    /// Said once: a page is saved faster from where it is read.
+    private var tip: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L("tips.add.title"))
+                .font(CarnetTheme.sans(15, weight: .semibold)).foregroundStyle(CarnetTheme.ink)
+            Text(L("tips.add.body"))
+                .font(CarnetTheme.sans(13.5)).foregroundStyle(CarnetTheme.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 16) {
+                Button { openURL(FirstAddTip.extensionsPage) } label: {
+                    Text(L("tips.add.link")).underline(true, color: CarnetTheme.ruleHard)
+                }
+                Spacer(minLength: 0)
+                Button { withAnimation(.easeOut(duration: 0.18)) { showTip = false } } label: {
+                    Text(L("tips.got_it"))
+                }
+            }
+            .font(CarnetTheme.sans(13.5, weight: .semibold))
+            .foregroundStyle(CarnetTheme.ink)
+            .buttonStyle(.plain)
+            .padding(.top, 2)
+        }
+        .padding(14)
+        .background(CarnetTipGlow().clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous)))
+        .onAppear { FirstAddTip.markSeen() }
+    }
 
     private var pending: [Suggestion] { suggestions.filter { !$0.isKept } }
     private var canAsk: Bool { !looking && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -35,6 +65,7 @@ struct AddEntrySheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    if showTip { tip }
                     question
                     fileRow
                     if looking {
@@ -235,5 +266,48 @@ struct AddEntryButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(L("add.button"))
+    }
+}
+
+
+/// The word said the first time a member opens the + sheet: pages are saved
+/// from the share sheet and from the browser extensions too. Once per member
+/// on this device.
+enum FirstAddTip {
+    /// Where the extensions for every browser are.
+    static let extensionsPage = URL(string: "https://www.chezmaurice.eu/clipper.html")!
+
+    private static var key: String {
+        "carnet.tip.add.\(CarnetAPI.defaults.string(forKey: "carnet.activeMemberId") ?? "")"
+    }
+    static var owed: Bool { !CarnetAPI.defaults.bool(forKey: key) }
+    static func markSeen() { CarnetAPI.defaults.set(true, forKey: key) }
+}
+
+/// The ground of a first-use tip: a pale blue, a shade lighter at the top,
+/// whose brightness rises and falls slowly, like a breath — enough to say
+/// "this is a word from the app", not enough to pull the eye from what it
+/// points at. Nothing moves across it. Still under Reduce Motion.
+private struct CarnetTipGlow: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var bright = false
+
+    private var top: Color {
+        scheme == .dark ? Color(red: 0.16, green: 0.26, blue: 0.42) : Color(red: 0.89, green: 0.94, blue: 1.0)
+    }
+    private var bottom: Color {
+        scheme == .dark ? Color(red: 0.12, green: 0.20, blue: 0.34) : Color(red: 0.82, green: 0.89, blue: 0.98)
+    }
+    /// How much lighter the ground is at the top of the breath.
+    private var lift: Double { scheme == .dark ? 0.07 : 0.38 }
+
+    var body: some View {
+        LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom)
+            .overlay(Color.white.opacity(bright ? lift : 0))
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) { bright = true }
+            }
     }
 }
