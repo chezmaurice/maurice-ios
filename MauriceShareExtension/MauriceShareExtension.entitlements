@@ -2,10 +2,20 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- The inbox the app reads the shared page from (Shared/ShareInbox.swift). -->
+	<!-- The inbox the app reads the shared page from (Shared/ShareInbox.swift),
+	     and where the Carnet section keeps its session and its queue of saves
+	     (Carnet/Shared/CarnetAPI.swift). -->
 	<key>com.apple.security.application-groups</key>
 	<array>
 		<string>group.eu.chezmaurice.maurice</string>
+	</array>
+	<!-- The pairings shared between the apps (Carnet/Shared/SharedSession.swift):
+	     read when the Carnet section has not been opened yet. The extension's
+	     own group stays first: it is where an item with no group named would go. -->
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)eu.chezmaurice.maurice.share</string>
+		<string>$(AppIdentifierPrefix)eu.chezmaurice.shared</string>
 	</array>
 </dict>
 </plist>

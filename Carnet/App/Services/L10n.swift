@@ -52,6 +52,15 @@ enum AppLanguage {
     }
 }
 
+private final class CarnetBundleAnchor {}
+
+extension Bundle {
+    /// Where Carnet's strings and pictures are: the CarnetKit framework in
+    /// the app (not the app's own bundle), the extension itself in the share
+    /// sheet, which compiles this file in.
+    static let carnet = Bundle(for: CarnetBundleAnchor.self)
+}
+
 /// A string from Localizable.xcstrings, in the member's language. The keys
 /// are Maurice's own (maurice/app/Maurice/Resources/*.lproj/Localizable.strings):
 /// both apps say the same thing in the same words, in the same seven languages.

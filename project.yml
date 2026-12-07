@@ -176,8 +176,11 @@ targets:
         RUNTIME_EXCEPTION_DISABLE_EXECUTABLE_PAGE_PROTECTION: NO
         RUNTIME_EXCEPTION_DISABLE_LIBRARY_VALIDATION: NO
 
-  # "Maurice" in the share sheet: carries a page to the app, which opens a new
-  # conversation with the article as a card in the composer (ShareInbox).
+  # "Maurice" in the share sheet: keeps a page, an address or a book in the
+  # member's carnet, with a note (it was the Carnet app's « Save to Carnet »),
+  # or carries the page to the app, which opens a new conversation with the
+  # article as a card in the composer (ShareInbox). One extension for both: a
+  # second one would need an identifier and a profile of its own.
   MauriceShareExtension:
     type: app-extension
     platform: iOS
@@ -190,8 +193,17 @@ targets:
       - path: MauriceShareExtension/ShareExtensionPreprocessor.js
         buildPhase: resources
       - path: Shared
+      # Carnet's client and queue (not its PushSeal: Shared/ has the app's).
+      - path: Carnet/Shared/CarnetAPI.swift
+      - path: Carnet/Shared/HouseholdTranscription.swift
+      - path: Carnet/Shared/OfflineQueue.swift
+      - path: Carnet/Shared/SharedSession.swift
+      # Carnet's words, so the sheet speaks the member's language.
+      - path: Carnet/App/Services/L10n.swift
+      - path: Carnet/App/Localizable.xcstrings
     settings:
       base:
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Maurice uses the microphone so you can dictate a note instead of typing it."
         PRODUCT_BUNDLE_IDENTIFIER: eu.chezmaurice.maurice.share
         DEVELOPMENT_TEAM: F5B4ZC8LEU
         CODE_SIGN_ENTITLEMENTS: MauriceShareExtension/MauriceShareExtension.entitlements
@@ -211,9 +223,7 @@ targets:
             # rendered DOM, so the server reads what you actually read instead
             # of fetching the URL and meeting a paywall.
             NSExtensionJavaScriptPreprocessingFile: ShareExtensionPreprocessor
-            NSExtensionActivationRule:
-              NSExtensionActivationSupportsWebURLWithMaxCount: 1
-              NSExtensionActivationSupportsWebPageWithMaxCount: 1
+            NSExtensionActivationRule: "SUBQUERY(extensionItems, $item, SUBQUERY($item.attachments, $att, ANY $att.registeredTypeIdentifiers UTI-CONFORMS-TO \"public.url\" OR ANY $att.registeredTypeIdentifiers UTI-CONFORMS-TO \"public.file-url\" OR ANY $att.registeredTypeIdentifiers UTI-CONFORMS-TO \"public.data\").@count > 0).@count > 0"
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).ShareViewController"
 
