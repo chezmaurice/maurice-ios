@@ -24,7 +24,9 @@ jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    # The Swift build of both schemes alone takes about 45 minutes on a hosted
+    # runner; an hour left no margin and cancelled the job.
+    timeout-minutes: 90
     permissions:
       contents: read
       security-events: write
