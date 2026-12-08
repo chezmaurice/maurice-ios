@@ -6,9 +6,20 @@ import SwiftUI
 /// is joined, or once the tower no longer knows it.
 enum SignupPoll {
     private static let key = "maurice.signup.poll"
+    /// Kept in the Keychain, beside the session tokens (TokenVault). A value
+    /// an earlier version left in UserDefaults moves there on the first read.
     static var saved: String? {
-        get { UserDefaults.standard.string(forKey: key) }
-        set { UserDefaults.standard.set(newValue, forKey: key) }
+        get {
+            if let old = UserDefaults.standard.string(forKey: key) {
+                if TokenVault.get(key) == nil { TokenVault.set(old, key) }
+                UserDefaults.standard.removeObject(forKey: key)
+            }
+            return TokenVault.get(key)
+        }
+        set {
+            UserDefaults.standard.removeObject(forKey: key)
+            if let newValue { TokenVault.set(newValue, key) } else { TokenVault.remove(key) }
+        }
     }
 }
 
