@@ -44,12 +44,15 @@ struct ModelsPane: View {
     let accent: Color
 
     @State private var data: AdminModels?
+    @State private var provider: AdminProvider?
     @State private var busy = false
     @State private var failed = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            ProviderGroup(accent: accent) { await load(); await store?.loadModels() }
+            if provider?.can_change == true {
+                ProviderGroup(accent: accent, data: $provider) { await load(); await store?.loadModels() }
+            }
             if let data {
                 defaultGroup(data)
                 let others = data.models.filter { !$0.is_default }
@@ -64,6 +67,14 @@ struct ModelsPane: View {
             }
         }
         .task { await load() }
+        .task { await loadProvider() }
+    }
+
+    /// The household's provider, when it has a host to ask for another. A
+    /// server that does not know the route yet shows no group.
+    private func loadProvider() async {
+        guard let url = session.serverURL, let token = session.tokenForActiveUser else { return }
+        provider = try? await APIClient(baseURL: url).get("/api/admin/provider", token: token)
     }
 
     // MARK: Everyone's model
@@ -258,10 +269,10 @@ private struct ProviderGroup: View {
     @Environment(SessionStore.self) private var session
     @Environment(\.mauriceTheme) private var theme
     let accent: Color
+    @Binding var data: AdminProvider?
     /// The models changed with the provider: the pane reads them again.
     let changed: () async -> Void
 
-    @State private var data: AdminProvider?
     @State private var asking: String?
     @State private var problem: String?
 
@@ -275,26 +286,25 @@ private struct ProviderGroup: View {
     }
 
     var body: some View {
-        Group {
-            if let data, data.can_change {
-                SetGroup(session.localized("models.provider.kicker")) {
-                    SetCard {
-                        ForEach(Array(data.providers.enumerated()), id: \.element) { index, id in
-                            if index > 0 { SetDivider() }
-                            row(id, data)
-                        }
-                    }
-                    if data.pending != nil {
-                        SetCaption(session.localized("models.provider.pending"))
-                    } else if let problem {
-                        Text(problem).font(.system(size: 13)).foregroundStyle(.red)
-                    } else {
-                        SetCaption(session.localized("models.provider.caption"))
+        SetGroup(session.localized("models.provider.kicker")) {
+            if let data {
+                SetCard {
+                    ForEach(Array(data.providers.enumerated()), id: \.element) { index, id in
+                        if index > 0 { SetDivider() }
+                        row(id, data)
                     }
                 }
             }
+            if data?.pending != nil {
+                SetCaption(session.localized("models.provider.pending"))
+            } else if let problem {
+                Text(problem).font(.system(size: 13)).foregroundStyle(.red)
+            } else {
+                SetCaption(session.localized("models.provider.caption"))
+            }
         }
-        .task { await load() }
+        // A change that was under way when the pane opened is followed too.
+        .task { if data?.pending != nil { await follow() } }
         .confirmationDialog(
             session.localized("models.provider.switch_title", Self.name(asking ?? "")),
             isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
@@ -336,13 +346,6 @@ private struct ProviderGroup: View {
         }
         .buttonStyle(.plain)
         .disabled(data.pending != nil)
-    }
-
-    private func load() async {
-        guard let url = session.serverURL, let token = session.tokenForActiveUser else { return }
-        // A server that does not know the route yet shows no group.
-        data = try? await APIClient(baseURL: url).get("/api/admin/provider", token: token)
-        if data?.pending != nil { await follow() }
     }
 
     private func change(to id: String) async {
