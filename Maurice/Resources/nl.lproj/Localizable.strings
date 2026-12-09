@@ -1344,3 +1344,24 @@
 "tips.pipe.title" = "Het bewaren waard?";
 "tips.pipe.body" = "Maurice heeft in dit gesprek werken of personen opgemerkt die het bewaren waard zijn. Tik op de pijp om ze te zien en in uw carnet op te bergen.";
 "tips.got_it" = "Begrepen";
+
+/* The AI provider a household chooses at sign-up, and what each provider receives (SignupViews, AIConsentView) */
+"signup.provider" = "Waar Maurice nadenkt";
+"signup.provider_caption" = "Dit is het bedrijf waarvan de AI je Maurice antwoordt: wat je hem toevertrouwt, wordt ernaartoe gestuurd. Alle drie zijn Europees. Wat je ook kiest, dicteren en het zoeken in je notities lopen via Scaleway (Parijs).";
+"signup.provider.lyceum" = "Duits bedrijf · servers in Parijs en Finland";
+"signup.provider.mistral" = "Frans bedrijf · servers in de Europese Unie";
+"signup.provider.scaleway" = "Frans bedrijf · servers in Parijs";
+"ai.consent.use.models" = "Je gesprekken en het nachtwerk";
+"ai.consent.use.dictation" = "Dicteren";
+"ai.consent.use.notes_search" = "Het zoeken in je notities";
+"ai.consent.use.images" = "Het maken van afbeeldingen";
+"ai.consent.use.web_search" = "Zoekopdrachten op het web";
+"models.provider.kicker" = "AI-aanbieder";
+"models.provider.caption" = "Het bedrijf waarvan de AI je huishouden antwoordt. Dicteren en het zoeken in je notities blijven bij Scaleway (Parijs).";
+"models.provider.switch_title" = "Overstappen naar %@?";
+"models.provider.switch_message" = "Wat je huishouden aan Maurice toevertrouwt, wordt voortaan naar %@ gestuurd. Elk lid wordt gevraagd met deze aanbieder in te stemmen. Je gesprekken en notities blijven waar ze zijn.";
+"models.provider.switch_confirm" = "Overstappen naar %@";
+"models.provider.pending" = "Bezig met overstappen: ongeveer een minuut.";
+"models.provider.error" = "De overstap is niet gelukt. Probeer het zo meteen opnieuw.";
+"models.provider.too_many" = "Te veel wijzigingen vandaag. Probeer het morgen opnieuw.";
+"models.provider.unavailable" = "Deze aanbieder is op dit moment niet beschikbaar.";

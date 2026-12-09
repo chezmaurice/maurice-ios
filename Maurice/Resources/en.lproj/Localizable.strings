@@ -1343,3 +1343,24 @@
 "tips.pipe.title" = "Worth keeping?";
 "tips.pipe.body" = "Maurice spotted works or people in this exchange that are worth keeping. Tap the pipe to see them and file them in your carnet.";
 "tips.got_it" = "Got it";
+
+/* The AI provider a household chooses at sign-up, and what each provider receives (SignupViews, AIConsentView) */
+"signup.provider" = "Where Maurice thinks";
+"signup.provider_caption" = "This is the company whose AI answers your Maurice: what you entrust to him is sent to it. All three are European. Whichever you choose, dictation and the search of your notes go through Scaleway (Paris).";
+"signup.provider.lyceum" = "German company · servers in Paris and Finland";
+"signup.provider.mistral" = "French company · servers in the European Union";
+"signup.provider.scaleway" = "French company · servers in Paris";
+"ai.consent.use.models" = "Your conversations and the night’s work";
+"ai.consent.use.dictation" = "Dictation";
+"ai.consent.use.notes_search" = "The search of your notes";
+"ai.consent.use.images" = "Image creation";
+"ai.consent.use.web_search" = "Web searches";
+"models.provider.kicker" = "AI provider";
+"models.provider.caption" = "The company whose AI answers your household. Dictation and the search of your notes stay with Scaleway (Paris).";
+"models.provider.switch_title" = "Switch to %@?";
+"models.provider.switch_message" = "What your household entrusts to Maurice will now be sent to %@. Each member will be asked to agree to this provider. Your conversations and notes stay where they are.";
+"models.provider.switch_confirm" = "Switch to %@";
+"models.provider.pending" = "Switching: about a minute.";
+"models.provider.error" = "The change could not be made. Try again in a moment.";
+"models.provider.too_many" = "Too many changes today. Try again tomorrow.";
+"models.provider.unavailable" = "This provider is not available right now.";

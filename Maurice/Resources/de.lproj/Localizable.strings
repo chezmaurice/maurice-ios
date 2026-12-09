@@ -1343,3 +1343,24 @@
 "tips.pipe.title" = "Aufbewahren?";
 "tips.pipe.body" = "Maurice hat in diesem Austausch Werke oder Personen bemerkt, die es wert sind, aufbewahrt zu werden. Tippen Sie auf die Pfeife, um sie zu sehen und in Ihrem Carnet abzulegen.";
 "tips.got_it" = "Verstanden";
+
+/* The AI provider a household chooses at sign-up, and what each provider receives (SignupViews, AIConsentView) */
+"signup.provider" = "Wo Maurice nachdenkt";
+"signup.provider_caption" = "Das ist das Unternehmen, dessen KI deinem Maurice antwortet: Was du ihm anvertraust, wird dorthin gesendet. Alle drei sind europäisch. Egal, was du wählst: Diktat und die Suche in deinen Notizen laufen über Scaleway (Paris).";
+"signup.provider.lyceum" = "Deutsches Unternehmen · Server in Paris und Finnland";
+"signup.provider.mistral" = "Französisches Unternehmen · Server in der Europäischen Union";
+"signup.provider.scaleway" = "Französisches Unternehmen · Server in Paris";
+"ai.consent.use.models" = "Deine Gespräche und die Arbeit der Nacht";
+"ai.consent.use.dictation" = "Das Diktat";
+"ai.consent.use.notes_search" = "Die Suche in deinen Notizen";
+"ai.consent.use.images" = "Die Bilderzeugung";
+"ai.consent.use.web_search" = "Websuchen";
+"models.provider.kicker" = "KI-Anbieter";
+"models.provider.caption" = "Das Unternehmen, dessen KI Ihrem Haushalt antwortet. Diktat und die Suche in Ihren Notizen bleiben bei Scaleway (Paris).";
+"models.provider.switch_title" = "Zu %@ wechseln?";
+"models.provider.switch_message" = "Was Ihr Haushalt Maurice anvertraut, wird künftig an %@ gesendet. Jedes Mitglied wird um seine Zustimmung zu diesem Anbieter gebeten. Ihre Gespräche und Notizen bleiben, wo sie sind.";
+"models.provider.switch_confirm" = "Zu %@ wechseln";
+"models.provider.pending" = "Wechsel läuft: etwa eine Minute.";
+"models.provider.error" = "Der Wechsel ist nicht gelungen. Versuchen Sie es gleich noch einmal.";
+"models.provider.too_many" = "Zu viele Wechsel heute. Versuchen Sie es morgen wieder.";
+"models.provider.unavailable" = "Dieser Anbieter ist im Moment nicht verfügbar.";

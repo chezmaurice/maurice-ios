@@ -126,14 +126,17 @@ struct AIProviderList: View {
             }
             ForEach(providers) { p in
                 HStack(spacing: 10) {
-                    Image(systemName: "server.rack")
-                        .font(.system(size: 13))
-                        .foregroundStyle(theme.inkSoft)
-                        .frame(width: 22)
+                    ProviderBadge(provider: p.id, size: 26)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(p.name).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(theme.ink)
                         if let place = p.place {
                             Text(place).font(.system(size: 12.5)).foregroundStyle(theme.inkMute)
+                        }
+                        // What it receives, so a member who chose one provider
+                        // sees why another is listed.
+                        if let uses = p.uses, !uses.isEmpty {
+                            Text(uses.map { L("ai.consent.use.\($0)") }.joined(separator: " · "))
+                                .font(.system(size: 12.5)).foregroundStyle(theme.inkSoft)
                         }
                     }
                     Spacer(minLength: 0)

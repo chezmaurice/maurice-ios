@@ -9,6 +9,9 @@ struct AIProvider: Decodable, Identifiable, Hashable {
     /// ISO region code of where it processes, and a city when known.
     let region: String?
     let city: String?
+    /// What it receives ("models", "dictation", "notes_search"…), from a
+    /// server that says it; nil from an older one.
+    var uses: [String]? = nil
 
     /// "Paris, France" in the reader's language, or nil when unknown.
     var place: String? {
@@ -173,6 +176,7 @@ final class AIConsentStore {
         switch id {
         case "scaleway": return AIProvider(id: id, name: "Scaleway Generative APIs", region: "FR", city: "Paris")
         case "mistral": return AIProvider(id: id, name: "Mistral AI", region: "FR", city: "Paris")
+        case "lyceum": return AIProvider(id: id, name: "Lyceum Technology", region: "EU", city: nil)
         case "anthropic": return AIProvider(id: id, name: "Anthropic", region: "US", city: nil)
         case "openai": return AIProvider(id: id, name: "OpenAI", region: "US", city: nil)
         case "gemini": return AIProvider(id: id, name: "Google Gemini", region: "US", city: nil)

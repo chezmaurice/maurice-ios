@@ -1343,3 +1343,24 @@
 "tips.pipe.title" = "À garder ?";
 "tips.pipe.body" = "Maurice a repéré dans cet échange des œuvres ou des personnes qui valent d’être gardées. Touchez la pipe pour les voir et les ranger dans votre carnet.";
 "tips.got_it" = "Compris";
+
+/* The AI provider a household chooses at sign-up, and what each provider receives (SignupViews, AIConsentView) */
+"signup.provider" = "Où Maurice réfléchit";
+"signup.provider_caption" = "C’est l’entreprise dont l’IA répond à votre Maurice : ce que vous lui confiez lui est envoyé. Les trois sont européennes. Quel que soit votre choix, la dictée et la recherche dans vos notes passent par Scaleway (Paris).";
+"signup.provider.lyceum" = "Entreprise allemande · serveurs à Paris et en Finlande";
+"signup.provider.mistral" = "Entreprise française · serveurs dans l’Union européenne";
+"signup.provider.scaleway" = "Entreprise française · serveurs à Paris";
+"ai.consent.use.models" = "Vos conversations et le travail de nuit";
+"ai.consent.use.dictation" = "La dictée";
+"ai.consent.use.notes_search" = "La recherche dans vos notes";
+"ai.consent.use.images" = "La création d’images";
+"ai.consent.use.web_search" = "Les recherches sur le web";
+"models.provider.kicker" = "Fournisseur d’IA";
+"models.provider.caption" = "L’entreprise dont l’IA répond à votre foyer. La dictée et la recherche dans vos notes restent chez Scaleway (Paris).";
+"models.provider.switch_title" = "Passer à %@ ?";
+"models.provider.switch_message" = "Ce que votre foyer confie à Maurice sera désormais envoyé à %@. Chaque membre devra donner son accord à ce fournisseur. Vos conversations et vos notes ne bougent pas.";
+"models.provider.switch_confirm" = "Passer à %@";
+"models.provider.pending" = "Changement en cours : une minute environ.";
+"models.provider.error" = "Le changement n’a pas pu se faire. Réessayez dans un instant.";
+"models.provider.too_many" = "Trop de changements aujourd’hui. Réessayez demain.";
+"models.provider.unavailable" = "Ce fournisseur n’est pas disponible pour l’instant.";

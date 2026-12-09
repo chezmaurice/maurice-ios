@@ -1343,3 +1343,24 @@
 "tips.pipe.title" = "¿Para guardar?";
 "tips.pipe.body" = "Maurice ha visto en este intercambio obras o personas que merece la pena guardar. Toque la pipa para verlas y guardarlas en su carnet.";
 "tips.got_it" = "Entendido";
+
+/* The AI provider a household chooses at sign-up, and what each provider receives (SignupViews, AIConsentView) */
+"signup.provider" = "Dónde piensa Maurice";
+"signup.provider_caption" = "Es la empresa cuya IA responde a tu Maurice: lo que le confías se le envía. Las tres son europeas. Elijas la que elijas, el dictado y la búsqueda en tus notas pasan por Scaleway (París).";
+"signup.provider.lyceum" = "Empresa alemana · servidores en París y Finlandia";
+"signup.provider.mistral" = "Empresa francesa · servidores en la Unión Europea";
+"signup.provider.scaleway" = "Empresa francesa · servidores en París";
+"ai.consent.use.models" = "Tus conversaciones y el trabajo nocturno";
+"ai.consent.use.dictation" = "El dictado";
+"ai.consent.use.notes_search" = "La búsqueda en tus notas";
+"ai.consent.use.images" = "La creación de imágenes";
+"ai.consent.use.web_search" = "Las búsquedas en la web";
+"models.provider.kicker" = "Proveedor de IA";
+"models.provider.caption" = "La empresa cuya IA responde a su hogar. El dictado y la búsqueda en sus notas siguen en Scaleway (París).";
+"models.provider.switch_title" = "¿Pasar a %@?";
+"models.provider.switch_message" = "Lo que su hogar confía a Maurice se enviará a partir de ahora a %@. Cada miembro deberá dar su acuerdo a este proveedor. Sus conversaciones y sus notas no se mueven.";
+"models.provider.switch_confirm" = "Pasar a %@";
+"models.provider.pending" = "Cambio en curso: alrededor de un minuto.";
+"models.provider.error" = "No se ha podido hacer el cambio. Inténtelo de nuevo en un momento.";
+"models.provider.too_many" = "Demasiados cambios hoy. Inténtelo mañana.";
+"models.provider.unavailable" = "Este proveedor no está disponible por ahora.";

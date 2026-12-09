@@ -302,7 +302,7 @@ struct DomainEditor: View {
 
     // MARK: 2 · Model
 
-    private static let providerOrder = ["anthropic", "openai", "mistral", "zai", "scaleway", "ollama"]
+    private static let providerOrder = ["anthropic", "openai", "mistral", "zai", "scaleway", "lyceum", "ollama"]
 
     /// A household has one model unless its admin offers others (Settings →
     /// Models): with one, the section has nothing to ask and is left out, and
@@ -554,6 +554,7 @@ enum ProviderStyle {
         case "mistral":           return Color(hex: "fa500f") // orange
         case "zai":               return Color(hex: "2d2d2d") // charcoal — the GLM mark's own ground
         case "scaleway":          return Color(hex: "4f0599") // Scaleway purple
+        case "lyceum":            return Color(hex: "00021a") // the mark's own night blue
         case "gemini", "google":  return Color(hex: "4d83ef") // blue
         case "ollama":            return Color(hex: "00ff00") // pure green — local/on-device
         default:                  return Color(hex: "6b6460")
@@ -585,6 +586,7 @@ enum ProviderStyle {
         case "mistral":           return "wind"
         case "zai":               return "z.square"
         case "scaleway":          return "s.square"
+        case "lyceum":            return "l.square"
         case "gemini", "google":  return "sparkle"
         case "ollama":            return "cpu"
         default:                  return "cube"
@@ -597,6 +599,7 @@ enum ProviderStyle {
         case "mistral":           return "MISTRAL"
         case "zai":               return "Z.AI"
         case "scaleway":          return "SCALEWAY"
+        case "lyceum":            return "LYCEUM"
         case "gemini", "google":  return "GEMINI"
         case "ollama":            return L("persona.provider.ollama")
         default:                  return p.uppercased()

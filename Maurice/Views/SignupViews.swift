@@ -92,6 +92,9 @@ private struct SignupForm: View {
     @State private var email = ""
     @State private var code: String
     @State private var terms = false
+    /// The household's AI provider. Nothing is chosen for the person: the
+    /// three are listed alike, in alphabetical order, and one must be picked.
+    @State private var provider: String?
 
     /// The address as the tower last judged it: nil while unasked.
     @State private var check: NameCheck?
@@ -110,10 +113,20 @@ private struct SignupForm: View {
         TowerClient(baseURL: Tower.baseURL, language: session.localeIdentifier ?? Locale.preferredLanguages.first)
     }
 
+    /// The providers the tower can give a household, alphabetically.
+    private static let providers = ["lyceum", "mistral", "scaleway"]
+    private static func providerName(_ id: String) -> String {
+        switch id {
+        case "lyceum": return "Lyceum"
+        case "mistral": return "Mistral"
+        default: return "Scaleway"
+        }
+    }
+
     private var trimmedName: String { name.trimmingCharacters(in: .whitespaces).lowercased() }
 
     private var canSend: Bool {
-        !busy && terms && check?.ok == true
+        !busy && terms && check?.ok == true && provider != nil
             && !firstName.trimmingCharacters(in: .whitespaces).isEmpty
             && email.contains("@")
     }
@@ -170,6 +183,32 @@ private struct SignupForm: View {
                     #endif
             } footer: {
                 Text(session.localized("signup.code_caption"))
+            }
+
+            Section {
+                ForEach(Self.providers, id: \.self) { id in
+                    Button { provider = id } label: {
+                        HStack(spacing: 12) {
+                            ProviderBadge(provider: id, size: 32)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(Self.providerName(id)).foregroundStyle(.primary)
+                                Text(session.localized("signup.provider.\(id)"))
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 0)
+                            if provider == id {
+                                Image(systemName: "checkmark").fontWeight(.semibold)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(provider == id ? .isSelected : [])
+                }
+            } header: {
+                Text(session.localized("signup.provider"))
+            } footer: {
+                Text(session.localized("signup.provider_caption"))
             }
 
             Section {
@@ -247,7 +286,7 @@ private struct SignupForm: View {
         busy = true
         defer { busy = false }
         struct Body: Encodable {
-            let name, owner_name, email, code, terms, via: String
+            let name, owner_name, email, code, terms, via, provider: String
         }
         struct Answer: Decodable { let poll: String }
         do {
@@ -256,7 +295,7 @@ private struct SignupForm: View {
                 owner_name: firstName.trimmingCharacters(in: .whitespaces),
                 email: email.trimmingCharacters(in: .whitespaces),
                 code: code.trimmingCharacters(in: .whitespaces),
-                terms: "yes", via: "app"))
+                terms: "yes", via: "app", provider: provider ?? ""))
             onSent(answer.poll)
         } catch let e as TowerError {
             if ["taken", "reserved", "shape"].contains(e.code) { check = NameCheck(ok: false, name: nil, reason: e.code) }

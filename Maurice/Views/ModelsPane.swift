@@ -49,6 +49,7 @@ struct ModelsPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
+            ProviderGroup(accent: accent) { await load(); await store?.loadModels() }
             if let data {
                 defaultGroup(data)
                 let others = data.models.filter { !$0.is_default }
@@ -231,6 +232,146 @@ struct ModelsPane: View {
             await store?.loadModels()
         } catch {
             failed = true
+        }
+    }
+}
+
+// MARK: - The household's provider
+
+// Settings → Models, first group, on a hosted household only: the company
+// whose AI answers this household, and the two it may move to. The keys are
+// the host's, so the household asks (POST /api/admin/provider) and the host
+// does it within a minute or so; this reads GET /api/admin/provider until it
+// is done. The three are listed alphabetically and nothing is said for or
+// against any of them.
+
+private struct AdminProvider: Decodable {
+    let current: String?
+    let pending: String?
+    let can_change: Bool
+    let providers: [String]
+}
+
+private struct ProviderBody: Encodable { let provider: String }
+
+private struct ProviderGroup: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
+    let accent: Color
+    /// The models changed with the provider: the pane reads them again.
+    let changed: () async -> Void
+
+    @State private var data: AdminProvider?
+    @State private var asking: String?
+    @State private var problem: String?
+
+    private static func name(_ id: String) -> String {
+        switch id {
+        case "lyceum": return "Lyceum"
+        case "mistral": return "Mistral"
+        case "scaleway": return "Scaleway"
+        default: return id.capitalized
+        }
+    }
+
+    var body: some View {
+        Group {
+            if let data, data.can_change {
+                SetGroup(session.localized("models.provider.kicker")) {
+                    SetCard {
+                        ForEach(Array(data.providers.enumerated()), id: \.element) { index, id in
+                            if index > 0 { SetDivider() }
+                            row(id, data)
+                        }
+                    }
+                    if data.pending != nil {
+                        SetCaption(session.localized("models.provider.pending"))
+                    } else if let problem {
+                        Text(problem).font(.system(size: 13)).foregroundStyle(.red)
+                    } else {
+                        SetCaption(session.localized("models.provider.caption"))
+                    }
+                }
+            }
+        }
+        .task { await load() }
+        .confirmationDialog(
+            session.localized("models.provider.switch_title", Self.name(asking ?? "")),
+            isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
+            titleVisibility: .visible
+        ) {
+            if let id = asking {
+                Button(session.localized("models.provider.switch_confirm", Self.name(id))) {
+                    Task { await change(to: id) }
+                }
+            }
+            Button(session.localized("common.cancel"), role: .cancel) { asking = nil }
+        } message: {
+            Text(session.localized("models.provider.switch_message", Self.name(asking ?? "")))
+        }
+    }
+
+    private func row(_ id: String, _ data: AdminProvider) -> some View {
+        Button {
+            if id != data.current, data.pending == nil { problem = nil; asking = id }
+        } label: {
+            HStack(spacing: 11) {
+                ProviderBadge(provider: id, size: 26)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Self.name(id)).font(.system(size: 13.5)).foregroundStyle(theme.ink)
+                    Text(session.localized("signup.provider.\(id)"))
+                        .font(.system(size: 11.5)).foregroundStyle(theme.inkMute)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                if data.pending == id {
+                    ProgressView().controlSize(.small)
+                } else if data.current == id {
+                    Image(systemName: "checkmark").font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(accent.legible(onDark: theme.isDark))
+                }
+            }
+            .padding(.horizontal, 14).padding(.vertical, 11)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(data.pending != nil)
+    }
+
+    private func load() async {
+        guard let url = session.serverURL, let token = session.tokenForActiveUser else { return }
+        // A server that does not know the route yet shows no group.
+        data = try? await APIClient(baseURL: url).get("/api/admin/provider", token: token)
+        if data?.pending != nil { await follow() }
+    }
+
+    private func change(to id: String) async {
+        guard let url = session.serverURL, let token = session.tokenForActiveUser else { return }
+        asking = nil
+        do {
+            data = try await APIClient(baseURL: url).post("/api/admin/provider", body: ProviderBody(provider: id), token: token)
+            await follow()
+        } catch APIError.server(let code, _) {
+            problem = session.localized(
+                code == 429 ? "models.provider.too_many" : code == 503 ? "models.provider.unavailable" : "models.provider.error")
+        } catch {
+            problem = session.localized("models.provider.error")
+        }
+    }
+
+    /// Read the provider every two seconds until the host is done, then say
+    /// whether the household moved.
+    private func follow() async {
+        guard let url = session.serverURL, let token = session.tokenForActiveUser,
+              let wanted = data?.pending else { return }
+        while data?.pending != nil, !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(2))
+            if let next: AdminProvider = try? await APIClient(baseURL: url).get("/api/admin/provider", token: token) {
+                data = next
+            }
+        }
+        if data?.current == wanted { await changed() } else if !Task.isCancelled {
+            problem = session.localized("models.provider.error")
         }
     }
 }
