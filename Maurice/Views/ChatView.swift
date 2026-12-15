@@ -177,6 +177,22 @@ struct ChatView: View {
         .navigationBarBackButtonHidden(Platform.isPad)
         #endif
         .sheet(isPresented: $showAddParticipant) { AddParticipantSheet() }
+        // The conversation's document, beside the thread: a column on iPad
+        // and Mac, a sheet on iPhone (the system's choice for a narrow width).
+        .inspector(isPresented: Binding(
+            get: { chat.shownDocumentId != nil },
+            set: { if !$0 { chat.shownDocumentId = nil } }
+        )) {
+            if let id = chat.shownDocumentId {
+                DocumentPanel(documentId: id)
+                    .id(id)
+                    .inspectorColumnWidth(min: 340, ideal: 480, max: 760)
+                    #if os(iOS)
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+                    #endif
+            }
+        }
     }
 
     /// Whether the bar has pastilles to show (`DomainPastilles`) — asked before
@@ -217,6 +233,7 @@ struct ChatView: View {
                 }
                 // What this conversation offers to keep in the garden.
                 CarnetSuggestionsButton(conversation: convo, inToolbar: true)
+                DocumentsButton(inToolbar: true)
                 Button { showAddParticipant = true } label: {
                     Image(systemName: "person.badge.plus")
                 }
@@ -264,10 +281,14 @@ struct ChatView: View {
                 if isMulti {
                     AvatarStack(participants: chat.participants, serverBase: session.serverURL,
                                 size: 24, ring: theme.bg, max: 4)
+                        // As on the Mac: the capsule hugs its first item, and
+                        // the first avatar touched its edge.
+                        .padding(.leading, 8)
                 }
                 if let convo = chat.activeConversation {
                     CarnetSuggestionsButton(conversation: convo, inToolbar: true)
                 }
+                DocumentsButton(inToolbar: true)
                 Button { showAddParticipant = true } label: {
                     Image(systemName: "person.badge.plus")
                 }
@@ -285,6 +306,15 @@ struct ChatView: View {
     /// The reply of this thread still typing out after its turn ended.
     private var finishing: ChatService.FinishingReply? {
         chat.finishing.flatMap { $0.conversationId == chat.activeConversationId ? $0 : nil }
+    }
+
+    /// A line about the table opens the tray; one about a document, the document.
+    private func tapped(_ e: ServerRoomEvent) {
+        if e.kind.hasPrefix("table_") { trayOpen = true }
+        else if e.kind.hasPrefix("document_"), e.kind != "document_removed", let id = e.data.document?.id,
+                (chat.documents ?? []).contains(where: { $0.id == id }) {
+            chat.shownDocumentId = id
+        }
     }
 
     /// The room's events that fall before message `index` and after the one
@@ -335,7 +365,7 @@ struct ChatView: View {
                                     if e.kind == "table_added", let item = e.data.item, item.collection != nil {
                                     TableEntryCard(event: e, item: item)
                                 } else {
-                                    RoomEventLine(event: e) { if e.kind.hasPrefix("table_") { trayOpen = true } }
+                                    RoomEventLine(event: e) { tapped(e) }
                                 }
                                 }
                                 // A reply still typing out is drawn by the
@@ -355,7 +385,7 @@ struct ChatView: View {
                                 if e.kind == "table_added", let item = e.data.item, item.collection != nil {
                                     TableEntryCard(event: e, item: item)
                                 } else {
-                                    RoomEventLine(event: e) { if e.kind.hasPrefix("table_") { trayOpen = true } }
+                                    RoomEventLine(event: e) { tapped(e) }
                                 }
                             }
 
@@ -1002,6 +1032,7 @@ private struct ConversationHeaderView: View {
                     // What this conversation offers to keep in the garden:
                     // absent until a turn names something.
                     CarnetSuggestionsButton(conversation: conversation)
+                    DocumentsButton()
                     Button { showAdd = true } label: {
                         Image(systemName: "person.badge.plus")
                             .font(.system(size: 16, weight: .medium))
@@ -1837,7 +1868,7 @@ private struct MessageRow: View {
 private struct DataCardStack: View {
     let blocks: [DataBlock]
 
-    static let answerKinds: Set<String> = ["candidates", "media", "fact", "review", "page_offer"]
+    static let answerKinds: Set<String> = ["candidates", "media", "fact", "review", "page_offer", "document"]
 
     static func hasCards(_ blocks: [DataBlock]) -> Bool {
         blocks.contains { answerKinds.contains($0.data.cardKind ?? "") }
@@ -1852,6 +1883,7 @@ private struct DataCardStack: View {
                 case "fact": LifeFactCard(data: block.data)
                 case "review": ReviewCard(data: block.data)
                 case "page_offer": PageOfferCard(data: block.data)
+                case "document": DocumentCard(data: block.data)
                 default: EmptyView()
                 }
             }
@@ -4772,6 +4804,10 @@ struct RoomEventLine: View {
             return String(format: L(k), who, member)
         case "left":
             return isMe(event.actor) ? L("event.left.you") : String(format: L("event.left"), who)
+        case "document_added", "document_edited", "document_removed":
+            let doc = event.data.document?.title ?? ""
+            let k = "event.\(event.kind)"
+            return isMe(event.actor) ? String(format: L("\(k).you"), doc) : String(format: L(k), who, doc)
         default: return ""
         }
     }
@@ -4781,6 +4817,7 @@ struct RoomEventLine: View {
         case "table_added": return "tray.and.arrow.down"
         case "table_removed": return "tray.and.arrow.up"
         case "joined": return "person.badge.plus"
+        case "document_added", "document_edited", "document_removed": return "doc.text"
         default: return "person.badge.minus"
         }
     }

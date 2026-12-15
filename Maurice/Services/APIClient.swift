@@ -987,6 +987,9 @@ struct ServerConversationDetail: Decodable {
     /// What happened besides what was said — an item put on the room's table or
     /// taken off, someone joining or leaving. Absent from an older server.
     let events: [ServerRoomEvent]?
+    /// The documents written beside it, without their text. Absent from a
+    /// server that has none of this: the app then shows nothing about them.
+    let documents: [ServerDocument]?
 }
 
 /// An id the server sends as a string or a number (a book's is a number).
@@ -1021,13 +1024,60 @@ struct ServerRoomEvent: Decodable, Identifiable, Equatable {
         let item: Item?
         let member: Person?
         let added_by: Person?
+        /// document_added | document_edited | document_removed
+        let document: DocumentRef?
+    }
+    struct DocumentRef: Decodable, Equatable {
+        let id: String
+        let title: String
     }
     let id: String
-    /// table_added | table_removed | joined | left | removed
+    /// table_added | table_removed | joined | left | removed | document_added |
+    /// document_edited | document_removed
     let kind: String
     let actor: Person?
     let data: Payload
     let created_at: String
+}
+
+/// A document written beside a conversation (server:
+/// services/conversationDocuments.ts): Markdown that Maurice writes and
+/// revises turn by turn, and that the people in it may change by hand, one at
+/// a time. `content` is absent from the lists (the conversation's detail, the
+/// socket) and present when the document itself is read.
+struct ServerDocument: Decodable, Identifiable, Equatable {
+    struct Person: Decodable, Equatable {
+        let id: String
+        let display_name: String
+        let avatar_color: String?
+    }
+    struct Hold: Decodable, Equatable {
+        let by: Person
+        let until: String
+    }
+    let id: String
+    let title: String
+    let version: Int
+    let chars: Int
+    let content: String?
+    let created_by: Person?
+    let updated_by: Person?
+    /// "maurice" | "member"
+    let updated_via: String?
+    let updated_at: String?
+    /// Who is changing it by hand right now, if anyone.
+    let editing: Hold?
+}
+
+/// A past state of a document.
+struct ServerDocumentVersion: Decodable, Identifiable, Equatable {
+    let version: Int
+    let title: String
+    let chars: Int
+    let author: ServerDocument.Person?
+    let via: String
+    let created_at: String
+    var id: Int { version }
 }
 
 /// An item on a room's table (server: services/composer/roomTable.ts).

@@ -186,6 +186,11 @@ final class ChatService {
     /// The room's table as the socket last told it — the composer follows it.
     /// Nil until the socket says something.
     var roomTable: [ServerTableEntry]?
+    /// The documents written beside the active conversation, without their
+    /// text. Nil when the household's server knows nothing of documents.
+    var documents: [ServerDocument]?
+    /// The document shown beside the thread, when one is open.
+    var shownDocumentId: String?
     /// Household roster, for the "add member" picker.
     var roster: [ServerUser] = []
     /// Someone summoned Maurice and his reply hasn't landed — shown to observers
@@ -749,6 +754,8 @@ final class ChatService {
             currentMauriceId = mauriceId  // sticky for this thread; nil = everyday
             messages = []
             roomEvents = []
+            documents = nil
+            shownDocumentId = nil
             knownIds = []
             pendingSummon = false
             // Held from no entry: the one the previous thread was held from
@@ -816,6 +823,8 @@ final class ChatService {
         } else {
             messages = []
             roomEvents = []
+            documents = nil
+            shownDocumentId = nil
             participants = []
             knownIds = []
             activeEntry = nil
@@ -847,6 +856,8 @@ final class ChatService {
         activeConversationId = conversations.first?.id
         messages = []
         roomEvents = []
+        documents = nil
+        shownDocumentId = nil
         knownIds = []
     }
 
@@ -915,6 +926,8 @@ final class ChatService {
         messagesLoadedFor = nil
         messages = []
         roomEvents = []
+        documents = nil
+        shownDocumentId = nil
         participants = []
         activeEntry = nil
         knownIds = []
@@ -942,6 +955,10 @@ final class ChatService {
             participants = detail.participants ?? []
             roomEvents = detail.events ?? []
             roomTable = nil
+            documents = detail.documents
+            if let shown = shownDocumentId, !(detail.documents ?? []).contains(where: { $0.id == shown }) {
+                shownDocumentId = nil
+            }
             activeEntry = detail.entry
             if detail.read_only == true {
                 receivedFrom[conversationId] = detail.imported_from ?? ""
@@ -993,6 +1010,7 @@ final class ChatService {
         if !Self.sameThread(messages, thread) { messages = thread }
         participants = detail.participants ?? []
         if let events = detail.events, events != roomEvents { roomEvents = events }
+        if detail.documents != documents { documents = detail.documents }
         knownIds = Set(detail.messages.map { $0.id })
         pendingSummon = false
     }
@@ -1046,7 +1064,18 @@ final class ChatService {
             if let e = event.event, !roomEvents.contains(where: { $0.id == e.id }) { roomEvents.append(e) }
         case "table":
             if let table = event.table { roomTable = table }
-        case "summoned":
+        case "document":
+            if let d = event.document {
+                var all = documents ?? []
+                if let i = all.firstIndex(where: { $0.id == d.id }) { all[i] = d } else { all.append(d) }
+                documents = all
+            }
+        case "document_removed":
+            if let id = event.id {
+                documents?.removeAll { $0.id == id }
+                if shownDocumentId == id { shownDocumentId = nil }
+            }
+                case "summoned":
             // Observers (who didn't summon) get a "Maurice is thinking" hint.
             if !isStreaming { pendingSummon = true }
         default:
@@ -1069,6 +1098,80 @@ final class ChatService {
         }
         knownIds.insert(msg.id)
         if msg.role == "assistant" { pendingSummon = false }
+    }
+
+    // MARK: - Documents
+
+    private struct DocumentAnswer: Decodable { let document: ServerDocument }
+    private struct VersionsAnswer: Decodable { let versions: [ServerDocumentVersion] }
+    struct DocumentVersionText: Decodable { let version: Int; let title: String; let content: String }
+    struct KeptNote: Decodable { struct Note: Decodable { let id: String; let title: String }; let note: Note }
+    private struct NoBody: Encodable {}
+
+    private func documentPath(_ id: String) -> String? {
+        activeConversationId.map { "/api/conversations/\($0)/documents/\(id)" }
+    }
+
+    /// The document with its text.
+    func document(_ id: String) async throws -> ServerDocument {
+        guard let api, let token, let path = documentPath(id) else { throw APIError.requestFailed }
+        let a: DocumentAnswer = try await api.get(path, token: token)
+        return a.document
+    }
+
+    /// Take it for changing by hand, or keep holding it.
+    func holdDocument(_ id: String) async throws -> ServerDocument {
+        guard let api, let token, let path = documentPath(id) else { throw APIError.requestFailed }
+        let a: DocumentAnswer = try await api.post(path + "/editing", body: NoBody(), token: token)
+        return a.document
+    }
+
+    func releaseDocument(_ id: String) async {
+        guard let api, let token, let path = documentPath(id) else { return }
+        try? await api.delete(path + "/editing", token: token)
+    }
+
+    func saveDocument(_ id: String, title: String, content: String, base: Int) async throws -> ServerDocument {
+        guard let api, let token, let path = documentPath(id) else { throw APIError.requestFailed }
+        struct Body: Encodable { let title: String; let content: String; let base_version: Int }
+        let a: DocumentAnswer = try await api.put(path, body: Body(title: title, content: content, base_version: base), token: token)
+        return a.document
+    }
+
+    func deleteDocument(_ id: String) async throws {
+        guard let api, let token, let path = documentPath(id) else { throw APIError.requestFailed }
+        try await api.delete(path, token: token)
+    }
+
+    func documentVersions(_ id: String) async throws -> [ServerDocumentVersion] {
+        guard let api, let token, let path = documentPath(id) else { throw APIError.requestFailed }
+        let a: VersionsAnswer = try await api.get(path + "/versions", token: token)
+        return a.versions
+    }
+
+    func documentVersion(_ id: String, _ version: Int) async throws -> DocumentVersionText {
+        guard let api, let token, let path = documentPath(id) else { throw APIError.requestFailed }
+        return try await api.get(path + "/versions/\(version)", token: token)
+    }
+
+    func restoreDocument(_ id: String, version: Int, base: Int) async throws -> ServerDocument {
+        guard let api, let token, let path = documentPath(id) else { throw APIError.requestFailed }
+        struct Body: Encodable { let base_version: Int }
+        let a: DocumentAnswer = try await api.post(path + "/versions/\(version)/restore", body: Body(base_version: base), token: token)
+        return a.document
+    }
+
+    /// A copy in the member's own notes; answers the note's title.
+    func keepDocument(_ id: String) async throws -> String {
+        guard let api, let token, let path = documentPath(id) else { throw APIError.requestFailed }
+        let a: KeptNote = try await api.post(path + "/keep", body: NoBody(), token: token)
+        return a.note.title
+    }
+
+    /// The document as a file ("docx", "pdf" or "md"), downloaded.
+    func exportDocument(_ id: String, format: String, title: String) async throws -> URL {
+        guard let api, let token, let path = documentPath(id) else { throw APIError.requestFailed }
+        return try await api.download(path + "/export?format=\(format)", token: token, fallbackName: "\(title.isEmpty ? "document" : title).\(format)")
     }
 
     // MARK: - Participants
@@ -1729,6 +1832,19 @@ final class ChatService {
         case .tool_data:
             if let data = event.data {
                 streamingData.append(DataBlock(tool: event.tool ?? "tool", data: data))
+                // Maurice wrote in a document: the list follows at once, even
+                // where the socket has not said so yet (a conversation just
+                // created), and the panel beside the thread reads it again.
+                if data.cardKind == "document", let d = data["document"], let id = d["id"]?.stringValue {
+                    let seen = ServerDocument(
+                        id: id, title: d.string("title"), version: d.int("version"), chars: d.int("chars"),
+                        content: nil, created_by: nil, updated_by: nil, updated_via: "maurice", updated_at: nil, editing: nil)
+                    var all = documents ?? []
+                    if let i = all.firstIndex(where: { $0.id == id }) {
+                        if all[i].version < seen.version { all[i] = seen }
+                    } else { all.append(seen) }
+                    documents = all
+                }
             }
         case .usage:
             streamingUsage = event.usage
@@ -1796,6 +1912,8 @@ final class ChatService {
         conversations = []
         messages = []
         roomEvents = []
+        documents = nil
+        shownDocumentId = nil
         participants = []
         roster = []
         knownIds = []
@@ -2181,6 +2299,8 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
 ///   "summoned"     → someone @-mentioned Maurice; he's about to reply
 ///   "event"        → a line of the thread that is not a message
 ///   "table"        → the room's table changed
+///   "document"     → a document of the conversation was written or changed
+///   "document_removed" → one was taken away
 struct RoomEvent: Decodable {
     let type: String
     let message: ServerMessage?
@@ -2188,6 +2308,10 @@ struct RoomEvent: Decodable {
     let by: String?
     let event: ServerRoomEvent?
     let table: [ServerTableEntry]?
+    /// "document": one was written or changed, or taken for editing by hand.
+    let document: ServerDocument?
+    /// "document_removed": which one.
+    let id: String?
 }
 
 /// Events on the global per-user channel (/api/me/ws): you were added to a
