@@ -496,12 +496,14 @@ final class ChatService {
             var page: [ServerConversation] = try await api.get(
                 "/api/conversations?limit=\(conversationsPageSize)", token: token)
             let full = page.count >= conversationsPageSize
-            // Re-read because one conversation changed elsewhere: the older
-            // ones already paged in stay, so a list scrolled far down is not
-            // cut back to its first page under the reader.
-            if keepingOlder, full, conversations.count > page.count {
+            // Re-read because one conversation changed elsewhere: the rows
+            // already here that the page does not name stay, so a list
+            // scrolled far down is not cut back to its first page under the
+            // reader — the one a new conversation pushed off the page
+            // included. One deleted elsewhere goes by its own event.
+            if keepingOlder, full {
                 let fresh = Set(page.map(\.id))
-                page += conversations.dropFirst(page.count).filter { !fresh.contains($0.id) }
+                page += conversations.filter { !fresh.contains($0.id) }
             }
             // Assign only what changed: the list is re-read on every socket
             // reconnect, and replacing it wholesale re-rendered the sidebar
