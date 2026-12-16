@@ -29,6 +29,7 @@
 "sidebar.new_conversation" = "Nieuw gesprek";
 "sidebar.conversations_header" = "GESPREKKEN VAN %@";
 "sidebar.delete" = "Verwijderen";
+"sidebar.refresh" = "Lijst vernieuwen";
 "chat.new_conversation" = "Nieuw gesprek";
 "chat.greeting" = "Hallo, %@.";
 "chat.new_conversation_hint" = "nieuw gesprek";

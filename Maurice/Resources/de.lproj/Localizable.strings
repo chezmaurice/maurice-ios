@@ -29,6 +29,7 @@
 "sidebar.new_conversation" = "Neue Unterhaltung";
 "sidebar.conversations_header" = "UNTERHALTUNGEN VON %@";
 "sidebar.delete" = "Löschen";
+"sidebar.refresh" = "Liste aktualisieren";
 "chat.new_conversation" = "Neue Unterhaltung";
 "chat.greeting" = "Hallo, %@.";
 "chat.new_conversation_hint" = "neue Unterhaltung";

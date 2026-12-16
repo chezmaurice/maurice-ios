@@ -31,6 +31,9 @@ struct SidebarView: View {
     @Environment(\.mauriceTheme) private var theme
     @State private var showSettings = false
     @State private var gardensExpanded = true
+    #if os(macOS)
+    @State private var refreshing = false
+    #endif
     @FocusState private var searchFocused: Bool
 
     /// Called when a conversation is opened, so the compact (iPhone) layout can
@@ -91,6 +94,7 @@ struct SidebarView: View {
                     Spacer(minLength: 8)
                     if budget.isLimited { budgetButton }
                     #if os(macOS)
+                    refreshButton
                     // The Mac has no Carnet section yet: the domains stay
                     // within reach here.
                     domainsButton
@@ -185,6 +189,10 @@ struct SidebarView: View {
                 // A little air between the last row and the floating controls.
                 .padding(.bottom, 16)
             }
+            #if os(iOS)
+            // Pulled down, the list is read again from the household.
+            .refreshable { await chat.loadConversations() }
+            #endif
             .mask(
                 LinearGradient(
                     stops: [
@@ -300,6 +308,29 @@ struct SidebarView: View {
     }
 
     #if os(macOS)
+    /// The Mac's pull-to-refresh: the list read again from the household.
+    private var refreshButton: some View {
+        Button {
+            guard !refreshing else { return }
+            refreshing = true
+            Task {
+                await chat.loadConversations()
+                refreshing = false
+            }
+        } label: {
+            Image(systemName: "arrow.clockwise")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(theme.inkMute)
+                .rotationEffect(.degrees(refreshing ? 360 : 0))
+                .animation(refreshing ? .linear(duration: 0.7).repeatForever(autoreverses: false) : .default, value: refreshing)
+                .frame(width: 24, height: searchControlSize)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(session.localized("sidebar.refresh"))
+        .accessibilityLabel(session.localized("sidebar.refresh"))
+    }
+
     private var domainsButton: some View {
         Button { domains.openList() } label: {
             Image(systemName: "books.vertical")

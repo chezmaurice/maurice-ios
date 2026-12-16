@@ -29,6 +29,7 @@
 "sidebar.new_conversation" = "New conversation";
 "sidebar.conversations_header" = "%@'S CONVERSATIONS";
 "sidebar.delete" = "Delete";
+"sidebar.refresh" = "Refresh the list";
 "chat.new_conversation" = "New conversation";
 "chat.greeting" = "Hello, %@.";
 "chat.new_conversation_hint" = "new conversation";

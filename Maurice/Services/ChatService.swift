@@ -230,6 +230,8 @@ final class ChatService {
     /// When the app last left the front, to tell a glance at the app switcher
     /// from a suspension that killed every connection.
     private var wentInactiveAt: Date?
+    /// The pending re-read of the list after a change made elsewhere.
+    private var listReload: Task<Void, Never>?
     /// A conversation to open after a household switch (from a cross-household
     /// notification tap), once that household's list has loaded.
     private var pendingOpenConversation: String?
@@ -488,11 +490,19 @@ final class ChatService {
         searchQuery = ""; searchResults = []; isSearching = false
     }
 
-    func loadConversations() async {
+    func loadConversations(keepingOlder: Bool = false) async {
         guard let api, let token else { return }
         do {
-            let page: [ServerConversation] = try await api.get(
+            var page: [ServerConversation] = try await api.get(
                 "/api/conversations?limit=\(conversationsPageSize)", token: token)
+            let full = page.count >= conversationsPageSize
+            // Re-read because one conversation changed elsewhere: the older
+            // ones already paged in stay, so a list scrolled far down is not
+            // cut back to its first page under the reader.
+            if keepingOlder, full, conversations.count > page.count {
+                let fresh = Set(page.map(\.id))
+                page += conversations.dropFirst(page.count).filter { !fresh.contains($0.id) }
+            }
             // Assign only what changed: the list is re-read on every socket
             // reconnect, and replacing it wholesale re-rendered the sidebar
             // and the header for nothing (the flashes of 20 September 2026).
@@ -503,7 +513,7 @@ final class ChatService {
             // while the socket was down — would otherwise hide what waits.
             for c in page { suggestionCounts[c.id] = nil }
             notice = nil
-            hasMoreConversations = page.count >= conversationsPageSize
+            hasMoreConversations = full
             // What the server says is unread (a conversation Maurice opened and
             // you have not opened yet) shows its dot from a cold start too.
             for c in page where c.unread == true { unread.insert(c.id) }
@@ -606,6 +616,20 @@ final class ChatService {
                 body: "Maurice: \(event.preview ?? "")",
                 conversationId: id
             )
+        case "conversations_changed":
+            // The list moved on another device of yours, or in a room you are
+            // in: one started, named, deleted or left. This device hears its
+            // own changes too, and already shows them.
+            guard let id = event.conversationId else { return }
+            if event.change == "deleted" || event.change == "left" {
+                guard conversations.contains(where: { $0.id == id }) else { return }
+                Task {
+                    if activeConversationId == id { await stopAndWait() }
+                    dropRoom(id)
+                }
+            } else {
+                reloadListSoon()
+            }
         case "activity":
             guard let id = event.conversationId else { return }
             // The summoner/sender already saw it (it's excluded server-side). Only
@@ -651,6 +675,16 @@ final class ChatService {
     }
 
     /// Move a conversation to the top of the list (most-recent-activity order).
+    /// Re-read the list a moment from now, once for a burst of changes.
+    private func reloadListSoon() {
+        listReload?.cancel()
+        listReload = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            await self?.loadConversations(keepingOlder: true)
+        }
+    }
+
     private func bumpToFront(_ id: String) {
         guard let i = conversations.firstIndex(where: { $0.id == id }), i != 0 else { return }
         let c = conversations.remove(at: i)
@@ -2318,12 +2352,13 @@ struct RoomEvent: Decodable {
 /// conversation, Maurice opened one for you, or there's activity in a room
 /// you may not be viewing.
 struct UserEvent: Decodable {
-    let type: String          // "conversation_added" | "conversation_opened" | "activity"
+    let type: String          // "conversation_added" | "conversation_opened" | "conversations_changed" | "activity"
     let conversationId: String?
     let title: String?
     let author: String?       // activity: who spoke ("Maurice" for replies)
     let preview: String?      // activity: short message preview
     let by: String?           // conversation_added: who added you
+    let change: String?       // conversations_changed: "created" | "renamed" | "deleted" | "left"
     let count: Int?           // suggestions: how many wait on your word
     let kept: Int?            // suggestions: how many you kept
 }
