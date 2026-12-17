@@ -13,12 +13,12 @@ import Accelerate
 ///    fetched by the system ahead of the first dictation (`prefetchModel`);
 ///    while it isn't there yet another engine listens instead, and only when
 ///    none can does a start wait on the download, saying so.
-/// 2. **The household's server** — the clip is recorded here and sent whole to
-///    `/api/dictation`, where Whisper transcribes it (whisper.cpp on the home
-///    server, or the household's provider). The default since 16 October 2026,
-///    unless the member turns it off in Settings: the best text of the three,
-///    with the household's names spelled right. While it records, an on-device
-///    recogniser previews the words; Whisper's text replaces them at the stop.
+/// 2. **The household's server** — preferred when enabled in Settings.
+///    A capable server receives live PCM and returns cumulative transcription
+///    while the member speaks. A temporary recording provides same-server file
+///    fallback when streaming fails. Older servers receive the recording at stop,
+///    with an on-device recogniser previewing it. Provider consent is enforced
+///    by the server before either transport sends audio outside the household.
 /// 3. **SFSpeechRecognizer** — the recogniser this file used to be, kept as the
 ///    last resort: no new API and no server reachable. Its on-device models are
 ///    the weakest, and not every language has one; the caller may pass
@@ -415,6 +415,7 @@ final class Dictation {
     /// exists on 26.
     private var analyzerSession: AnyObject?
     /// The clip being recorded for the household's server.
+    private var liveSession: LiveDictationSession?
     private var recorder: ClipRecorder?
     /// What this session was started with, for the recording's fallback.
     private var locale = Locale.current
@@ -816,6 +817,8 @@ final class Dictation {
             deliver(by: 15, attempt: attempt, userStopped: userStopped) { self.transcript }
         case .household:
             let recorder = self.recorder
+            let live = self.liveSession
+            self.liveSession = nil
             self.recorder = nil
             stopMicrophone()
             // The preview has done its work; what it heard stands in should
@@ -830,7 +833,8 @@ final class Dictation {
                 defer { if let url = recorder?.url { try? FileManager.default.removeItem(at: url) } }
                 var text: String?
                 if let recorder, seconds > 0.3 {
-                    text = await household?.transcribe(recorder.url, seconds: seconds)
+                    text = await live?.finish()
+                    if text == nil { text = await household?.transcribe(recorder.url, seconds: seconds) }
                     // The server couldn't: the preview is the next best text,
                     // then the device tries the same clip, so what was said
                     // isn't lost to a dropped connection.
@@ -839,6 +843,7 @@ final class Dictation {
                         text = await self.recogniseFile(recorder.url, locale: locale)
                     }
                 } else {
+                    live?.cancel()
                     text = ""   // A tap and a release: nothing was said.
                 }
                 guard attempt == self.generation, self.state == .transcribing else { return }
@@ -915,6 +920,8 @@ final class Dictation {
     }
 
     private func teardown() {
+        liveSession?.cancel()
+        liveSession = nil
         stopMicrophone()
         stopPreview()
         usingServer = false
@@ -999,7 +1006,15 @@ final class Dictation {
         // nothing if neither: the recording alone still makes the text.
         var sinks: [AudioSink] = [recorder]
         var legacyPreview: SFSpeechRecognizer?
-        if await Self.speechAuthorized() {
+        if let household, await household.supportsRealtime() {
+            liveSession = await LiveDictationSession.connect(household) { [weak self] text in
+                guard let self, self.generation == attempt, self.state == .listening else { return }
+                self.transcript = text
+            }
+            guard attempt == generation else { liveSession?.cancel(); liveSession = nil; return }
+            if let liveSession { sinks.append(liveSession.feed) }
+        }
+        if liveSession == nil, await Self.speechAuthorized() {
             guard attempt == generation else { return }
             if #available(iOS 26.0, macOS 26.0, *),
                await AnalyzerSession.supports(locale), await AnalyzerAssets.isInstalled(locale),
@@ -1522,5 +1537,104 @@ private final class AnalyzerFeed: AudioSink, @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         guard let converted = bridge.convert(buffer) else { return }
         continuation.yield(AnalyzerInput(buffer: converted))
+    }
+}
+
+/// PCM reaches the network on a bounded async queue, never on the audio thread.
+private final class LiveAudioFeed: AudioSink, @unchecked Sendable {
+    private let lock = NSLock()
+    private let bridge = FormatBridge(target: AVAudioFormat(commonFormat: .pcmFormatInt16,
+        sampleRate: 16_000, channels: 1, interleaved: false)!)
+    private var overflow = false
+    var overflowed: Bool { lock.lock(); defer { lock.unlock() }; return overflow }
+    let stream: AsyncStream<Data>
+    private let continuation: AsyncStream<Data>.Continuation
+    init() {
+        let pair = AsyncStream<Data>.makeStream(bufferingPolicy: .bufferingOldest(160))
+        stream = pair.stream
+        continuation = pair.continuation
+    }
+    func consume(_ buffer: AVAudioPCMBuffer) {
+        lock.lock(); defer { lock.unlock() }
+        guard let pcm = bridge.convert(buffer), let samples = pcm.int16ChannelData?[0] else { return }
+        let data = Data(bytes: samples, count: Int(pcm.frameLength) * 2)
+        if case .dropped = continuation.yield(data) { overflow = true; continuation.finish() }
+    }
+    func finish() { continuation.finish() }
+}
+
+@MainActor private final class LiveDictationSession {
+    let feed = LiveAudioFeed()
+    private let socket: URLSessionWebSocketTask
+    private var sender: Task<Void, Never>?
+    private var receiver: Task<String?, Never>?
+    private var failed = false
+    private init(socket: URLSessionWebSocketTask) { self.socket = socket }
+
+    static func connect(_ household: HouseholdTranscription, onText: @escaping (String) -> Void) async -> LiveDictationSession? {
+        guard var url = URLComponents(string: household.baseURL) else { return nil }
+        url.scheme = url.scheme == "https" ? "wss" : "ws"
+        url.path = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/api/dictation/live"
+        if !url.path.hasPrefix("/") { url.path = "/" + url.path }
+        guard let endpoint = url.url else { return nil }
+        var request = URLRequest(url: endpoint, timeoutInterval: 15)
+        request.setValue("Bearer \(household.token)", forHTTPHeaderField: "Authorization")
+        let socket = URLSession.shared.webSocketTask(with: request)
+        let session = LiveDictationSession(socket: socket)
+        socket.resume()
+        let timeout = Task { try? await Task.sleep(nanoseconds: 15_000_000_000)
+            if !Task.isCancelled { socket.cancel(with: .goingAway, reason: nil) } }
+        defer { timeout.cancel() }
+        do {
+            let first = try await session.event()
+            guard first["type"] == "ready", !Task.isCancelled else { session.cancel(); return nil }
+        } catch { session.cancel(); return nil }
+        session.sender = Task { [weak session] in
+            guard let session else { return }
+            do {
+                for await data in session.feed.stream {
+                    try Task.checkCancellation()
+                    try await socket.send(.data(data))
+                }
+            } catch { session.failed = true; socket.cancel(with: .goingAway, reason: nil) }
+        }
+        session.receiver = Task { [weak session] in
+            guard let session else { return nil }
+            do {
+                while !Task.isCancelled {
+                    let event = try await session.event()
+                    if event["type"] == "done" { return event["text"] }
+                    if event["type"] == "error" { break }
+                    if event["type"] == "text", let text = event["text"] { onText(text) }
+                }
+            } catch {}
+            session.failed = true
+            return nil
+        }
+        return session
+    }
+    private func event() async throws -> [String: String] {
+        let message = try await socket.receive()
+        let data: Data
+        switch message {
+        case .data(let value): data = value
+        case .string(let value): data = Data(value.utf8)
+        @unknown default: throw URLError(.cannotParseResponse)
+        }
+        return try JSONDecoder().decode([String: String].self, from: data)
+    }
+    func finish() async -> String? {
+        feed.finish()
+        let timeout = Task { try? await Task.sleep(nanoseconds: 15_000_000_000)
+            if !Task.isCancelled { self.socket.cancel(with: .goingAway, reason: nil) } }
+        defer { timeout.cancel(); cancel() }
+        await sender?.value
+        guard !failed, !feed.overflowed else { return nil }
+        do { try await socket.send(.string("end")) } catch { return nil }
+        return await receiver?.value
+    }
+    func cancel() {
+        feed.finish(); sender?.cancel(); receiver?.cancel()
+        socket.cancel(with: .goingAway, reason: nil)
     }
 }

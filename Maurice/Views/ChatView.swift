@@ -1983,7 +1983,7 @@ private struct DictationAnchor {
         if text.isEmpty { return String(before) + String(after) }
         let lead = before.isEmpty || before.last?.isWhitespace == true ? "" : " "
         let trail = after.isEmpty || after.first?.isWhitespace == true ? "" : " "
-        return before + lead + text + trail + after
+        return String(before) + lead + text + trail + String(after)
     }
 }
 
@@ -1997,17 +1997,11 @@ enum ServerDictationPref {
 /// Whether dictation goes to the household's server (Whisper) even where the
 /// device has a recogniser of its own (SpeechAnalyzer, OS 26). Whisper's text,
 /// heard over the whole recording, is the better of the two — but on a hosted
-/// household the clip goes on to the household's AI provider, so the member
-/// turns it on themselves (off by default since 29 October 2026; App Review
-/// 5.1.2(i)). Off, audio reaches the server only when it transcribes on its
-/// own machine and the device has nothing better (Dictation.chooseEngine).
-///
-/// A new installation starts with it on (FreshInstallDefaults, 22 November
-/// 2026): a hosted household still transcribes nothing for a member who has
-/// not agreed to its AI provider (GET /api/dictation answers `allowed`).
+/// household the audio goes to its transcription provider only with the member's
+/// consent. Enabled by default for an unset preference; existing choices stand.
 enum HouseholdDictationPref {
     static let key = "maurice.preferHouseholdDictation"
-    static let defaultValue = false
+    static let defaultValue = true
 }
 
 /// What a new installation starts with, where it differs from what an

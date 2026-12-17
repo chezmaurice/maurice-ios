@@ -52,6 +52,17 @@ struct HouseholdTranscription: Sendable, Equatable {
         return (info.available, info.engine == "local")
     }
 
+    func supportsRealtime() async -> Bool {
+        guard let url = URL(string: endpoint) else { return false }
+        var request = URLRequest(url: url, timeoutInterval: 3)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        struct Info: Decodable { let realtime: Bool? }
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let info = try? JSONDecoder().decode(Info.self, from: data) else { return false }
+        return info.realtime == true
+    }
+
     /// How long a clip of this length may take to come back.
     /// In proportion to the clip: a few words that had not come back after
     /// four minutes were never going to.

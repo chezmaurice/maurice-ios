@@ -368,7 +368,7 @@
 "settings.dictation.allow_server" = "Transcriptie door Apple toestaan";
 "settings.dictation.caption" = "Dicteren gebruikt de spraakherkenning van dit apparaat of de server van je Maurice. Kan geen van beide het en heeft de taal hier geen offline model, dan laat deze optie Apple het uitschrijven — het geluid verlaat dan je apparaat. De microfoon toont intussen een wolk.";
 "settings.dictation.prefer_household" = "Uitschrijven op de server van je Maurice";
-"settings.dictation.household_caption" = "Staat het uit, dan blijft dicteren op dit apparaat. Staat het aan, dan luistert de server van je Maurice naar de hele opname (Whisper), en interpunctie en namen kloppen veel vaker. Op een server thuis verlaat het geluid het huis nooit; bij een gehoste Maurice wordt het uitgeschreven door de AI-aanbieder van je Maurice (Scaleway, Parijs), en alleen als je die aanbieder hebt geaccepteerd. Het apparaat schrijft de woorden toch al mee terwijl je spreekt; de tekst van de server vervangt ze als je stopt.";
+"settings.dictation.household_caption" = "Uitgeschakeld blijft dicteren op dit apparaat. Ingeschakeld gebruikt het, met uw toestemming, de transcriptieprovider van het huishouden. Met Mistral verschijnt tekst terwijl u spreekt en wordt audio in Europa verwerkt. Als realtime niet beschikbaar is, wordt de opname na het stoppen getranscribeerd.";
 
 /* App Shortcut (Action Button / Shortcuts list) */
 "Dictate to Maurice" = "Dicteren aan Maurice";

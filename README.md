@@ -38,3 +38,19 @@ through Apple's App Store and TestFlight. Third-party assets are noted in
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 Security reports: see [`SECURITY.md`](SECURITY.md).
+
+### Realtime dictation (development branch)
+
+The app negotiates `/api/dictation` capabilities. Servers advertising `realtime`
+receive mono PCM16 at 16 kHz over authenticated `/api/dictation/live` WebSockets.
+The server relays cumulative `text`, then `done`; the client sends binary audio
+and finally `end`. Bounded buffering prevents an offline connection from growing
+memory indefinitely. On failure, the recorded clip can be transcribed by the
+same server; it does not switch the household's provider.
+
+Mistral realtime is the server default when its key is configured; existing
+explicit local/off/Scaleway overrides remain respected. Processing uses Mistral's
+EU endpoint and requires the member's Mistral consent. Server dictation is on by
+default for unset app preferences; explicit member preferences are preserved.
+This branch is not deployed. A successful EU authentication/model check and a
+real spoken-audio trial are required before rollout.

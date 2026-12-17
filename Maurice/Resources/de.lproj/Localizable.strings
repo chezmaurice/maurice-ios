@@ -368,7 +368,7 @@
 "settings.dictation.allow_server" = "Transkription durch Apple erlauben";
 "settings.dictation.caption" = "Das Diktat nutzt die Spracherkennung dieses Geräts oder den Server deines Maurice. Kann keines von beiden es und hat die Sprache hier kein Offline-Modell, lässt diese Option Apple transkribieren – der Ton verlässt dann dein Gerät. Das Mikrofon zeigt währenddessen eine Wolke.";
 "settings.dictation.prefer_household" = "Auf dem Server deines Maurice transkribieren";
-"settings.dictation.household_caption" = "Ausgeschaltet bleibt das Diktat auf diesem Gerät. Eingeschaltet hört der Server deines Maurice die ganze Aufnahme (Whisper), und Satzzeichen und Namen stimmen viel öfter. Auf einem Server zu Hause verlässt der Ton das Haus nie; bei einem gehosteten Maurice transkribiert ihn der KI-Anbieter deines Maurice (Scaleway, Paris), und nur, wenn du diesem Anbieter zugestimmt hast. Das Gerät schreibt die Wörter trotzdem mit, während du sprichst; der Text des Servers ersetzt sie, wenn du aufhörst.";
+"settings.dictation.household_caption" = "Ausgeschaltet bleibt das Diktat auf diesem Gerät. Eingeschaltet nutzt es mit Ihrer Zustimmung den Transkriptionsanbieter des Haushalts. Mit Mistral erscheint der Text während des Sprechens; die Verarbeitung erfolgt in Europa. Ist Echtzeit nicht verfügbar, wird die Aufnahme nach dem Stoppen transkribiert.";
 
 /* App Shortcut (Action Button / Shortcuts list) */
 "Dictate to Maurice" = "Maurice diktieren";
