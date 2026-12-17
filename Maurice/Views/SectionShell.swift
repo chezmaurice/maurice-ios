@@ -95,6 +95,9 @@ struct SectionShell: View {
     @Environment(StoreStore.self) private var store
     @Environment(\.colorScheme) private var colorScheme
     @State private var carnetBuilt = false
+    /// Carnet's record of who is signed in, from launch: it follows this
+    /// app's member whether or not the section is ever opened.
+    @State private var carnet = CarnetPresence()
     /// Settings, asked for from Carnet: the app's own, the same everywhere.
     @State private var showSettings = false
 
@@ -107,7 +110,8 @@ struct SectionShell: View {
                 .allowsHitTesting(!showsCarnet)
                 .accessibilityHidden(showsCarnet)
             if carnetBuilt, session.hasActiveSession {
-                CarnetSection(proposals: chat.proposalsUnseen,
+                CarnetSection(presence: carnet,
+                              proposals: chat.proposalsUnseen,
                               onOpenDomains: { domains.openList() },
                               onOpenSettings: { showSettings = true }) { SectionBar() }
                     .opacity(showsCarnet ? 1 : 0)

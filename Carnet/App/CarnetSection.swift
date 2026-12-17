@@ -10,8 +10,17 @@ import SwiftUI
 /// Push is the host's: Carnet's own registration (CarnetNotifications) is not
 /// wired, or the device token would be uploaded a second time under a topic
 /// that is not this app's.
+/// Carnet's own record of who is signed in, kept alive by the host from
+/// launch and not from the first visit of the section: it is what follows the
+/// member the host shows (the token the share sheet falls back on, the queue
+/// of captures) and what clears a member's cached entries when they sign out.
+@MainActor public final class CarnetPresence {
+    let session = CarnetSession()
+    public init() {}
+}
+
 public struct CarnetSection: View {
-    @State private var session = CarnetSession()
+    @State private var session: CarnetSession
     @State private var syncService = SyncService()
     @State private var aiConsent = AIConsentStore()
     private let bar: AnyView
@@ -22,10 +31,12 @@ public struct CarnetSection: View {
     /// domain proposals the member has not seen, shown on the way to
     /// `onOpenDomains`, the host's list of domains. `onOpenSettings`: the
     /// host's Settings, which are this section's too.
-    public init<Bar: View>(proposals: Int = 0,
+    public init<Bar: View>(presence: CarnetPresence,
+                           proposals: Int = 0,
                            onOpenDomains: @escaping () -> Void = {},
                            onOpenSettings: @escaping () -> Void = {},
                            @ViewBuilder bar: () -> Bar) {
+        self._session = State(initialValue: presence.session)
         self.bar = AnyView(bar())
         self.host = CarnetHostActions(proposals: proposals, openDomains: onOpenDomains, openSettings: onOpenSettings)
     }

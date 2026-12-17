@@ -61,6 +61,15 @@ struct ShareSheetView: View {
                 } else {
                     ScrollView { content }
                         .scrollDismissesKeyboard(.interactively)
+                        // Whose Carnet this goes to, on a device several share.
+                        .safeAreaInset(edge: .bottom) {
+                            if let to = CarnetAPI.sharedSession {
+                                Text([to.memberName, to.household].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                    .padding(.bottom, 6)
+                            }
+                        }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

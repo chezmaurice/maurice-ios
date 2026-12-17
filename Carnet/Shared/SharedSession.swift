@@ -45,19 +45,7 @@ enum SharedSession {
     /// The household on screen in whichever app wrote last, if someone is
     /// signed in there; else the first household someone is signed in to.
     static func read() -> Session? {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: "eu.chezmaurice.shared",
-            kSecAttrAccount as String: "pairings",
-            kSecAttrAccessGroup as String: "F5B4ZC8LEU.eu.chezmaurice.shared",
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne,
-        ]
-        var out: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess,
-              let data = out as? Data,
-              let pairings = try? JSONDecoder().decode(Pairings.self, from: data) else { return nil }
-
+        guard let pairings = pairings() else { return nil }
         func session(_ h: Pairings.Household) -> Session? {
             guard let active = h.active, let token = h.tokens[active], !token.isEmpty, !h.server.isEmpty else { return nil }
             let member = h.members.first { $0.id == active }
@@ -68,5 +56,26 @@ enum SharedSession {
             return s
         }
         return pairings.households.lazy.compactMap(session).first
+    }
+
+    /// The session a member still holds in a household, named by its address.
+    static func token(server: String, member: String) -> String? {
+        guard let token = pairings()?.households.first(where: { $0.server == server })?.tokens[member], !token.isEmpty else { return nil }
+        return token
+    }
+
+    private static func pairings() -> Pairings? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "eu.chezmaurice.shared",
+            kSecAttrAccount as String: "pairings",
+            kSecAttrAccessGroup as String: "F5B4ZC8LEU.eu.chezmaurice.shared",
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+        ]
+        var out: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess,
+              let data = out as? Data else { return nil }
+        return try? JSONDecoder().decode(Pairings.self, from: data)
     }
 }

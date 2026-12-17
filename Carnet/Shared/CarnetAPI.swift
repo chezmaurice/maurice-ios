@@ -15,12 +15,10 @@ final class CarnetAPI {
     static var baseURL: String {
         get {
             if let identity { return identity.serverURL }
-            let defaults = UserDefaults(suiteName: appGroupID) ?? .standard
-            let own = defaults.string(forKey: "apiBaseURL") ?? ""
-            // An extension with no session of Carnet's own goes where the
-            // session shared with the Maurice app is (SharedSession).
-            if let shared = borrowedSession { return shared.serverURL }
-            return own
+            // An extension goes where the session the app shows is
+            // (SharedSession); Carnet's own store only when there is none.
+            if let shared = sharedSession { return shared.serverURL }
+            return ownBaseURL
         }
         set {
             let defaults = UserDefaults(suiteName: appGroupID) ?? .standard
@@ -37,8 +35,11 @@ final class CarnetAPI {
     /// whoever is signed in).
     static var authToken: String? {
         if let identity { return identity.token }
-        return ownToken ?? borrowedSession?.token
+        return sharedSession?.token ?? ownToken
     }
+
+    /// The address Carnet's own store holds (the flat mirror).
+    static var ownBaseURL: String { defaults.string(forKey: "apiBaseURL") ?? "" }
 
     /// The session Carnet itself keeps: the active member's token, if any.
     private static var ownToken: String? {
@@ -50,20 +51,21 @@ final class CarnetAPI {
     /// the pairings shared with the Maurice app).
     static var hasOwnSession: Bool { ownToken != nil }
 
-    /// In an extension, when Carnet's own store holds no session: the one the
-    /// Maurice app and Carnet share (SharedSession) — Carnet installed and not
-    /// opened yet, the member already signed in to Maurice. Never in the app,
-    /// which folds the shared pairings into its own store and decides by that.
+    /// In an extension: the session the app and its extensions share
+    /// (SharedSession), which is the one the member sees — who is on screen
+    /// in the app, in which household. It comes before Carnet's own store,
+    /// which follows the app only while the app runs (17 December 2026).
+    /// Never in the app, which folds the shared pairings into its own store
+    /// and decides by that.
     private static let inExtension = Bundle.main.bundlePath.hasSuffix(".appex")
-    private static var borrowedSession: SharedSession.Session? {
-        guard inExtension, ownToken == nil else { return nil }
-        return SharedSession.read()
+    static var sharedSession: SharedSession.Session? {
+        inExtension ? SharedSession.read() : nil
     }
 
     /// The signed-in member of the current household (the flat mirror kept by
     /// CarnetSession). What the on-device caches are kept under.
     static var activeMemberId: String? {
-        defaults.string(forKey: "carnet.activeMemberId") ?? borrowedSession?.memberId
+        sharedSession?.memberId ?? defaults.string(forKey: "carnet.activeMemberId")
     }
 
     /// Who a request goes out as, when it is not the active member: an offline

@@ -43,17 +43,28 @@ struct QueueOrigin: Codable, Hashable {
     let memberId: String
     let serverURL: String
 
-    /// Whoever is active now, as the App Group mirror says.
+    /// Whoever is active now: the session a request made now goes out with.
+    /// In an extension that is the shared session; when Carnet's own mirror
+    /// has not caught up with it, the origin carries no local household id
+    /// and names the household by its address alone.
     static var current: QueueOrigin? {
         let d = CarnetAPI.defaults
-        guard let hid = d.string(forKey: "carnet.currentHouseholdId"),
-              let mid = d.string(forKey: "carnet.activeMemberId"),
-              !CarnetAPI.baseURL.isEmpty else { return nil }
+        let hid = d.string(forKey: "carnet.currentHouseholdId")
+        let mid = d.string(forKey: "carnet.activeMemberId")
+        if let shared = CarnetAPI.sharedSession {
+            let mirrored = hid != nil && mid == shared.memberId && CarnetAPI.ownBaseURL == shared.serverURL
+            return QueueOrigin(householdId: mirrored ? hid! : "", memberId: shared.memberId, serverURL: shared.serverURL)
+        }
+        guard let hid, let mid, !CarnetAPI.baseURL.isEmpty else { return nil }
         return QueueOrigin(householdId: hid, memberId: mid, serverURL: CarnetAPI.baseURL)
     }
 
     /// The member's session on this device, if they still have one.
-    var token: String? { TokenVault.get("carnet.token.\(householdId).\(memberId)") }
+    var token: String? {
+        householdId.isEmpty
+            ? SharedSession.token(server: serverURL, member: memberId)
+            : TokenVault.get("carnet.token.\(householdId).\(memberId)")
+    }
 }
 
 // MARK: - OfflineQueue
