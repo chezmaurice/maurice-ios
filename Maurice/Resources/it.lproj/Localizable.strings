@@ -232,6 +232,8 @@
 "pinsetup.invalid" = "Il PIN deve avere 4–6 cifre";
 "pinsetup.mismatch" = "I PIN non corrispondono";
 "household.add" = "Aggiungi un Maurice";
+"household.silent" = "Non risponde";
+"household.silent.notice" = "Questo Maurice non risponde per il momento. Se non esiste più, può dimenticarlo nelle Impostazioni.";
 "foyer.switch_overline" = "I tuoi Maurice";
 "foyer.switch_title" = "Cambia Maurice";
 "common.cancel" = "Annulla";

@@ -615,7 +615,8 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 12) {
             SetCard {
                 ForEach(Array(session.households.enumerated()), id: \.element.id) { i, h in
-                    HouseholdRow(household: h, active: h.id == session.currentHouseholdId, accent: accent) {
+                    HouseholdRow(household: h, active: h.id == session.currentHouseholdId, accent: accent,
+                                 silent: session.silentHouseholds.contains(h.id) ? session.localized("household.silent") : nil) {
                         guard h.id != session.currentHouseholdId else { dismiss(); return }
                         dismiss()
                         session.switchHousehold(h.id)
@@ -3528,6 +3529,8 @@ private struct HouseholdRow: View {
     let household: Household
     let active: Bool
     let accent: Color
+    /// Set when the household did not answer: the words that say so.
+    var silent: String? = nil
     let action: () -> Void
 
     private var host: String? { URL(string: household.serverURL)?.host }
@@ -3536,9 +3539,12 @@ private struct HouseholdRow: View {
         Button(action: action) {
             HStack(spacing: 11) {
                 FoyerBadge(household: household, size: 30, radius: 9)
+                    .opacity(silent == nil ? 1 : 0.4)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(household.name).font(.system(size: 13.5)).foregroundStyle(theme.ink).lineLimit(1)
-                    if let host {
+                    Text(household.name).font(.system(size: 13.5)).foregroundStyle(silent == nil ? theme.ink : theme.inkMute).lineLimit(1)
+                    if let silent {
+                        Text(silent).font(.system(size: 10.5)).foregroundStyle(.orange).lineLimit(1)
+                    } else if let host {
                         Text(host).font(.system(size: 10.5, design: .monospaced))
                             .foregroundStyle(theme.inkMute).lineLimit(1).truncationMode(.middle)
                     }

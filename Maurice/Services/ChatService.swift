@@ -163,6 +163,12 @@ final class ChatService {
     /// quietly, cleared by the next request that goes through.
     var notice: String?
 
+    /// The household on screen did not answer when last asked, while another
+    /// one did (SessionStore.silentHouseholds).
+    var householdSilent: Bool {
+        session.currentHouseholdId.map { session.silentHouseholds.contains($0) } ?? false
+    }
+
     /// Route a failure to the right surface: the network not answering is a
     /// notice, anything the server actually said is an error.
     private func report(_ e: Error) {

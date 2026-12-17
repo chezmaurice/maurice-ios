@@ -558,7 +558,19 @@ struct ChatView: View {
 
             // Stays until the member taps it or sends again: no refresh that
             // happens to succeed is allowed to wipe it (it used to flash).
-            if let error = chat.error {
+            if chat.householdSilent {
+                // This household does not answer, while another one does:
+                // said in its own words rather than as a network hiccup or a
+                // gateway's error page.
+                Label(L("household.silent.notice"), systemImage: "wifi.exclamationmark")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
+                    .padding(.bottom, 4)
+            } else if let error = chat.error {
                 // Something the server said, or a reply that was lost: a warm
                 // capsule that stays put — never a red slab over the composer.
                 Label(error, systemImage: "exclamationmark.circle")

@@ -241,6 +241,8 @@ struct UserPickerView: View {
                 Button { session.switchHousehold(h.id) } label: {
                     if h.id == session.currentHouseholdId {
                         Label(h.name, systemImage: "checkmark")
+                    } else if session.silentHouseholds.contains(h.id) {
+                        Text("\(h.name) · \(session.localized("household.silent"))")
                     } else {
                         Text(h.name)
                     }

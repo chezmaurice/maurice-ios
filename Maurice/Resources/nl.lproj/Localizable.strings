@@ -232,6 +232,8 @@
 "pinsetup.invalid" = "De pincode moet 4–6 cijfers hebben";
 "pinsetup.mismatch" = "De pincodes komen niet overeen";
 "household.add" = "Een Maurice toevoegen";
+"household.silent" = "Antwoordt niet";
+"household.silent.notice" = "Deze Maurice antwoordt op dit moment niet. Als hij niet meer bestaat, kunt u hem vergeten in Instellingen.";
 "foyer.switch_overline" = "Je Maurices";
 "foyer.switch_title" = "Van Maurice wisselen";
 "common.cancel" = "Annuleren";

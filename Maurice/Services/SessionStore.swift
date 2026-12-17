@@ -145,6 +145,11 @@ final class SessionStore {
 
     /// Every household paired on this device.
     var households: [Household] = [] { didSet { saveHouseholds() } }
+    /// The households that did not answer when last asked (`refreshFoyers`)
+    /// while another did: suspended, closed, or a machine at home that is
+    /// off. Not kept between launches. When none answers, none is marked:
+    /// that is this device's network, not theirs.
+    private(set) var silentHouseholds: Set<String> = []
     /// Which household is currently being viewed.
     var currentHouseholdId: String? {
         didSet {
@@ -318,6 +323,9 @@ final class SessionStore {
             for await u in group { out.append(u) }
             return out
         }
+        let silent = Set(updates.filter { $0.health == nil }.map(\.id))
+        let marked = silent.count < updates.count ? silent : []
+        if marked != silentHouseholds { silentHouseholds = marked }
         for u in updates {
             updateHousehold(id: u.id) {
                 // Same household, new address: its id, members and tokens stay.
@@ -338,6 +346,8 @@ final class SessionStore {
         guard households.contains(where: { $0.id == id }) else { return }
         currentHouseholdId = id
         loadLocalPrefs()
+        // Does it still answer? The list and the conversation say so if not.
+        Task { await refreshFoyers() }
     }
 
     /// Remove (disconnect) the current household + its tokens. Falls back to
