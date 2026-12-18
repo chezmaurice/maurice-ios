@@ -1408,3 +1408,4 @@
 "settings.turncost.label" = "Kosten per antwoord tonen";
 "settings.turncost.caption" = "Voegt onder elk antwoord van Maurice een regeltje toe met de kosten van die beurt en het deel van de vraag dat uit de cache kwam. Lokale modellen zijn gratis; online modellen tonen een bedrag wanneer hun prijs bekend is.";
 "settings.safety.report" = "Een probleem melden";
+"mydevices.browser" = "Browser";

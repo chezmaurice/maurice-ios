@@ -1407,3 +1407,4 @@
 "settings.turncost.label" = "Show what each reply cost";
 "settings.turncost.caption" = "Adds a small line under each of Maurice's replies with the cost of that turn and how much of the prompt was served from cache. Local models are free; cloud models show a figure when their price is on file.";
 "settings.safety.report" = "Report a concern";
+"mydevices.browser" = "Browser";

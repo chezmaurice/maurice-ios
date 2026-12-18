@@ -1407,3 +1407,4 @@
 "settings.turncost.label" = "Kosten jeder Antwort anzeigen";
 "settings.turncost.caption" = "Fügt unter jeder Antwort von Maurice eine kleine Zeile mit den Kosten dieser Runde und dem aus dem Cache bedienten Anteil der Anfrage hinzu. Lokale Modelle sind kostenlos; Online-Modelle zeigen einen Betrag, wenn ihr Preis bekannt ist.";
 "settings.safety.report" = "Ein Problem melden";
+"mydevices.browser" = "Browser";

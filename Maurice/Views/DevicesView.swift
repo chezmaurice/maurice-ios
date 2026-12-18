@@ -20,6 +20,8 @@ private struct OwnSession: Decodable, Identifiable {
     let created_at: String
     let last_used_at: String?
     let current: Bool
+    /// A session the app's link opened in a browser; absent from an older server.
+    let browser: Bool?
     /// What the device last said of itself; nil when it never did.
     let device: Device?
 
@@ -38,6 +40,7 @@ private struct OwnSession: Decodable, Identifiable {
     }
 
     var icon: String {
+        if browser == true { return "safari" }
         switch family {
         case "iPhone", "Android": return "iphone"
         case "iPad": return "ipad"
@@ -145,7 +148,7 @@ struct DevicesView: View {
                 .overlay(Image(systemName: s.icon).font(.scaled(size: 13)).foregroundStyle(accent.legible(onDark: theme.isDark)))
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 7) {
-                    Text(s.family ?? session.localized("mydevices.unknown"))
+                    Text(s.family ?? session.localized(s.browser == true ? "mydevices.browser" : "mydevices.unknown"))
                         .font(.scaled(size: 13.5, weight: .medium)).foregroundStyle(theme.ink)
                     if s.current {
                         Text(session.localized("mydevices.this"))

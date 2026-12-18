@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Security
 import SwiftUI
@@ -540,7 +541,10 @@ final class SessionStore {
         guard let uid = activeUserId else { return }
         let report = DeviceReport.current()
         let sigKey = "maurice.device.\(uid).sent", atKey = "maurice.device.\(uid).sentAt"
-        let sig = "\(report.platform)|\(report.model ?? "")|\(report.os_version ?? "")|\(report.app_version ?? "")"
+        // The sign-in is part of it: a new session says so at once, which is
+        // what ties it to this install in the member's list of devices.
+        let signIn = SHA256.hash(data: Data(token.utf8)).prefix(4).map { String(format: "%02x", $0) }.joined()
+        let sig = "\(report.platform)|\(report.model ?? "")|\(report.os_version ?? "")|\(report.app_version ?? "")|\(signIn)"
         let last = UserDefaults.standard.double(forKey: atKey)
         if UserDefaults.standard.string(forKey: sigKey) == sig, Date().timeIntervalSince1970 - last < 7 * 86_400 { return }
         do {

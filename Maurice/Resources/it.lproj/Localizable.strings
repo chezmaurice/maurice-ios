@@ -1394,3 +1394,4 @@
 "settings.turncost.label" = "Mostra il costo di ogni risposta";
 "settings.turncost.caption" = "Aggiunge sotto ogni risposta di Maurice una riga con il costo di quel turno e la parte della richiesta servita dalla cache. I modelli locali sono gratuiti; i modelli online mostrano un importo quando il loro prezzo è noto.";
 "settings.safety.report" = "Segnala un problema";
+"mydevices.browser" = "Browser";
