@@ -13,7 +13,7 @@ struct SettingsView: View {
     @Environment(\.mauriceTheme) private var theme
     @Environment(\.dismiss) private var dismiss
 
-    enum Pane: Hashable { case appearance, language, household, members, models, adminPassword, garden, token, files, importChats, mail, contacts, tools, myData, devices, budget, subscription }
+    enum Pane: Hashable { case dictation, language, household, members, models, adminPassword, garden, token, files, importChats, mail, contacts, tools, myData, devices, budget, subscription }
     @State private var pane: Pane? = nil
     @Environment(BudgetStore.self) private var budget
     @Environment(StoreStore.self) private var store
@@ -53,8 +53,6 @@ struct SettingsView: View {
     @AppStorage(ServerDictationPref.key) private var allowServerDictation = false
     /// Dictation goes to the household's server even where the device could.
     @AppStorage(DictationMode.key) private var dictationModeRaw = ""
-    /// The progress mark on the chat's activity line — see ThinkingPulse.
-    @AppStorage(ThinkingPulse.prefKey) private var pulseRaw = ThinkingPulse.Style.defaultChoice.rawValue
     @State private var showCamera = false
     @State private var showLibrary = false
     /// Pairing another household — reached from the household pane (the foyer
@@ -160,8 +158,8 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     identity
 
-                    // Which foyer this device is talking to — right under the
-                    // profile switch, the two "who/where am I" controls together.
+                    // This household: which one the device talks to, the
+                    // member's devices, and what its admin runs from here.
                     if !session.households.isEmpty {
                         SetGroup(session.localized("foyer.switch_overline")) {
                             SetCard {
@@ -169,49 +167,60 @@ struct SettingsView: View {
                                          label: session.localized("foyer.switch_title"),
                                          value: session.currentHousehold?.name,
                                          accent: accent) { pane = .household }
-                                // The devices signed in as this member, and
-                                // signing one out from here (DevicesView).
+                                // The devices signed in as this member; adding
+                                // one, or a browser, is in the pane.
                                 SetDivider()
                                 IndexRow(icon: "laptopcomputer.and.iphone",
                                          label: session.localized("mydevices.title"),
                                          accent: accent) { pane = .devices }
-                                // Another device of their own, without the
-                                // admin: a short-lived code shown here.
-                                if !session.activeIsGuest {
+                                // A friend from another household, as a guest
+                                // who sees only this member. Gone once the
+                                // server says no (a child not allowed).
+                                if !session.activeIsGuest, !guestInviteRefused,
+                                   !GuestInvite.isRefused(server: session.serverURL, member: session.activeUserId) {
                                     SetDivider()
-                                    IndexRow(icon: "plus.rectangle.on.rectangle",
-                                             label: session.localized("devices.add"),
-                                             accent: accent) { Task { await addOwnDevice() } }
-                                    // The browser extension: the same code,
-                                    // pasted as a link rather than scanned.
+                                    IndexRow(icon: "person.badge.plus",
+                                             label: session.localized("guest_invite.title"),
+                                             accent: accent) { Task { await inviteGuest() } }
+                                }
+                                // What is left of the household's budget — never
+                                // an amount here; not shown when there is none.
+                                if budget.isLimited {
                                     SetDivider()
-                                    IndexRow(icon: "safari",
-                                             label: session.localized("browser.connect"),
-                                             accent: accent) { Task { await addOwnDevice(browser: true) } }
-                                    // A friend from another household, as a guest
-                                    // who sees only this member. Gone once the
-                                    // server says no (a child not allowed).
-                                    if !guestInviteRefused,
-                                       !GuestInvite.isRefused(server: session.serverURL, member: session.activeUserId) {
-                                        SetDivider()
-                                        IndexRow(icon: "person.badge.plus",
-                                                 label: session.localized("guest_invite.title"),
-                                                 accent: accent) { Task { await inviteGuest() } }
+                                    IndexRow(icon: "chart.pie", label: session.localized("budget.title"),
+                                             value: budgetValue, accent: accent,
+                                             trailing: AnyView(BudgetRing(left: budget.left, accent: accent, size: 18))) {
+                                        pane = .budget
                                     }
                                 }
-                                // Who is in this foyer, and letting someone in —
-                                // the admin's, from the app rather than the web.
-                                if session.activeDeviceUser?.role == "admin" {
+                                // The admin's: who is in, the models, the
+                                // password, and the reports that reached them.
+                                if isAdmin {
                                     SetDivider()
                                     IndexRow(icon: "person.2", label: session.localized("members.title"),
                                              accent: accent) { pane = .members }
                                     SetDivider()
-                                    // The household's model, and the ones offered beside it.
                                     IndexRow(icon: "cpu", label: session.localized("models.title"),
                                              accent: accent) { pane = .models }
                                     SetDivider()
                                     IndexRow(icon: "lock", label: session.localized("password.title"),
                                              accent: accent) { pane = .adminPassword }
+                                }
+                                // The admin of a hosted household subscribes and
+                                // tops up here; StoreStore has no account for
+                                // anyone else.
+                                if store.hasStore {
+                                    SetDivider()
+                                    IndexRow(icon: "creditcard", label: session.localized("store.title"),
+                                             value: subscriptionValue, accent: accent) { pane = .subscription }
+                                }
+                                // The operator's queue, where replies of Maurice's
+                                // reported from private conversations land too.
+                                if isAdmin {
+                                    SetDivider()
+                                    IndexRow(icon: "flag",
+                                             label: session.localized("report.ai.queue.open"),
+                                             accent: accent) { showReportQueue = true }
                                 }
                             }
                             if let ownDeviceError {
@@ -220,157 +229,66 @@ struct SettingsView: View {
                         }
                     }
 
-                    SetCard {
-                        IndexRow(icon: "globe", label: session.localized("settings.locale.title"),
-                                 value: currentLocaleLabel, accent: accent) { pane = .language }
-                        SetDivider()
-                        IndexRow(icon: "paintpalette", label: session.localized("settings.palette.title"),
-                                 value: appearanceValue, accent: accent) { pane = .appearance }
-                    }
-
-                    // Guests have no library, so no Files row for them.
+                    // What the member gives Maurice to work from: their files,
+                    // mail, address books, own tool servers and the history
+                    // they bring from other assistants. Guests have none.
                     if !session.activeIsGuest {
-                        SetGroup(session.localized("settings.files.group")) {
+                        SetGroup(session.localized("settings.group.sources")) {
                             SetCard {
                                 IndexRow(icon: "folder", label: session.localized("settings.files.title"),
                                          value: filesValue, accent: accent) { pane = .files }
-                            }
-                        }
-
-                        // Their own mail, which Maurice reads when they ask. Added
-                        // here by the member, never by the admin.
-                        SetGroup(session.localized("mail.group")) {
-                            SetCard {
+                                SetDivider()
                                 IndexRow(icon: "envelope", label: session.localized("mail.title"),
                                          value: mailValue, accent: accent) { pane = .mail }
                                 SetDivider()
                                 IndexRow(icon: "person.crop.circle", label: session.localized("contacts.title"),
                                          value: contactsValue, accent: accent) { pane = .contacts }
-                            }
-                            SetCaption(session.localized("mail.caption"))
-                        }
-
-                        // Their own tools: MCP servers they connect themselves,
-                        // which only their conversations hold.
-                        SetGroup(session.localized("mytools.group")) {
-                            SetCard {
+                                SetDivider()
                                 IndexRow(icon: "puzzlepiece.extension", label: session.localized("mytools.title"),
                                          value: toolsValue, accent: accent) { pane = .tools }
-                            }
-                            SetCaption(session.localized("mytools.caption"))
-                        }
-
-                        // Their history from other assistants — a setting, not a step
-                        // of the onboarding (domains design, 4f). Guests have no history here.
-                        SetGroup(session.localized("settings.import.group")) {
-                            SetCard {
+                                SetDivider()
                                 IndexRow(icon: "square.and.arrow.down", label: session.localized("settings.import.title"),
                                          value: session.localized(importSummary.synced ? "settings.import.value.synced" : "settings.import.value.none"),
                                          accent: accent) { pane = .importChats }
                             }
-                            SetCaption(session.localized("settings.import.caption"))
                         }
                     }
 
-                    SetGroup(session.localized("settings.garden.title")) {
+                    // Their site (opened and themed from its pane) and the
+                    // token other programs reach this Maurice with.
+                    SetGroup(session.localized("settings.group.access")) {
                         SetCard {
-                            IndexRow(icon: "leaf", label: session.localized("settings.garden.webtheme"),
+                            IndexRow(icon: "leaf", label: session.localized("settings.garden.title"),
                                      value: currentWebThemeLabel, accent: accent) { pane = .garden }
                             SetDivider()
-                            IndexRow(icon: "arrow.up.forward.square", label: session.localized("settings.garden.open"),
-                                     value: session.localized("settings.garden.signedin"), accent: accent,
-                                     trailing: AnyView(Image(systemName: "arrow.up.forward")
-                                        .font(.scaled(size: 11, weight: .semibold)).foregroundStyle(accent.legible(onDark: theme.isDark)))) {
-                                openGarden()
-                            }
-                        }
-                    }
-
-                    SetGroup(session.localized("settings.mcp.title")) {
-                        SetCard {
                             IndexRow(icon: "key", label: session.localized("settings.mcp.token"), value: maskedToken, valueMono: true,
-                                     accent: accent,
-                                     trailing: AnyView(Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                                        .font(.scaled(size: 13)).foregroundStyle(copied ? .green : theme.inkSoft))) {
-                                pane = .token
-                            }
-                        }
-                        SetCaption(session.localized("settings.mcp.copyhint"))
-                    }
-
-                    // What is left of the household's budget — never an
-                    // amount here; not shown when there is none.
-                    if budget.isLimited {
-                        SetGroup(session.localized("budget.group")) {
-                            SetCard {
-                                IndexRow(icon: "chart.pie", label: session.localized("budget.title"),
-                                         value: budgetValue, accent: accent,
-                                         trailing: AnyView(BudgetRing(left: budget.left, accent: accent, size: 18))) {
-                                    pane = .budget
-                                }
-                            }
+                                     accent: accent) { pane = .token }
                         }
                     }
 
-                    // The admin of a hosted household subscribes and tops up
-                    // here; StoreStore has no account for anyone else.
-                    if store.hasStore {
-                        SetGroup(session.localized("store.group")) {
-                            SetCard {
-                                IndexRow(icon: "creditcard", label: session.localized("store.title"),
-                                         value: subscriptionValue, accent: accent) { pane = .subscription }
-                            }
-                        }
-                    }
-
-                    SetGroup("USAGE") {
+                    // How the app looks, speaks and listens on this device.
+                    SetGroup(session.localized("settings.group.prefs")) {
                         SetCard {
-                            SetCheckRow(label: "Show what each reply cost",
+                            IndexRow(icon: "globe", label: session.localized("settings.locale.title"),
+                                     value: currentLocaleLabel, accent: accent) { pane = .language }
+                            SetDivider()
+                            appearanceRow
+                            SetDivider()
+                            IndexRow(icon: "mic", label: session.localized("settings.dictation.title"),
+                                     value: dictationValue, accent: accent) { pane = .dictation }
+                            SetDivider()
+                            SetCheckRow(label: session.localized("settings.turncost.label"),
                                         on: showTurnCost, accent: accent) {
                                 showTurnCost.toggle()
                             }
                         }
-                        SetCaption("Adds a small line under each of Maurice's replies with the cost of that turn and how much of the prompt was served from cache. Local models are free; cloud models show a figure when their price is on file.")
-                    }
-
-                    SetGroup(session.localized("settings.pulse.group")) {
-                        SetCard {
-                            ForEach(ThinkingPulse.Style.allCases) { style in
-                                HStack(spacing: 0) {
-                                    SetCheckRow(label: style.label, on: pulseRaw == style.rawValue, accent: accent) {
-                                        pulseRaw = style.rawValue
-                                    }
-                                    ThinkingPulse(style: style, color: theme.inkSoft)
-                                        .padding(.trailing, 14)
-                                }
-                            }
-                        }
-                        SetCaption(session.localized("settings.pulse.caption"))
-                    }
-
-                    SetGroup(session.localized("settings.dictation.group")) {
-                        SetCard {
-                            ForEach(DictationMode.allCases) { mode in
-                                SetCheckRow(label: session.localized("dictation.choice.\(mode.rawValue).title"),
-                                            on: dictationModeRaw == mode.rawValue, accent: accent) {
-                                    dictationModeRaw = mode.rawValue
-                                }
-                            }
-                        }
-                        SetCaption(session.localized("settings.dictation.mode_caption"))
-                        SetCard {
-                            SetCheckRow(label: session.localized("settings.dictation.allow_server"),
-                                        on: allowServerDictation, accent: accent) {
-                                allowServerDictation.toggle()
-                            }
-                        }
-                        SetCaption(session.localized("settings.dictation.caption"))
+                        SetCaption(session.localized("settings.turncost.caption"))
                     }
 
                     // What the server holds of this member, theirs to take, bring
                     // back or erase (MyDataView) — guests included: they have an
-                    // account, and the right to leave it.
-                    SetGroup(session.localized("mydata.group")) {
+                    // account, and the right to leave it. And where to report.
+                    SetGroup(session.localized("settings.group.privacy")) {
                         SetCard {
                             IndexRow(icon: "externaldrive", label: session.localized("mydata.title"),
                                      accent: accent,
@@ -378,24 +296,12 @@ struct SettingsView: View {
                                      // view takes the chevron's place, and an empty one
                                      // left the row with neither.
                                      trailing: AccountEventsState.shared.unread > 0 ? AnyView(InterventionDot(size: 8)) : nil) { pane = .myData }
+                            SetDivider()
+                            IndexRow(icon: "exclamationmark.shield",
+                                     label: session.localized("settings.safety.report"),
+                                     accent: accent) { showSafety = true }
                         }
                         SetCaption(session.localized("mydata.index_caption"))
-                    }
-
-                    SetGroup("SAFETY") {
-                        SetCard {
-                            IndexRow(icon: "exclamationmark.shield",
-                                     label: "Report a concern / Safety",
-                                     accent: accent) { showSafety = true }
-                            // The operator's queue, where replies of Maurice's
-                            // reported from private conversations land too.
-                            if session.activeDeviceUser?.role == "admin" {
-                                IndexRow(icon: "flag",
-                                         label: session.localized("report.ai.queue.open"),
-                                         accent: accent) { showReportQueue = true }
-                            }
-                        }
-                        SetCaption("Report room content to the operator from a message's menu. To report this server, or for child-safety, use the options here.")
                     }
                 }
                 .padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 18)
@@ -441,6 +347,87 @@ struct SettingsView: View {
         .padding(.horizontal, 4).padding(.bottom, 2)
     }
 
+    private var isAdmin: Bool { session.activeDeviceUser?.role == "admin" }
+
+    /// Light, dark or following the device, chosen in the row itself; the
+    /// control drops under the label where the two do not fit on one line.
+    private var appearanceRow: some View {
+        let label = HStack(spacing: 11) {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(accent.opacity(0.14)).frame(width: TypeScale.scaled(26), height: TypeScale.scaled(26))
+                .overlay(Image(systemName: "circle.lefthalf.filled").font(.scaled(size: 13))
+                    .foregroundStyle(accent.legible(onDark: theme.isDark)))
+            Text(session.localized("settings.palette.title")).font(.scaled(size: 13.5)).foregroundStyle(theme.ink)
+                .lineLimit(1).fixedSize()
+        }
+        let control = ComposerSegmented(
+            options: [("auto", session.localized("settings.palette.auto")),
+                      (MauriceTheme.light.id, session.localized("settings.palette.mode_light")),
+                      (MauriceTheme.dark.id, session.localized("settings.palette.mode_dark"))],
+            value: Binding(get: { session.palette }, set: { session.palette = $0; syncPrefs() }), accent: accent)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { label; Spacer(minLength: 8); control }
+            VStack(alignment: .leading, spacing: 8) { label; control }.padding(.vertical, 9)
+        }
+        .padding(.horizontal, 13).frame(minHeight: TypeScale.scaled(46))
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The way of dictating, and whether Apple may transcribe where neither
+    /// the device nor the household can.
+    private var dictationPane: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            SetCard {
+                ForEach(Array(DictationMode.allCases.enumerated()), id: \.element.id) { i, mode in
+                    if i > 0 { SetDivider() }
+                    SetCheckRow(label: session.localized("dictation.choice.\(mode.rawValue).title"),
+                                on: dictationModeRaw == mode.rawValue, accent: accent) {
+                        dictationModeRaw = mode.rawValue
+                    }
+                }
+            }
+            SetCaption(session.localized("settings.dictation.mode_caption"))
+            SetCard {
+                SetCheckRow(label: session.localized("settings.dictation.allow_server"),
+                            on: allowServerDictation, accent: accent) {
+                    allowServerDictation.toggle()
+                }
+            }
+            .padding(.top, 9)
+            SetCaption(session.localized("settings.dictation.caption"))
+        }
+    }
+
+    private var dictationValue: String? {
+        DictationMode(rawValue: dictationModeRaw).map { session.localized("dictation.choice.\($0.rawValue).title") }
+    }
+
+    /// Another device of this member's, or their browser, each with a
+    /// short-lived code — under the list of the devices already signed in.
+    private var devicesPane: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            DevicesView(accent: accent)
+            if !session.activeIsGuest {
+                VStack(alignment: .leading, spacing: 8) {
+                    SetCard {
+                        IndexRow(icon: "plus.rectangle.on.rectangle",
+                                 label: session.localized("devices.add"),
+                                 accent: accent) { Task { await addOwnDevice() } }
+                        // The browser extension: the same code, pasted as a
+                        // link rather than scanned.
+                        SetDivider()
+                        IndexRow(icon: "safari",
+                                 label: session.localized("browser.connect"),
+                                 accent: accent) { Task { await addOwnDevice(browser: true) } }
+                    }
+                    if let ownDeviceError {
+                        Text(ownDeviceError).font(.caption).foregroundStyle(.red)
+                    }
+                }
+            }
+        }
+    }
+
     private var footer: some View {
         VStack(spacing: 0) {
             SetDivider()
@@ -468,7 +455,7 @@ struct SettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     switch p {
-                    case .appearance: appearancePane
+                    case .dictation:  dictationPane
                     case .language:   languagePane
                     case .household:  householdPane
                     case .members:    MembersPane(accent: accent)
@@ -482,7 +469,7 @@ struct SettingsView: View {
                     case .contacts:   ContactsPane(accent: accent, accounts: $contactAccounts)
                     case .tools:      ToolsPane(accent: accent, servers: $toolServers)
                     case .myData:     MyDataView(accent: accent, close: { dismiss() })
-                    case .devices:    DevicesView(accent: accent)
+                    case .devices:    devicesPane
 
                     case .budget:     BudgetPane(accent: accent, openSubscription: { pane = .subscription })
                     case .subscription: SubscriptionPane(accent: accent)
@@ -547,7 +534,7 @@ struct SettingsView: View {
 
     private func title(for p: Pane) -> String {
         switch p {
-        case .appearance: return session.localized("settings.palette.title")
+        case .dictation:  return session.localized("settings.dictation.title")
         case .language:   return session.localized("settings.locale.title")
         case .household:  return session.localized("foyer.switch_title")
         case .members:    return session.localized("members.title")
@@ -565,38 +552,6 @@ struct SettingsView: View {
 
         case .budget:     return session.localized("budget.title")
         case .subscription: return session.localized("store.title")
-        }
-    }
-
-    private var appearancePane: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            ComposerSegmented(
-                options: [("auto", session.localized("settings.palette.auto")),
-                          ("light", session.localized("settings.palette.mode_light")),
-                          ("dark", session.localized("settings.palette.mode_dark"))],
-                value: Binding(get: { paletteMode }, set: { applyMode($0) }), accent: accent)
-
-            VStack(alignment: .leading, spacing: 9) {
-                SetKicker(session.localized("settings.palette.light"))
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 54, maximum: 64), spacing: 8)], spacing: 8) {
-                    ForEach(MauriceTheme.lightPalettes, id: \.id) { p in
-                        PaletteSwatch(palette: p, isSelected: session.palette == p.id, accent: accent) {
-                            session.palette = p.id; syncPrefs()
-                        }
-                    }
-                }
-            }
-            VStack(alignment: .leading, spacing: 9) {
-                SetKicker(session.localized("settings.palette.dark"))
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 54, maximum: 64), spacing: 8)], spacing: 8) {
-                    ForEach(MauriceTheme.darkPalettes, id: \.id) { p in
-                        PaletteSwatch(palette: p, isSelected: session.palette == p.id, accent: accent) {
-                            session.palette = p.id; syncPrefs()
-                        }
-                    }
-                }
-            }
-            SetCaption(session.localized("settings.palette.auto_hint"))
         }
     }
 
@@ -728,16 +683,6 @@ struct SettingsView: View {
     private var currentWebThemeLabel: String {
         webThemes.first { $0.id == session.webTheme }?.label ?? "Default"
     }
-    private var appearanceValue: String {
-        let mode: String
-        switch paletteMode {
-        case "light": mode = session.localized("settings.palette.mode_light")
-        case "dark":  mode = session.localized("settings.palette.mode_dark")
-        default:      mode = session.localized("settings.palette.auto")
-        }
-        let pal = (MauriceTheme.lightPalettes + MauriceTheme.darkPalettes).first { $0.id == session.palette }?.label
-        return pal.map { "\(mode) · \($0)" } ?? mode
-    }
     private var maskedToken: String {
         guard let t = token, t.count > 8 else { return token ?? "—" }
         return "maur_****\(t.suffix(8))"
@@ -749,26 +694,9 @@ struct SettingsView: View {
         return "\(host)/g/\(slug)"
     }
 
-    private var paletteMode: String {
-        if session.palette == "auto" { return "auto" }
-        return MauriceTheme.darkPalettes.contains { $0.id == session.palette } ? "dark" : "light"
-    }
-
     // MARK: - Actions
 
     private func syncPrefs() { Task { await session.savePreferences() } }
-
-    private func applyMode(_ mode: String) {
-        switch mode {
-        case "auto": session.palette = "auto"
-        case "light":
-            if !MauriceTheme.lightPalettes.contains(where: { $0.id == session.palette }) { session.palette = "cream" }
-        case "dark":
-            if !MauriceTheme.darkPalettes.contains(where: { $0.id == session.palette }) { session.palette = "studio" }
-        default: break
-        }
-        syncPrefs()
-    }
 
     private var gardenSlug: String? { session.activeDeviceUser?.username ?? session.activeUserId }
 
@@ -3761,35 +3689,6 @@ private func jpegData(_ cg: CGImage, quality: CGFloat) -> Data? {
     CGImageDestinationAddImage(dest, cg, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
     guard CGImageDestinationFinalize(dest) else { return nil }
     return data as Data
-}
-
-// MARK: - Palette swatch (unchanged)
-
-private struct PaletteSwatch: View {
-    @Environment(\.mauriceTheme) private var theme
-    let palette: Palette
-    let isSelected: Bool
-    let accent: Color
-    let action: () -> Void
-    var body: some View {
-        Button(action: action) {
-            VStack(spacing: 4) {
-                RoundedRectangle(cornerRadius: 6).fill(palette.surface).frame(height: 32)
-                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(
-                        isSelected ? accent : (palette.isDark ? Color.white.opacity(0.12) : Color.black.opacity(0.10)),
-                        lineWidth: isSelected ? 2 : 0.5))
-                    .overlay {
-                        VStack(spacing: 2.5) {
-                            let ink: Color = palette.isDark ? .white.opacity(0.7) : .black.opacity(0.5)
-                            RoundedRectangle(cornerRadius: 1).fill(ink).frame(width: 20, height: 2)
-                            RoundedRectangle(cornerRadius: 1).fill(ink.opacity(0.5)).frame(width: 14, height: 1.5)
-                        }
-                    }
-                Text(palette.label).font(.scaled(size: 9)).foregroundStyle(isSelected ? theme.ink : theme.inkMute).lineLimit(1)
-            }
-        }
-        .buttonStyle(.plain)
-    }
 }
 
 // MARK: - Camera capture (selfie → crop sheet, or a plain photo for the composer)

@@ -31,11 +31,11 @@ struct MauriceTheme {
 
     /// The color scheme a palette implies (nil = follow system).
     static func colorSchemeOverride(for id: String) -> ColorScheme? {
-        if id == "auto" { return nil }
-        if let p = allPalettes.first(where: { $0.id == id }) {
-            return p.isDark ? .dark : .light
+        switch normalized(id) {
+        case "auto": return nil
+        case dark.id: return .dark
+        default: return .light
         }
-        return nil
     }
 }
 
@@ -87,49 +87,28 @@ struct Palette {
 
 extension MauriceTheme {
 
-    // ── Light palettes ──────────────────────────────────────
+    // One light palette and one dark one: the member chooses between light,
+    // dark and following the device, nothing finer.
 
-    static let lightPalettes: [Palette] = [
-        Palette(id: "white",  label: "White",  isDark: false,
-                bg: c(0xff,0xff,0xff), surface: c(0xff,0xff,0xff), surfaceAlt: c(0xf6,0xf6,0xf4)),
-        Palette(id: "bone",   label: "Bone",   isDark: false,
-                bg: c(0xfa,0xfa,0xf8), surface: c(0xff,0xff,0xff), surfaceAlt: c(0xf0,0xf0,0xec)),
-        Palette(id: "ivory",  label: "Ivory",  isDark: false,
-                bg: c(0xf8,0xf5,0xef), surface: c(0xfe,0xfc,0xf7), surfaceAlt: c(0xef,0xea,0xe0)),
-        Palette(id: "cream",  label: "Cream",  isDark: false,
-                bg: c(0xf5,0xef,0xe6), surface: c(0xfb,0xf7,0xf0), surfaceAlt: c(0xf0,0xe9,0xdc)),
-        Palette(id: "stone",  label: "Stone",  isDark: false,
-                bg: c(0xef,0xec,0xe6), surface: c(0xf8,0xf6,0xf1), surfaceAlt: c(0xe6,0xe2,0xd9)),
-        Palette(id: "sage",   label: "Sage",   isDark: false,
-                bg: c(0xec,0xef,0xe7), surface: c(0xf5,0xf7,0xf0), surfaceAlt: c(0xe2,0xe7,0xd9)),
-        Palette(id: "mist",   label: "Mist",   isDark: false,
-                bg: c(0xec,0xef,0xf3), surface: c(0xf6,0xf8,0xfb), surfaceAlt: c(0xdd,0xe3,0xea)),
-    ]
+    static let light = Palette(id: "cream", label: "Cream", isDark: false,
+                               bg: c(0xf5,0xef,0xe6), surface: c(0xfb,0xf7,0xf0), surfaceAlt: c(0xf0,0xe9,0xdc))
+    static let dark = Palette(id: "studio", label: "Studio", isDark: true,
+                              bg: c(0x1f,0x1c,0x19), surface: c(0x26,0x23,0x20), surfaceAlt: c(0x18,0x16,0x14))
 
-    // ── Dark palettes ───────────────────────────────────────
+    /// The dark palettes there used to be: a stored choice of one of them
+    /// still means dark. Every other former name was a light one.
+    private static let formerDark: Set<String> = ["slate", "forest", "plum", "espresso"]
 
-    static let darkPalettes: [Palette] = [
-        Palette(id: "studio",   label: "Studio",   isDark: true,
-                bg: c(0x1f,0x1c,0x19), surface: c(0x26,0x23,0x20), surfaceAlt: c(0x18,0x16,0x14)),
-        Palette(id: "slate",    label: "Slate",    isDark: true,
-                bg: c(0x17,0x1a,0x1d), surface: c(0x1f,0x23,0x28), surfaceAlt: c(0x0f,0x12,0x16)),
-        Palette(id: "forest",   label: "Forest",   isDark: true,
-                bg: c(0x14,0x18,0x15), surface: c(0x1c,0x21,0x1c), surfaceAlt: c(0x0e,0x12,0x0e)),
-        Palette(id: "plum",     label: "Plum",     isDark: true,
-                bg: c(0x1c,0x17,0x1c), surface: c(0x24,0x1e,0x26), surfaceAlt: c(0x13,0x0f,0x18)),
-        Palette(id: "espresso", label: "Espresso", isDark: true,
-                bg: c(0x1a,0x19,0x16), surface: c(0x22,0x20,0x19), surfaceAlt: c(0x10,0x0f,0x0c)),
-    ]
-
-    static let allPalettes: [Palette] = lightPalettes + darkPalettes
-
-    static func palette(_ id: String) -> MauriceTheme {
-        if let p = allPalettes.first(where: { $0.id == id }) {
-            return p.resolve()
-        }
-        return lightPalettes[3].resolve() // cream fallback
+    /// "auto", "cream" or "studio" for any stored value, the palettes that
+    /// are gone included.
+    static func normalized(_ id: String) -> String {
+        if id == "auto" || id == light.id || id == dark.id { return id }
+        return formerDark.contains(id) ? dark.id : light.id
     }
 
+    static func palette(_ id: String) -> MauriceTheme {
+        (normalized(id) == dark.id ? dark : light).resolve()
+    }
     private static func c(_ r: Int, _ g: Int, _ b: Int) -> Color {
         Color(red: Double(r)/255, green: Double(g)/255, blue: Double(b)/255)
     }

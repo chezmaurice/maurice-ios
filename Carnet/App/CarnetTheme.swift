@@ -24,21 +24,11 @@ enum CarnetTheme {
     }
 
     static let lightPalettes: [Palette] = [
-        Palette(id: "white", label: "White", isDark: false, bg: 0xffffff, surface: 0xffffff, surfaceAlt: 0xf6f6f4),
-        Palette(id: "bone",  label: "Bone",  isDark: false, bg: 0xfafaf8, surface: 0xffffff, surfaceAlt: 0xf0f0ec),
-        Palette(id: "ivory", label: "Ivory", isDark: false, bg: 0xf8f5ef, surface: 0xfefcf7, surfaceAlt: 0xefeae0),
         Palette(id: "cream", label: "Cream", isDark: false, bg: 0xf5efe6, surface: 0xfbf7f0, surfaceAlt: 0xf0e9dc),
-        Palette(id: "stone", label: "Stone", isDark: false, bg: 0xefece6, surface: 0xf8f6f1, surfaceAlt: 0xe6e2d9),
-        Palette(id: "sage",  label: "Sage",  isDark: false, bg: 0xecefe7, surface: 0xf5f7f0, surfaceAlt: 0xe2e7d9),
-        Palette(id: "mist",  label: "Mist",  isDark: false, bg: 0xeceff3, surface: 0xf6f8fb, surfaceAlt: 0xdde3ea),
     ]
 
     static let darkPalettes: [Palette] = [
         Palette(id: "studio",   label: "Studio",   isDark: true, bg: 0x1f1c19, surface: 0x262320, surfaceAlt: 0x181614),
-        Palette(id: "slate",    label: "Slate",    isDark: true, bg: 0x171a1d, surface: 0x1f2328, surfaceAlt: 0x0f1216),
-        Palette(id: "forest",   label: "Forest",   isDark: true, bg: 0x141815, surface: 0x1c211c, surfaceAlt: 0x0e120e),
-        Palette(id: "plum",     label: "Plum",     isDark: true, bg: 0x1c171c, surface: 0x241e26, surfaceAlt: 0x130f18),
-        Palette(id: "espresso", label: "Espresso", isDark: true, bg: 0x1a1916, surface: 0x222019, surfaceAlt: 0x100f0c),
     ]
 
     /// Where the member's choice is kept. "auto" follows the system: Cream by
@@ -54,7 +44,7 @@ enum CarnetTheme {
     /// the system appearance; `colorSchemeOverride` makes the system chrome
     /// (keyboard, sheets, status bar) follow it.
     static func palette(for traits: UITraitCollection) -> Palette {
-        namedPalette ?? (traits.userInterfaceStyle == .dark ? darkPalettes[0] : lightPalettes[3])
+        namedPalette ?? (traits.userInterfaceStyle == .dark ? darkPalettes[0] : lightPalettes[0])
     }
 
     /// The colour scheme a named palette implies; nil follows the system.

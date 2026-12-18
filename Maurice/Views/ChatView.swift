@@ -2831,7 +2831,7 @@ enum HouseholdPictures {
 /// blocks alone. It is also the wait before the first word: an empty turn
 /// draws the pulse and the clock alone, so there is never a second progress
 /// mark on screen (the wave of three dots that used to greet every turn is
-/// gone; the pulse is chosen in Settings, see `ThinkingPulse`).
+/// gone, see `ThinkingPulse`).
 ///
 /// The point is that it holds still, and that it is the only one. Before, each
 /// call set a label and cleared it on the way out; then the searches had a row
@@ -2840,7 +2840,6 @@ enum HouseholdPictures {
 /// drawer with every step, every source and every tool's rows.
 private struct TurnActivityRow: View {
     @Environment(\.mauriceTheme) private var theme
-    @AppStorage(ThinkingPulse.prefKey) private var pulseRaw = ThinkingPulse.Style.defaultChoice.rawValue
     let activity: TurnActivity
     /// The turn's blocks so far: the sources for the thumbnails and the
     /// drawer, the other tools' rows for the drawer.
@@ -2858,7 +2857,6 @@ private struct TurnActivityRow: View {
         !activity.steps.isEmpty || !TurnTally(steps: [], blocks: blocks).isEmpty
     }
 
-    private var pulse: ThinkingPulse.Style { .init(rawValue: pulseRaw) ?? .defaultChoice }
     private var running: Bool { live && activity.isRunning }
     private var current: [ToolStep] { activity.steps.filter(\.running) }
     private var tally: TurnTally { TurnTally(steps: activity.steps, blocks: blocks, doneOnly: running) }
@@ -2898,7 +2896,7 @@ private struct TurnActivityRow: View {
                     .lineLimit(1)
             }
             if running {
-                ThinkingPulse(style: pulse, color: theme.inkSoft)
+                ThinkingPulse(color: theme.inkSoft)
             }
             elapsed
         }

@@ -46,8 +46,6 @@
 "settings.palette.auto" = "Auto";
 "settings.palette.mode_light" = "Claro";
 "settings.palette.mode_dark" = "Oscuro";
-"settings.palette.light" = "CLARO";
-"settings.palette.dark" = "OSCURO";
 "settings.locale.title" = "Idioma";
 "settings.locale.system" = "Predeterminado del sistema";
 "settings.disconnect" = "Cerrar sesión";
@@ -247,16 +245,12 @@
 /* Settings reorg + avatar */
 "settings.garden.title" = "Tu sitio";
 "settings.garden.webtheme" = "Tema web";
-"settings.garden.open" = "Abrir en el navegador";
-"settings.garden.signedin" = "con sesión";
 "settings.garden.openlink" = "Abrir tu sitio";
 "settings.garden.openbutton" = "Abrir";
 "settings.garden.webtheme_hint" = "El aspecto de tu sitio.";
 "settings.mcp.token" = "Token de acceso";
-"settings.mcp.copyhint" = "Toca para copiar o regenerar.";
 "settings.avatar.hint" = "Toca la foto para cambiarla.";
 "settings.user.guest" = "INVITADO";
-"settings.palette.auto_hint" = "Auto sigue este dispositivo.";
 "settings.avatar.reframe" = "Recortar";
 "settings.avatar.use" = "Usar foto";
 
@@ -271,7 +265,6 @@
 "composer.add" = "Añadir fotos, archivos, contexto";
 
 /* Files library */
-"settings.files.group" = "Tus archivos";
 "settings.files.title" = "Biblioteca";
 "settings.files.newfolder" = "Nueva carpeta";
 "settings.files.folder_name" = "Nombre de la carpeta";
@@ -358,13 +351,6 @@
 "dictation.consent.title" = "¿Dictar en %@?";
 "dictation.consent.body" = "Este dispositivo no tiene un modelo de dictado sin conexión para %@, así que Maurice solo puede transcribirlo enviando el audio a Apple. Nada más cambia: tus conversaciones siguen en tu servidor. Puedes desactivarlo de nuevo en Ajustes.";
 "dictation.consent.allow" = "Enviar el audio a Apple";
-"settings.pulse.group" = "ACTIVIDAD";
-"settings.pulse.halo" = "Halo";
-"settings.pulse.orbit" = "Órbita";
-"settings.pulse.stroke" = "Trazo";
-"settings.pulse.hat" = "El sombrero";
-"settings.pulse.caption" = "La marca que muestra a Maurice trabajando, en la línea que reúne lo que una respuesta ya ha hecho. Pruébelas en una conversación.";
-"settings.dictation.group" = "DICTADO";
 "settings.dictation.allow_server" = "Permitir la transcripción de Apple";
 "settings.dictation.caption" = "El dictado usa el reconocedor de este dispositivo o el servidor de tu Maurice. Si ninguno puede y el idioma no tiene modelo sin conexión aquí, activar esto deja que Apple lo transcriba: el audio sale entonces de tu dispositivo. El micrófono muestra una nube mientras tanto.";
 "settings.dictation.prefer_household" = "Transcribir en el servidor de tu Maurice";
@@ -587,7 +573,6 @@
 "brief.notes.open" = "Abrir";
 
 /* Settings — Import my conversations (P4, 19 September 2026) */
-"settings.import.group" = "Tu historial";
 "settings.import.title" = "Importar mis conversaciones";
 "settings.import.value.none" = "Todavía no";
 "settings.import.value.synced" = "Sincronizado";
@@ -693,11 +678,9 @@
 "member.delete.hint" = "Su cuenta y todo lo suyo — conversaciones, notas, correo — se borran. No se puede deshacer.";
 
 /* Mailboxes (Settings → Mail) */
-"mail.group" = "Correo";
 "mail.title" = "Buzones de correo";
 "mail.value.none" = "Ninguno";
 "mail.value.count" = "%d";
-"mail.caption" = "Maurice busca y lee tus correos cuando se lo pides — facturas, reservas, avisos del colegio.";
 "mail.intro" = "Maurice puede buscar en tu correo, leer un mensaje y el texto de sus adjuntos cuando se lo pides. Nunca envía, mueve, borra ni marca nada como leído, y nunca en una conversación con otras personas.";
 "mail.yours" = "Tus buzones";
 "mail.state.ok" = "Funciona";
@@ -877,7 +860,6 @@
 "review.conflict.writes_as" = "Escribe como « %@ »";
 
 /* My data (settings): export, import, erase — docs/member-data.md */
-"mydata.group" = "Tus datos";
 "mydata.title" = "Mis datos";
 "mydata.index_caption" = "Llevarte, traer de vuelta o borrar todo lo que este Maurice guarda de ti.";
 "mydata.caption" = "Todo lo que el servidor de este Maurice guarda de ti es tuyo: puedes llevártelo, traerlo de vuelta, borrarlo o irte.";
@@ -1004,7 +986,6 @@
 
 /* Budget — the member's share of the household's monthly budget */
 "budget.title" = "Presupuesto";
-"budget.group" = "PRESUPUESTO";
 "budget.value.unlimited" = "Sin límite";
 "budget.value.left" = "Queda un %d %%";
 "budget.pane.unlimited" = "Este Maurice no tiene ningún presupuesto fijado: nada te limita.";
@@ -1159,7 +1140,6 @@
 "chat.received.continue" = "Nueva conversación a partir de esta";
 
 /* In-app purchase (Settings → Abonnement) and sign-up from the app (3 November 2026). */
-"store.group" = "SUSCRIPCIÓN";
 "store.title" = "Suscripción";
 "store.value.monthly" = "Mensual";
 "store.value.yearly" = "Anual";
@@ -1238,9 +1218,7 @@
 "connect.disclosure.accept" = "Entendido — Conectar";
 
 /* The member's own tools (MCP servers) */
-"mytools.group" = "Herramientas";
 "mytools.title" = "Sus propias herramientas";
-"mytools.caption" = "Conecte sus propios servicios para que Maurice los use en sus conversaciones.";
 "mytools.intro" = "Añada un servidor de herramientas (MCP) por su dirección: Maurice podrá usar lo que ofrece — un gestor de tareas, una base de conocimientos, un servicio suyo — en las conversaciones que mantiene a solas con él. Estas herramientas son solo suyas; nadie más en el hogar las ve.";
 "mytools.yours" = "Sus servidores";
 "mytools.add" = "Añadir un servidor";
@@ -1406,3 +1384,13 @@
 "event.document_removed.you" = "Eliminaste el documento « %@ »";
 "document.refused.hold_lost" = "Ya no tienes el documento: otra persona lo está modificando. Tu texto sigue aquí; copia lo que necesites antes de cancelar.";
 "document.refused.read_only" = "Esta conversación solo se puede leer.";
+
+/* Settings, regrouped (December 2026) */
+"settings.group.sources" = "Lo que Maurice puede leer";
+"settings.group.access" = "Sitio y acceso";
+"settings.group.prefs" = "Preferencias";
+"settings.group.privacy" = "Privacidad y seguridad";
+"settings.dictation.title" = "Dictado";
+"settings.turncost.label" = "Mostrar el coste de cada respuesta";
+"settings.turncost.caption" = "Añade bajo cada respuesta de Maurice una pequeña línea con el coste de ese turno y la parte de la petición servida desde la caché. Los modelos locales son gratuitos; los modelos en línea muestran un importe cuando se conoce su precio.";
+"settings.safety.report" = "Informar de un problema";

@@ -46,8 +46,6 @@
 "settings.palette.auto" = "Auto";
 "settings.palette.mode_light" = "Light";
 "settings.palette.mode_dark" = "Dark";
-"settings.palette.light" = "LIGHT";
-"settings.palette.dark" = "DARK";
 "settings.locale.title" = "Language";
 "settings.locale.system" = "System default";
 "settings.disconnect" = "Sign out";
@@ -247,16 +245,12 @@
 /* Settings reorg + avatar */
 "settings.garden.title" = "Your site";
 "settings.garden.webtheme" = "Web theme";
-"settings.garden.open" = "Open in browser";
-"settings.garden.signedin" = "signed in";
 "settings.garden.openlink" = "Open your site";
 "settings.garden.openbutton" = "Open";
 "settings.garden.webtheme_hint" = "How your site looks.";
 "settings.mcp.token" = "Auth token";
-"settings.mcp.copyhint" = "Tap to copy or roll it.";
 "settings.avatar.hint" = "Tap the photo to change it.";
 "settings.user.guest" = "GUEST";
-"settings.palette.auto_hint" = "Auto follows this device.";
 "settings.avatar.reframe" = "Reframe";
 "settings.avatar.use" = "Use Photo";
 
@@ -271,7 +265,6 @@
 "composer.add" = "Add photos, files, context";
 
 /* Files library */
-"settings.files.group" = "Your files";
 "settings.files.title" = "Library";
 "settings.files.newfolder" = "New folder";
 "settings.files.folder_name" = "Folder name";
@@ -358,13 +351,6 @@
 "dictation.consent.title" = "Dictate in %@?";
 "dictation.consent.body" = "This device has no offline dictation model for %@, so Maurice can only transcribe it by sending the audio to Apple. Nothing else about Maurice changes — your conversations stay on your own server. You can turn this off again in Settings.";
 "dictation.consent.allow" = "Send audio to Apple";
-"settings.pulse.group" = "ACTIVITY";
-"settings.pulse.halo" = "Halo";
-"settings.pulse.orbit" = "Orbit";
-"settings.pulse.stroke" = "Stroke";
-"settings.pulse.hat" = "The hat";
-"settings.pulse.caption" = "The mark that shows Maurice at work, on the line that gathers what a reply has done so far. Try each one in a conversation.";
-"settings.dictation.group" = "DICTATION";
 "settings.dictation.allow_server" = "Allow Apple transcription";
 "settings.dictation.caption" = "Dictation uses this device's own recogniser or your Maurice’s server. If neither can, and the language has no offline model here, allowing this lets Apple transcribe it instead — the audio then leaves your device. The microphone shows a cloud while that is happening.";
 
@@ -585,7 +571,6 @@
 "brief.notes.open" = "Open";
 
 /* Settings — Import my conversations (P4, 19 September 2026) */
-"settings.import.group" = "Your history";
 "settings.import.title" = "Import my conversations";
 "settings.import.value.none" = "Not imported";
 "settings.import.value.synced" = "Synced";
@@ -691,11 +676,9 @@
 "member.delete.hint" = "Their account and everything that was theirs — conversations, notes, mail — is erased. This cannot be undone.";
 
 /* Mailboxes (Settings → Mail) */
-"mail.group" = "Mail";
 "mail.title" = "Mailboxes";
 "mail.value.none" = "None";
 "mail.value.count" = "%d";
-"mail.caption" = "Let Maurice search and read your email when you ask — invoices, bookings, letters from school.";
 "mail.intro" = "Maurice can search your mail, read a message and the text of its attachments when you ask him. He never sends, moves, deletes or marks anything as read, and never in a conversation with someone else.";
 "mail.yours" = "Your mailboxes";
 "mail.state.ok" = "Working";
@@ -875,7 +858,6 @@
 "review.conflict.writes_as" = "Writes as « %@ »";
 
 /* My data (settings): export, import, erase — docs/member-data.md */
-"mydata.group" = "Your data";
 "mydata.title" = "My data";
 "mydata.index_caption" = "Take away, bring back or erase everything this Maurice keeps of you.";
 "mydata.caption" = "Everything this Maurice’s server keeps of you is yours: you can take it away, bring it back, erase it, or leave.";
@@ -1002,7 +984,6 @@
 
 /* Budget — the member's share of the household's monthly budget */
 "budget.title" = "Budget";
-"budget.group" = "BUDGET";
 "budget.value.unlimited" = "No limit";
 "budget.value.left" = "%d %% left";
 "budget.pane.unlimited" = "This Maurice has no budget set: nothing limits you.";
@@ -1157,7 +1138,6 @@
 "chat.received.continue" = "New conversation from this one";
 
 /* In-app purchase (Settings → Abonnement) and sign-up from the app (3 November 2026). */
-"store.group" = "SUBSCRIPTION";
 "store.title" = "Subscription";
 "store.value.monthly" = "Monthly";
 "store.value.yearly" = "Yearly";
@@ -1236,9 +1216,7 @@
 "connect.disclosure.accept" = "I understand — Connect";
 
 /* The member's own tools (MCP servers) */
-"mytools.group" = "Tools";
 "mytools.title" = "Your own tools";
-"mytools.caption" = "Connect services of your own for Maurice to use in your conversations.";
 "mytools.intro" = "Add a tool server (MCP) by its address: Maurice can then use what it offers — a task manager, a knowledge base, a service of your own — in the conversations you hold alone with it. Only you have these tools; nobody else in the household sees them.";
 "mytools.yours" = "Your servers";
 "mytools.add" = "Add a server";
@@ -1419,3 +1397,13 @@
 "dictation.choice.where.live" = "Your voice is sent to Mistral (Europe) as you speak.";
 "dictation.choice.footer" = "You can change your mind in Settings → Dictation.";
 "settings.dictation.mode_caption" = "Live: your voice also goes to Mistral as you speak, where your Maurice offers it. Corrected by your Maurice: the recording is heard whole when you stop — on your Maurice’s own server at home, by its transcription provider on a hosted Maurice. On this device: nothing leaves it. Until you choose, the microphone asks.";
+
+/* Settings, regrouped (December 2026) */
+"settings.group.sources" = "What Maurice can read";
+"settings.group.access" = "Site and access";
+"settings.group.prefs" = "Preferences";
+"settings.group.privacy" = "Privacy and safety";
+"settings.dictation.title" = "Dictation";
+"settings.turncost.label" = "Show what each reply cost";
+"settings.turncost.caption" = "Adds a small line under each of Maurice's replies with the cost of that turn and how much of the prompt was served from cache. Local models are free; cloud models show a figure when their price is on file.";
+"settings.safety.report" = "Report a concern";

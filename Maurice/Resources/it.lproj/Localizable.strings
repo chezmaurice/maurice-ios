@@ -46,8 +46,6 @@
 "settings.palette.auto" = "Auto";
 "settings.palette.mode_light" = "Chiara";
 "settings.palette.mode_dark" = "Scura";
-"settings.palette.light" = "CHIARA";
-"settings.palette.dark" = "SCURA";
 "settings.locale.title" = "Lingua";
 "settings.locale.system" = "Predefinita di sistema";
 "settings.disconnect" = "Esci";
@@ -247,16 +245,12 @@
 /* Settings reorg + avatar */
 "settings.garden.title" = "Il tuo sito";
 "settings.garden.webtheme" = "Tema web";
-"settings.garden.open" = "Apri nel browser";
-"settings.garden.signedin" = "connesso";
 "settings.garden.openlink" = "Apri il tuo sito";
 "settings.garden.openbutton" = "Apri";
 "settings.garden.webtheme_hint" = "L'aspetto del tuo sito.";
 "settings.mcp.token" = "Token di accesso";
-"settings.mcp.copyhint" = "Tocca per copiare o rigenerare.";
 "settings.avatar.hint" = "Tocca la foto per cambiarla.";
 "settings.user.guest" = "OSPITE";
-"settings.palette.auto_hint" = "Auto segue questo dispositivo.";
 "settings.avatar.reframe" = "Ritaglia";
 "settings.avatar.use" = "Usa foto";
 
@@ -271,7 +265,6 @@
 "composer.add" = "Aggiungi foto, file, contesto";
 
 /* Files library */
-"settings.files.group" = "I tuoi file";
 "settings.files.title" = "Libreria";
 "settings.files.newfolder" = "Nuova cartella";
 "settings.files.folder_name" = "Nome cartella";
@@ -358,13 +351,6 @@
 "dictation.consent.title" = "Dettare in %@?";
 "dictation.consent.body" = "Questo dispositivo non ha un modello di dettatura offline per %@, quindi Maurice può trascriverla solo inviando l'audio ad Apple. Nient'altro cambia: le tue conversazioni restano sul tuo server. Puoi disattivarlo di nuovo nelle Impostazioni.";
 "dictation.consent.allow" = "Invia l'audio ad Apple";
-"settings.pulse.group" = "ATTIVITÀ";
-"settings.pulse.halo" = "Alone";
-"settings.pulse.orbit" = "Orbita";
-"settings.pulse.stroke" = "Tratto";
-"settings.pulse.hat" = "Il cappello";
-"settings.pulse.caption" = "Il segno che mostra Maurice al lavoro, sulla riga che raccoglie ciò che una risposta ha già fatto. Provateli in una conversazione.";
-"settings.dictation.group" = "DETTATURA";
 "settings.dictation.allow_server" = "Consenti la trascrizione di Apple";
 "settings.dictation.caption" = "La dettatura usa il riconoscimento di questo dispositivo o il server del tuo Maurice. Se nessuno dei due può e la lingua non ha un modello offline qui, attivando questa opzione la trascrive Apple: l'audio lascia allora il dispositivo. Il microfono mostra una nuvola nel frattempo.";
 "settings.dictation.prefer_household" = "Trascrivi sul server del tuo Maurice";
@@ -587,7 +573,6 @@
 "brief.notes.open" = "Apri";
 
 /* Settings — Import my conversations (P4, 19 September 2026) */
-"settings.import.group" = "La tua cronologia";
 "settings.import.title" = "Importa le mie conversazioni";
 "settings.import.value.none" = "Non ancora";
 "settings.import.value.synced" = "Sincronizzato";
@@ -693,11 +678,9 @@
 "member.delete.hint" = "Il suo account e tutto ciò che era suo — conversazioni, note, posta — vengono cancellati. Non si può tornare indietro.";
 
 /* Mailboxes (Settings → Mail) */
-"mail.group" = "Posta";
 "mail.title" = "Caselle di posta";
 "mail.value.none" = "Nessuna";
 "mail.value.count" = "%d";
-"mail.caption" = "Maurice cerca e legge le tue email quando glielo chiedi — fatture, prenotazioni, comunicazioni della scuola.";
 "mail.intro" = "Maurice può cercare nella tua posta, leggere un messaggio e il testo dei suoi allegati quando glielo chiedi. Non invia, non sposta, non elimina e non segna nulla come letto, e mai in una conversazione con altre persone.";
 "mail.yours" = "Le tue caselle";
 "mail.state.ok" = "Funziona";
@@ -877,7 +860,6 @@
 "review.conflict.writes_as" = "Scrive come « %@ »";
 
 /* My data (settings): export, import, erase — docs/member-data.md */
-"mydata.group" = "I tuoi dati";
 "mydata.title" = "I miei dati";
 "mydata.index_caption" = "Portare via, riportare o cancellare tutto ciò che questo Maurice conserva di te.";
 "mydata.caption" = "Tutto ciò che il server di questo Maurice conserva di te è tuo: puoi portarlo via, riportarlo, cancellarlo o andartene.";
@@ -1004,7 +986,6 @@
 
 /* Budget — the member's share of the household's monthly budget */
 "budget.title" = "Budget";
-"budget.group" = "BUDGET";
 "budget.value.unlimited" = "Senza limiti";
 "budget.value.left" = "%d %% rimasto";
 "budget.pane.unlimited" = "Questo Maurice non ha fissato alcun budget: niente ti limita.";
@@ -1159,7 +1140,6 @@
 "chat.received.continue" = "Nuova conversazione a partire da questa";
 
 /* In-app purchase (Settings → Abonnement) and sign-up from the app (3 November 2026). */
-"store.group" = "ABBONAMENTO";
 "store.title" = "Abbonamento";
 "store.value.monthly" = "Mensile";
 "store.value.yearly" = "Annuale";
@@ -1238,9 +1218,7 @@
 "connect.disclosure.accept" = "Ho capito — Connetti";
 
 /* The member's own tools (MCP servers) */
-"mytools.group" = "Strumenti";
 "mytools.title" = "I vostri strumenti";
-"mytools.caption" = "Collegate i vostri servizi perché Maurice li usi nelle vostre conversazioni.";
 "mytools.intro" = "Aggiungete un server di strumenti (MCP) con il suo indirizzo: Maurice potrà usare ciò che offre — un gestore di attività, una base di conoscenze, un vostro servizio — nelle conversazioni che tenete da soli con lui. Questi strumenti sono soltanto vostri; nessun altro nella famiglia li vede.";
 "mytools.yours" = "I vostri server";
 "mytools.add" = "Aggiungere un server";
@@ -1406,3 +1384,13 @@
 "event.document_removed.you" = "Hai eliminato il documento « %@ »";
 "document.refused.hold_lost" = "Non hai più il documento: qualcun altro lo sta modificando. Il tuo testo è ancora qui; copia ciò che ti serve prima di annullare.";
 "document.refused.read_only" = "Questa conversazione può solo essere letta.";
+
+/* Settings, regrouped (December 2026) */
+"settings.group.sources" = "Ciò che Maurice può leggere";
+"settings.group.access" = "Sito e accesso";
+"settings.group.prefs" = "Preferenze";
+"settings.group.privacy" = "Privacy e sicurezza";
+"settings.dictation.title" = "Dettatura";
+"settings.turncost.label" = "Mostra il costo di ogni risposta";
+"settings.turncost.caption" = "Aggiunge sotto ogni risposta di Maurice una riga con il costo di quel turno e la parte della richiesta servita dalla cache. I modelli locali sono gratuiti; i modelli online mostrano un importo quando il loro prezzo è noto.";
+"settings.safety.report" = "Segnala un problema";

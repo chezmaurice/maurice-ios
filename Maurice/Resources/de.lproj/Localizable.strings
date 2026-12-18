@@ -46,8 +46,6 @@
 "settings.palette.auto" = "Automatisch";
 "settings.palette.mode_light" = "Hell";
 "settings.palette.mode_dark" = "Dunkel";
-"settings.palette.light" = "HELL";
-"settings.palette.dark" = "DUNKEL";
 "settings.locale.title" = "Sprache";
 "settings.locale.system" = "Systemstandard";
 "settings.disconnect" = "Abmelden";
@@ -247,16 +245,12 @@
 /* Settings reorg + avatar */
 "settings.garden.title" = "Deine Website";
 "settings.garden.webtheme" = "Web-Theme";
-"settings.garden.open" = "Im Browser öffnen";
-"settings.garden.signedin" = "angemeldet";
 "settings.garden.openlink" = "Deine Website öffnen";
 "settings.garden.openbutton" = "Öffnen";
 "settings.garden.webtheme_hint" = "Wie deine Website aussieht.";
 "settings.mcp.token" = "Auth-Token";
-"settings.mcp.copyhint" = "Tippen zum Kopieren oder Erneuern.";
 "settings.avatar.hint" = "Tippe auf das Foto, um es zu ändern.";
 "settings.user.guest" = "GAST";
-"settings.palette.auto_hint" = "Auto folgt diesem Gerät.";
 "settings.avatar.reframe" = "Zuschneiden";
 "settings.avatar.use" = "Foto verwenden";
 
@@ -271,7 +265,6 @@
 "composer.add" = "Fotos, Dateien, Kontext hinzufügen";
 
 /* Files library */
-"settings.files.group" = "Deine Dateien";
 "settings.files.title" = "Bibliothek";
 "settings.files.newfolder" = "Neuer Ordner";
 "settings.files.folder_name" = "Ordnername";
@@ -358,13 +351,6 @@
 "dictation.consent.title" = "Auf %@ diktieren?";
 "dictation.consent.body" = "Auf diesem Gerät gibt es kein Offline-Diktatmodell für %@. Maurice kann es nur transkribieren, indem er die Aufnahme an Apple sendet. Sonst ändert sich nichts — deine Unterhaltungen bleiben auf deinem Server. Du kannst das in den Einstellungen wieder ausschalten.";
 "dictation.consent.allow" = "Audio an Apple senden";
-"settings.pulse.group" = "AKTIVITÄT";
-"settings.pulse.halo" = "Halo";
-"settings.pulse.orbit" = "Umlaufbahn";
-"settings.pulse.stroke" = "Strich";
-"settings.pulse.hat" = "Der Hut";
-"settings.pulse.caption" = "Das Zeichen, das Maurice bei der Arbeit zeigt, auf der Zeile, die sammelt, was eine Antwort bisher getan hat. Probieren Sie sie im Gespräch aus.";
-"settings.dictation.group" = "DIKTAT";
 "settings.dictation.allow_server" = "Transkription durch Apple erlauben";
 "settings.dictation.caption" = "Das Diktat nutzt die Spracherkennung dieses Geräts oder den Server deines Maurice. Kann keines von beiden es und hat die Sprache hier kein Offline-Modell, lässt diese Option Apple transkribieren – der Ton verlässt dann dein Gerät. Das Mikrofon zeigt währenddessen eine Wolke.";
 
@@ -585,7 +571,6 @@
 "brief.notes.open" = "Öffnen";
 
 /* Settings — Import my conversations (P4, 19 September 2026) */
-"settings.import.group" = "Dein Verlauf";
 "settings.import.title" = "Meine Gespräche importieren";
 "settings.import.value.none" = "Noch nicht";
 "settings.import.value.synced" = "Synchronisiert";
@@ -691,11 +676,9 @@
 "member.delete.hint" = "Das Konto und alles, was dazugehörte — Gespräche, Notizen, Mails — wird gelöscht. Das lässt sich nicht rückgängig machen.";
 
 /* Mailboxes (Settings → Mail) */
-"mail.group" = "E-Mail";
 "mail.title" = "Postfächer";
 "mail.value.none" = "Keine";
 "mail.value.count" = "%d";
-"mail.caption" = "Maurice durchsucht und liest deine E-Mails, wenn du ihn darum bittest — Rechnungen, Buchungen, Post von der Schule.";
 "mail.intro" = "Maurice kann deine E-Mails durchsuchen, eine Nachricht und den Text ihrer Anhänge lesen, wenn du ihn fragst. Er sendet, verschiebt, löscht nichts, markiert nichts als gelesen und tut das nie in einem Gespräch mit anderen.";
 "mail.yours" = "Deine Postfächer";
 "mail.state.ok" = "Funktioniert";
@@ -875,7 +858,6 @@
 "review.conflict.writes_as" = "Schreibt als « %@ »";
 
 /* My data (settings): export, import, erase — docs/member-data.md */
-"mydata.group" = "Deine Daten";
 "mydata.title" = "Meine Daten";
 "mydata.index_caption" = "Alles mitnehmen, zurückbringen oder löschen, was dieser Maurice von dir aufbewahrt.";
 "mydata.caption" = "Alles, was der Server dieses Maurice von dir aufbewahrt, gehört dir: Du kannst es mitnehmen, zurückbringen, löschen oder gehen.";
@@ -1002,7 +984,6 @@
 
 /* Budget — the member's share of the household's monthly budget */
 "budget.title" = "Budget";
-"budget.group" = "BUDGET";
 "budget.value.unlimited" = "Unbegrenzt";
 "budget.value.left" = "%d %% übrig";
 "budget.pane.unlimited" = "Dieser Maurice hat kein Budget festgelegt: Nichts begrenzt dich.";
@@ -1157,7 +1138,6 @@
 "chat.received.continue" = "Neues Gespräch ausgehend von diesem";
 
 /* In-app purchase (Settings → Abonnement) and sign-up from the app (3 November 2026). */
-"store.group" = "ABO";
 "store.title" = "Abo";
 "store.value.monthly" = "Monatlich";
 "store.value.yearly" = "Jährlich";
@@ -1236,9 +1216,7 @@
 "connect.disclosure.accept" = "Verstanden – Verbinden";
 
 /* The member's own tools (MCP servers) */
-"mytools.group" = "Werkzeuge";
 "mytools.title" = "Ihre eigenen Werkzeuge";
-"mytools.caption" = "Verbinden Sie eigene Dienste, damit Maurice sie in Ihren Gesprächen nutzt.";
 "mytools.intro" = "Fügen Sie einen Werkzeug-Server (MCP) über seine Adresse hinzu: Maurice kann dann nutzen, was er anbietet — eine Aufgabenverwaltung, eine Wissensdatenbank, einen eigenen Dienst — in den Gesprächen, die Sie allein mit ihm führen. Diese Werkzeuge gehören nur Ihnen; niemand sonst im Haushalt sieht sie.";
 "mytools.yours" = "Ihre Server";
 "mytools.add" = "Server hinzufügen";
@@ -1419,3 +1397,13 @@
 "dictation.choice.where.live" = "Ihre Stimme wird an Mistral (Europa) gesendet, während Sie sprechen.";
 "dictation.choice.footer" = "Sie können es unter Einstellungen → Diktat ändern.";
 "settings.dictation.mode_caption" = "Live: Ihre Stimme geht beim Sprechen zusätzlich an Mistral, wo Ihr Maurice das anbietet. Von Ihrem Maurice korrigiert: die Aufnahme wird beim Stoppen ganz angehört — zu Hause auf dem Server Ihres Maurice, bei einem gehosteten Maurice durch dessen Transkriptionsanbieter. Auf diesem Gerät: nichts verlässt es. Bis Sie wählen, fragt das Mikrofon.";
+
+/* Settings, regrouped (December 2026) */
+"settings.group.sources" = "Was Maurice lesen kann";
+"settings.group.access" = "Website und Zugang";
+"settings.group.prefs" = "Präferenzen";
+"settings.group.privacy" = "Datenschutz und Sicherheit";
+"settings.dictation.title" = "Diktat";
+"settings.turncost.label" = "Kosten jeder Antwort anzeigen";
+"settings.turncost.caption" = "Fügt unter jeder Antwort von Maurice eine kleine Zeile mit den Kosten dieser Runde und dem aus dem Cache bedienten Anteil der Anfrage hinzu. Lokale Modelle sind kostenlos; Online-Modelle zeigen einen Betrag, wenn ihr Preis bekannt ist.";
+"settings.safety.report" = "Ein Problem melden";

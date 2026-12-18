@@ -519,7 +519,7 @@ final class SessionStore {
         let api = APIClient(baseURL: url)
         do {
             let prefs: ServerPreferences = try await api.get("/api/users/me/preferences", token: token)
-            palette = prefs.palette ?? "auto"
+            palette = MauriceTheme.normalized(prefs.palette ?? "auto")
             localeIdentifier = prefs.locale
             // What the interface speaks when the member follows the device:
             // the server keeps it so the household knows (a tally, never who).
@@ -573,7 +573,7 @@ final class SessionStore {
         guard let uid = activeUserId else { return }
         loadingLocalPrefs = true
         defer { loadingLocalPrefs = false }
-        palette = UserDefaults.standard.string(forKey: "maurice.prefs.\(uid).palette") ?? "auto"
+        palette = MauriceTheme.normalized(UserDefaults.standard.string(forKey: "maurice.prefs.\(uid).palette") ?? "auto")
         localeIdentifier = UserDefaults.standard.string(forKey: "maurice.prefs.\(uid).locale")
         webTheme = UserDefaults.standard.string(forKey: "maurice.prefs.\(uid).webTheme") ?? "manuscript"
     }

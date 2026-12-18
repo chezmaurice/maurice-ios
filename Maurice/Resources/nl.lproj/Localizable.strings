@@ -46,8 +46,6 @@
 "settings.palette.auto" = "Automatisch";
 "settings.palette.mode_light" = "Licht";
 "settings.palette.mode_dark" = "Donker";
-"settings.palette.light" = "LICHT";
-"settings.palette.dark" = "DONKER";
 "settings.locale.title" = "Taal";
 "settings.locale.system" = "Systeemstandaard";
 "settings.disconnect" = "Afmelden";
@@ -247,16 +245,12 @@
 /* Settings reorg + avatar */
 "settings.garden.title" = "Jouw site";
 "settings.garden.webtheme" = "Webthema";
-"settings.garden.open" = "In browser openen";
-"settings.garden.signedin" = "ingelogd";
 "settings.garden.openlink" = "Open je site";
 "settings.garden.openbutton" = "Openen";
 "settings.garden.webtheme_hint" = "Hoe je site eruitziet.";
 "settings.mcp.token" = "Auth-token";
-"settings.mcp.copyhint" = "Tik om te kopiëren of te vernieuwen.";
 "settings.avatar.hint" = "Tik op de foto om hem te wijzigen.";
 "settings.user.guest" = "GAST";
-"settings.palette.auto_hint" = "Auto volgt dit apparaat.";
 "settings.avatar.reframe" = "Bijsnijden";
 "settings.avatar.use" = "Foto gebruiken";
 
@@ -271,7 +265,6 @@
 "composer.add" = "Foto’s, bestanden, context toevoegen";
 
 /* Files library */
-"settings.files.group" = "Jouw bestanden";
 "settings.files.title" = "Bibliotheek";
 "settings.files.newfolder" = "Nieuwe map";
 "settings.files.folder_name" = "Mapnaam";
@@ -358,13 +351,6 @@
 "dictation.consent.title" = "Dicteren in het %@?";
 "dictation.consent.body" = "Dit apparaat heeft geen offline dicteermodel voor het %@, dus Maurice kan het alleen transcriberen door de audio naar Apple te sturen. Verder verandert er niets — je gesprekken blijven op je eigen server. Je kunt dit weer uitzetten in de instellingen.";
 "dictation.consent.allow" = "Audio naar Apple sturen";
-"settings.pulse.group" = "ACTIVITEIT";
-"settings.pulse.halo" = "Halo";
-"settings.pulse.orbit" = "Baan";
-"settings.pulse.stroke" = "Streep";
-"settings.pulse.hat" = "De hoed";
-"settings.pulse.caption" = "Het teken dat Maurice aan het werk toont, op de regel die verzamelt wat een antwoord al gedaan heeft. Probeer ze in een gesprek.";
-"settings.dictation.group" = "DICTEREN";
 "settings.dictation.allow_server" = "Transcriptie door Apple toestaan";
 "settings.dictation.caption" = "Dicteren gebruikt de spraakherkenning van dit apparaat of de server van je Maurice. Kan geen van beide het en heeft de taal hier geen offline model, dan laat deze optie Apple het uitschrijven — het geluid verlaat dan je apparaat. De microfoon toont intussen een wolk.";
 
@@ -585,7 +571,6 @@
 "brief.notes.open" = "Openen";
 
 /* Settings — Import my conversations (P4, 19 September 2026) */
-"settings.import.group" = "Je geschiedenis";
 "settings.import.title" = "Mijn gesprekken importeren";
 "settings.import.value.none" = "Nog niet";
 "settings.import.value.synced" = "Gesynchroniseerd";
@@ -691,11 +676,9 @@
 "member.delete.hint" = "Het account en alles wat erbij hoorde — gesprekken, notities, mail — wordt gewist. Dit kan niet ongedaan worden.";
 
 /* Mailboxes (Settings → Mail) */
-"mail.group" = "E-mail";
 "mail.title" = "Mailboxen";
 "mail.value.none" = "Geen";
 "mail.value.count" = "%d";
-"mail.caption" = "Maurice doorzoekt en leest je e-mail wanneer je het vraagt — facturen, boekingen, brieven van school.";
 "mail.intro" = "Maurice kan je mail doorzoeken en een bericht en de tekst van de bijlagen lezen wanneer je het vraagt. Hij verstuurt, verplaatst of verwijdert nooit iets, markeert niets als gelezen, en nooit in een gesprek met anderen.";
 "mail.yours" = "Je mailboxen";
 "mail.state.ok" = "Werkt";
@@ -875,7 +858,6 @@
 "review.conflict.writes_as" = "Schrijft als « %@ »";
 
 /* My data (settings): export, import, erase — docs/member-data.md */
-"mydata.group" = "Je gegevens";
 "mydata.title" = "Mijn gegevens";
 "mydata.index_caption" = "Alles wat deze Maurice van je bewaart meenemen, terugbrengen of wissen.";
 "mydata.caption" = "Alles wat de server van deze Maurice van je bewaart is van jou: je kunt het meenemen, terugbrengen, wissen of vertrekken.";
@@ -989,7 +971,6 @@
 
 /* Budget — the member's share of the household's monthly budget */
 "budget.title" = "Budget";
-"budget.group" = "BUDGET";
 "budget.value.unlimited" = "Onbeperkt";
 "budget.value.left" = "%d %% over";
 "budget.pane.unlimited" = "Deze Maurice heeft geen budget ingesteld: niets beperkt je.";
@@ -1158,7 +1139,6 @@
 "suggest.episodes_hint" = "Zonder aangevinkte aflevering wordt de show bewaard.";
 
 /* In-app purchase (Settings → Abonnement) and sign-up from the app (3 November 2026). */
-"store.group" = "ABONNEMENT";
 "store.title" = "Abonnement";
 "store.value.monthly" = "Maandelijks";
 "store.value.yearly" = "Jaarlijks";
@@ -1237,9 +1217,7 @@
 "connect.disclosure.accept" = "Begrepen — Verbinden";
 
 /* The member's own tools (MCP servers) */
-"mytools.group" = "Hulpmiddelen";
 "mytools.title" = "Uw eigen hulpmiddelen";
-"mytools.caption" = "Verbind uw eigen diensten zodat Maurice ze in uw gesprekken gebruikt.";
 "mytools.intro" = "Voeg een server met hulpmiddelen (MCP) toe via zijn adres: Maurice kan dan gebruiken wat die aanbiedt — een takenbeheerder, een kennisbank, een eigen dienst — in de gesprekken die u alleen met hem voert. Deze hulpmiddelen zijn alleen van u; niemand anders in het huishouden ziet ze.";
 "mytools.yours" = "Uw servers";
 "mytools.add" = "Een server toevoegen";
@@ -1420,3 +1398,13 @@
 "dictation.choice.where.live" = "Uw stem wordt naar Mistral (Europa) gestuurd terwijl u spreekt.";
 "dictation.choice.footer" = "U kunt dit wijzigen in Instellingen → Dicteren.";
 "settings.dictation.mode_caption" = "Live: uw stem gaat tijdens het spreken ook naar Mistral, waar uw Maurice dat aanbiedt. Verbeterd door uw Maurice: de opname wordt bij het stoppen in haar geheel beluisterd — thuis op de server van uw Maurice, bij een gehoste Maurice door de transcriptieaanbieder. Op dit apparaat: niets verlaat het. Zolang u niet hebt gekozen, vraagt de microfoon het.";
+
+/* Settings, regrouped (December 2026) */
+"settings.group.sources" = "Wat Maurice kan lezen";
+"settings.group.access" = "Site en toegang";
+"settings.group.prefs" = "Voorkeuren";
+"settings.group.privacy" = "Privacy en veiligheid";
+"settings.dictation.title" = "Dicteren";
+"settings.turncost.label" = "Kosten per antwoord tonen";
+"settings.turncost.caption" = "Voegt onder elk antwoord van Maurice een regeltje toe met de kosten van die beurt en het deel van de vraag dat uit de cache kwam. Lokale modellen zijn gratis; online modellen tonen een bedrag wanneer hun prijs bekend is.";
+"settings.safety.report" = "Een probleem melden";
