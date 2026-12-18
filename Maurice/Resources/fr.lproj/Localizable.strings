@@ -367,8 +367,6 @@
 "settings.dictation.group" = "DICTÉE";
 "settings.dictation.allow_server" = "Autoriser la transcription par Apple";
 "settings.dictation.caption" = "La dictée utilise le moteur de cet appareil ou le serveur de votre Maurice. Si aucun des deux ne le peut et que la langue n'a pas de modèle hors ligne ici, autoriser ceci la fait transcrire par Apple — l'audio quitte alors votre appareil. Le micro affiche un nuage pendant ce temps-là.";
-"settings.dictation.prefer_household" = "Transcrire sur le serveur de votre Maurice";
-"settings.dictation.household_caption" = "Désactivé, la dictée reste sur cet appareil. Activé, elle utilise le fournisseur de transcription du foyer, uniquement avec votre accord. Avec Mistral, le texte arrive pendant que vous parlez et l’audio est traité en Europe. Si le temps réel est indisponible, le serveur transcrit l’enregistrement à l’arrêt.";
 
 /* App Shortcut (Action Button / Shortcuts list) */
 "Dictate to Maurice" = "Dicter à Maurice";
@@ -1406,3 +1404,18 @@
 "event.document_removed.you" = "Vous avez supprimé le document « %@ »";
 "document.refused.hold_lost" = "Vous ne tenez plus le document : quelqu’un d’autre le modifie. Votre texte est toujours là ; copiez ce qu’il vous faut avant d’annuler.";
 "document.refused.read_only" = "Cette conversation ne peut être que lue.";
+
+/* The way of dictating, chosen at the first tap on the microphone */
+"dictation.choice.title" = "Comment voulez-vous dicter ?";
+"dictation.choice.device.title" = "Sur cet appareil";
+"dictation.choice.device.body" = "Rien ne quitte l’appareil. Le texte s’écrit pendant que vous parlez ; la ponctuation et les noms propres sont moins sûrs.";
+"dictation.choice.corrected.title" = "Corrigée par votre Maurice";
+"dictation.choice.corrected.body" = "Votre appareil écrit pendant que vous parlez. Quand vous arrêtez, l’enregistrement est réécouté en entier et le texte corrigé.";
+"dictation.choice.live.title" = "En direct";
+"dictation.choice.live.body" = "Le texte le plus fluide et le plus juste pendant que vous parlez, puis la même correction à la fin.";
+"dictation.choice.where.local" = "L’enregistrement reste sur le serveur de votre Maurice.";
+"dictation.choice.where.scaleway" = "L’enregistrement est transcrit par Scaleway (Paris).";
+"dictation.choice.where.mistral" = "L’enregistrement est transcrit par Mistral (Europe).";
+"dictation.choice.where.live" = "Votre voix est envoyée à Mistral (Europe) pendant que vous parlez.";
+"dictation.choice.footer" = "Vous pourrez changer d’avis dans Réglages → Dictée.";
+"settings.dictation.mode_caption" = "En direct : votre voix va aussi chez Mistral pendant que vous parlez, là où votre Maurice le propose. Corrigée par votre Maurice : l’enregistrement est réécouté en entier à l’arrêt — sur le serveur de votre Maurice à la maison, par son fournisseur de transcription sur un Maurice hébergé. Sur cet appareil : rien ne le quitte. Tant que vous n’avez pas choisi, le micro pose la question.";

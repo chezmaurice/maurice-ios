@@ -276,8 +276,11 @@ struct HouseholdTranscription: Sendable, Equatable {
     let baseURL: String
     let token: String
     /// The server first, even where the device has a recogniser of its own
-    /// (Settings › Dictation; on unless the member turned it off).
+    /// (the member's way of dictating: corrected by the household, or live).
     let preferred: Bool
+    /// Whether the words may be previewed by the household's live stream
+    /// while the member speaks (the "live" way of dictating).
+    var live = false
 
     /// The dictation route, whatever the stored address ends with.
     private var endpoint: String {
@@ -320,7 +323,24 @@ struct HouseholdTranscription: Sendable, Equatable {
         return (info.available, info.engine == "local")
     }
 
+    /// What the household offers for dictation, for the member's choice of a
+    /// way to dictate (DictationChoiceSheet): whether it transcribes at all,
+    /// which engine hears the whole recording ("local", "scaleway", "mistral"),
+    /// and whether the words can be previewed while speaking. Nil when it
+    /// could not be asked.
+    func offer() async -> (available: Bool, engine: String?, realtime: Bool)? {
+        guard let url = URL(string: endpoint) else { return nil }
+        var request = URLRequest(url: url, timeoutInterval: 4)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        struct Info: Decodable { let available: Bool; let engine: String?; let realtime: Bool? }
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let info = try? JSONDecoder().decode(Info.self, from: data) else { return nil }
+        return (info.available, info.engine, info.realtime == true)
+    }
+
     func supportsRealtime() async -> Bool {
+        guard live else { return false }
         guard let url = URL(string: endpoint) else { return false }
         var request = URLRequest(url: url, timeoutInterval: 3)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -926,8 +946,15 @@ final class Dictation {
                 defer { if let url = recorder?.url { try? FileManager.default.removeItem(at: url) } }
                 var text: String?
                 if let recorder, seconds > 0.3 {
-                    text = await live?.finish()
-                    if text == nil { text = await household?.transcribe(recorder.url, seconds: seconds) }
+                    // Two passes. The live text was a preview: a model that
+                    // writes as it hears must punctuate at every pause. The
+                    // whole recording is heard once more, to its end, and
+                    // that text is the one that stays; the live one stands
+                    // in if the server could not.
+                    async let wholeClip = household?.transcribe(recorder.url, seconds: seconds)
+                    let liveText = await live?.finish()
+                    text = await wholeClip
+                    if text == nil { text = liveText }
                     // The server couldn't: the preview is the next best text,
                     // then the device tries the same clip, so what was said
                     // isn't lost to a dropped connection.
@@ -1099,7 +1126,8 @@ final class Dictation {
         // nothing if neither: the recording alone still makes the text.
         var sinks: [AudioSink] = [recorder]
         var legacyPreview: SFSpeechRecognizer?
-        if let household, await household.supportsRealtime() {
+        let realtime = await household?.supportsRealtime() ?? false
+        if let household, realtime {
             liveSession = await LiveDictationSession.connect(household) { [weak self] text in
                 guard let self, self.generation == attempt, self.state == .listening else { return }
                 self.transcript = text

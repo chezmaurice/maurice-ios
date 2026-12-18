@@ -1970,6 +1970,11 @@ private struct DictationAnchor {
         self.offsets = lower..<upper
     }
 
+    /// How much of the field lies after the anchored span, in UTF-16 units.
+    var tailLength: Int {
+        String(base[base.index(base.startIndex, offsetBy: offsets.upperBound)...]).utf16.count
+    }
+
     /// The field's contents with `dictated` in place of the anchored span.
     /// Spacing is added only where the neighbouring text calls for it: a stray
     /// space at either end is the kind of small mess that survives into the sent
@@ -1994,19 +1999,26 @@ enum ServerDictationPref {
     static let key = "maurice.allowServerDictation"
 }
 
-/// Whether dictation goes to the household's server (Whisper) even where the
-/// device has a recogniser of its own (SpeechAnalyzer, OS 26). Whisper's text,
-/// heard over the whole recording, is the better of the two — but on a hosted
-/// household the audio goes to its transcription provider only with the member's
-/// consent. Enabled by default for an unset preference; existing choices stand.
-enum HouseholdDictationPref {
-    static let key = "maurice.preferHouseholdDictation"
-    static let defaultValue = true
+/// The member's way of dictating, chosen at the first tap on the microphone
+/// (DictationChoiceSheet) and changed in Settings › Dictation. Three, from the
+/// most fluent to the most private; nothing is chosen for them.
+enum DictationMode: String, CaseIterable, Identifiable {
+    // In the order they are offered: the best text first.
+    /// The household's live stream writes while the member speaks, then the
+    /// same correction at the stop.
+    case live
+    /// The device writes while the member speaks; at the stop the household
+    /// hears the whole recording and its text replaces the preview.
+    case corrected
+    /// Nothing leaves the device.
+    case device
+
+    static let key = "maurice.dictationMode"
+    var id: String { rawValue }
 }
 
 /// What a new installation starts with, where it differs from what an
-/// installation already in use keeps: the cost of each turn shown, and
-/// dictation transcribed by the household's server. Written once, as stored
+/// installation already in use keeps: the cost of each turn shown. Written once, as stored
 /// values, the first time the app runs on a device that has never held a
 /// household — so nobody's settings change under them with an update, and
 /// either can be turned off in Settings.
@@ -2019,7 +2031,7 @@ enum FreshInstallDefaults {
         // An installation already in use: it has a device id or households.
         guard defaults.object(forKey: "maurice.deviceId") == nil,
               defaults.object(forKey: "maurice.households") == nil else { return }
-        for key in [TurnCostPref.key, HouseholdDictationPref.key] where defaults.object(forKey: key) == nil {
+        for key in [TurnCostPref.key] where defaults.object(forKey: key) == nil {
             defaults.set(true, forKey: key)
         }
     }
@@ -3009,6 +3021,13 @@ private struct ImagePasteEnabler: UIViewRepresentable {
     let onPaste: () -> Void
     /// A hardware keyboard's plain Return (see ImagePasteTextView).
     let onReturn: () -> Void
+    /// While dictation writes into the field: how much text lies after what it
+    /// writes (UTF-16 units), and the field's length, which moves with every
+    /// partial. The field then keeps the last dictated words in view — a field
+    /// written into from outside does not follow by itself, and past its
+    /// height the words being said were out of sight. Nil: leave the scroll alone.
+    var followTail: Int? = nil
+    var followTick: Int = 0
 
     func makeUIView(context: Context) -> Probe {
         let probe = Probe()
@@ -3021,6 +3040,7 @@ private struct ImagePasteEnabler: UIViewRepresentable {
         probe.onPaste = onPaste
         probe.onReturn = onReturn
         probe.attach()
+        if let followTail { probe.follow(tail: followTail) }
     }
 
     /// Sits behind the field; once in a window, finds the nearest text view.
@@ -3032,10 +3052,22 @@ private struct ImagePasteEnabler: UIViewRepresentable {
             guard window != nil else { return }
             DispatchQueue.main.async { [weak self] in self?.attach() }
         }
+        private weak var field: UITextView?
+        /// Bring the end of what dictation wrote into view, once the field has
+        /// taken the new text.
+        func follow(tail: Int) {
+            DispatchQueue.main.async { [weak self] in
+                guard let field = self?.field else { return }
+                let length = (field.text as NSString).length
+                let at = max(0, length - max(0, tail))
+                field.scrollRangeToVisible(NSRange(location: at, length: 0))
+            }
+        }
         func attach() {
             var node = superview
             while let view = node {
                 if let textView = Self.firstTextView(in: view) {
+                    field = textView
                     ImagePasteTextView.enable(textView,
                                               onPaste: { [weak self] in self?.onPaste() },
                                               onReturn: { [weak self] in self?.onReturn() })
@@ -3303,6 +3335,22 @@ private struct ComposerBar: View {
     /// The exact text dictation last put in the field. Anything else appearing
     /// there came from the person, and their edit outranks the transcript.
     @State private var lastDictatedText: String?
+    /// The last texts dictation wrote into the field. A live transcript arrives
+    /// several times within one screen update, so the field's change can be
+    /// reported for a text that is already one or two partials old: compared
+    /// with the newest alone it read as the member typing, and ended the
+    /// dictation mid-sentence.
+    @State private var dictatedWrites = DictatedWrites()
+    /// The text after the span dictation is writing, in UTF-16 units, while it
+    /// writes; nil otherwise (ImagePasteEnabler.followTail).
+    private var dictationFollowTail: Int? {
+        guard dictation.isListening, let anchor = dictationAnchor else { return nil }
+        return anchor.tailLength
+    }
+    /// Whether the field's text is one dictation put there, now or a moment ago.
+    private func isDictationsOwn(_ text: String) -> Bool {
+        text == lastDictatedText || dictatedWrites.wrote(text)
+    }
     #if os(iOS)
     @Environment(\.scenePhase) private var scenePhase
     /// Whether the on-screen keyboard is up. Focus alone does not say so: a
@@ -3311,7 +3359,8 @@ private struct ComposerBar: View {
     @State private var softKeyboardShown = false
     #endif
     @AppStorage(ServerDictationPref.key) private var allowServerDictation = false
-    @AppStorage(HouseholdDictationPref.key) private var preferHouseholdDictation = HouseholdDictationPref.defaultValue
+    @AppStorage(DictationMode.key) private var dictationModeRaw = ""
+    @State private var showDictationChoice = false
     /// A send that arrived while dictation was still turning speech into text;
     /// it goes once the text is in the field.
     @State private var pendingSubmit: (() -> Void)?
@@ -3349,7 +3398,7 @@ private struct ComposerBar: View {
             await chat.startNewConversation()
             dictationAnchor = anchorAtSelection()
             lastDictatedText = nil
-            startDictation()
+            askThenStartDictation()
         }
         #endif
     }
@@ -3393,12 +3442,30 @@ private struct ComposerBar: View {
         #endif
     }
 
+    /// The microphone was asked for: the first time, the member chooses how
+    /// they dictate before anything listens.
+    private func askThenStartDictation() {
+        if DictationMode(rawValue: dictationModeRaw) == nil {
+            showDictationChoice = true
+        } else {
+            startDictation()
+        }
+    }
+
+    /// The household as the choice sheet asks it what it offers.
+    private var householdForChoice: HouseholdTranscription? {
+        guard let url = session.serverURL, let token = session.tokenForActiveUser else { return nil }
+        return HouseholdTranscription(baseURL: url, token: token, preferred: true, live: true)
+    }
+
     /// Start listening, with what the engines need from the session: the
     /// household's server and the names it should expect to hear.
     private func startDictation(allowServer: Bool? = nil) {
         let household: HouseholdTranscription? = {
             guard let url = session.serverURL, let token = session.tokenForActiveUser else { return nil }
-            return HouseholdTranscription(baseURL: url, token: token, preferred: preferHouseholdDictation)
+            // "On this device" means it: the household is not even asked.
+            guard let mode = DictationMode(rawValue: dictationModeRaw), mode != .device else { return nil }
+            return HouseholdTranscription(baseURL: url, token: token, preferred: true, live: mode == .live)
         }()
         let vocabulary = ["Maurice"] + session.deviceUsers.map(\.displayName) + maurices.maurices.map(\.name)
         dictation.start(locale: session.resolvedLocale, allowServer: allowServer ?? allowServerDictation,
@@ -3849,7 +3916,9 @@ private struct ComposerBar: View {
                 // The field's own Paste (the edit menu on a touch) takes an
                 // image too, as a pending photo.
                 .background(ImagePasteEnabler(onPaste: { pasteImageFromClipboard() },
-                                              onReturn: { sendOnReturn() }))
+                                              onReturn: { sendOnReturn() },
+                                              followTail: dictationFollowTail,
+                                              followTick: inputText.utf16.count))
                 #endif
                 // macOS: a Return (and the keypad's Enter) reaches SwiftUI's
                 // vertical TextField as a submit, not a newline. We take the key:
@@ -3993,7 +4062,7 @@ private struct ComposerBar: View {
                         } else {
                             dictationAnchor = anchorAtSelection()
                             lastDictatedText = nil
-                            startDictation()
+                            askThenStartDictation()
                         }
                     } label: {
                         Image(systemName: dictation.isListening ? "mic.fill" : "mic")
@@ -4181,6 +4250,7 @@ private struct ComposerBar: View {
             guard dictation.isListening, let anchor = dictationAnchor else { return }
             let next = anchor.applying(partial)
             lastDictatedText = next
+            dictatedWrites.note(next)
             inputText = next
         }
         // A change to the field that dictation didn't make came from the person.
@@ -4194,7 +4264,7 @@ private struct ComposerBar: View {
         // isListening — so the first partial would write straight over it.
         // Re-basing here makes the anchor mean "where dictation actually starts".
         .onChange(of: dictation.isListening) { _, listening in
-            if listening { dictationAnchor = anchorAtSelection() }
+            if listening { dictationAnchor = anchorAtSelection(); dictatedWrites.clear() }
         }
         .onChange(of: inputText) { old, current in
             // A long run of text arriving at once — a paste, a drop — leaves
@@ -4202,7 +4272,7 @@ private struct ComposerBar: View {
             // own writes are not pastes, however long a Whisper transcript is.
             if keepNextEdit {
                 keepNextEdit = false
-            } else if current != lastDictatedText,
+            } else if !isDictationsOwn(current),
                       let paste = PastedText.insertion(from: old, to: current) {
                 pendingPastes.append(.paste(paste.inserted))
                 inputText = paste.remaining
@@ -4215,7 +4285,7 @@ private struct ComposerBar: View {
             // an edit wins over them as it does over any live transcript.
             guard dictation.isListening,
                   dictation.engineInUse != .household || dictation.previewing,
-                  current != lastDictatedText else { return }
+                  !isDictationsOwn(current) else { return }
             dictationAnchor = nil
             dictation.stop(userStopped: true)
         }
@@ -4263,6 +4333,14 @@ private struct ComposerBar: View {
         // what changes: the audio leaves the device. Saying yes starts dictating
         // straight away — making someone ask twice for the same thing is its own
         // small insult.
+        .sheet(isPresented: $showDictationChoice) {
+            DictationChoiceSheet(household: householdForChoice, chosen: nil) { mode in
+                dictationModeRaw = mode.rawValue
+                showDictationChoice = false
+                startDictation()
+            }
+            .environment(session)
+        }
         .alert(session.localized("dictation.consent.title", consentLanguage ?? ""),
                isPresented: Binding(get: { consentLanguage != nil },
                                     set: { if !$0 { consentLanguage = nil } })) {
@@ -4844,5 +4922,105 @@ struct RoomEventLine: View {
             .frame(maxWidth: .infinity)
             .accessibilityLabel(text)
         }
+    }
+}
+
+/// The few last texts dictation wrote into the composer's field (see
+/// `dictatedWrites`). A reference, so that noting one redraws nothing.
+final class DictatedWrites {
+    private var recent: [String] = []
+    func note(_ text: String) {
+        recent.append(text)
+        if recent.count > 32 { recent.removeFirst(recent.count - 32) }
+    }
+    func wrote(_ text: String) -> Bool { recent.contains(text) }
+    func clear() { recent.removeAll() }
+}
+
+/// "How do you want to dictate?" — asked at the first tap on the microphone,
+/// and shown again from Settings. Each way says where the voice goes, by name;
+/// a way the household cannot offer is not listed.
+struct DictationChoiceSheet: View {
+    @Environment(SessionStore.self) private var session
+    let household: HouseholdTranscription?
+    let chosen: DictationMode?
+    let onChoose: (DictationMode) -> Void
+    @State private var offer: (available: Bool, engine: String?, realtime: Bool)?
+    @State private var asked = false
+
+    private var modes: [DictationMode] {
+        var list: [DictationMode] = []
+        if offer?.available == true, offer?.realtime == true { list.append(.live) }
+        if offer?.available == true { list.append(.corrected) }
+        list.append(.device)
+        return list
+    }
+
+    /// Where the whole recording is heard at the stop.
+    private var whereCorrected: String {
+        switch offer?.engine {
+        case "local": return session.localized("dictation.choice.where.local")
+        case "mistral": return session.localized("dictation.choice.where.mistral")
+        default: return session.localized("dictation.choice.where.scaleway")
+        }
+    }
+
+    private func place(_ mode: DictationMode) -> String? {
+        switch mode {
+        case .device: return nil
+        case .corrected: return whereCorrected
+        case .live: return session.localized("dictation.choice.where.live") + " " + whereCorrected
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(session.localized("dictation.choice.title"))
+                    .font(.system(size: 22, weight: .semibold))
+                    .padding(.top, 24)
+                ForEach(modes) { mode in
+                    Button { onChoose(mode) } label: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Text(session.localized("dictation.choice.\(mode.rawValue).title"))
+                                    .font(.system(size: 17, weight: .semibold))
+                                Spacer(minLength: 8)
+                                if mode == chosen { Image(systemName: "checkmark").font(.system(size: 14, weight: .semibold)) }
+                            }
+                            Text(session.localized("dictation.choice.\(mode.rawValue).body"))
+                                .font(.system(size: 14))
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if let place = place(mode) {
+                                Text(place)
+                                    .font(.system(size: 13).italic())
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16)
+                        .background(RoundedRectangle(cornerRadius: 16).fill(Color.primary.opacity(0.06)))
+                        .contentShape(RoundedRectangle(cornerRadius: 16))
+                    }
+                    .buttonStyle(.plain)
+                }
+                if !asked { ProgressView().frame(maxWidth: .infinity) }
+                Text(session.localized("dictation.choice.footer"))
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 4)
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 24)
+        }
+        .task {
+            offer = await household?.offer()
+            asked = true
+        }
+        #if os(iOS)
+        .presentationDetents([.medium, .large])
+        #endif
     }
 }

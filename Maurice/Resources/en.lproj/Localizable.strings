@@ -367,8 +367,6 @@
 "settings.dictation.group" = "DICTATION";
 "settings.dictation.allow_server" = "Allow Apple transcription";
 "settings.dictation.caption" = "Dictation uses this device's own recogniser or your Maurice’s server. If neither can, and the language has no offline model here, allowing this lets Apple transcribe it instead — the audio then leaves your device. The microphone shows a cloud while that is happening.";
-"settings.dictation.prefer_household" = "Transcribe on your Maurice’s server";
-"settings.dictation.household_caption" = "When off, dictation stays on this device. When on, it uses the household’s transcription provider, only with your consent. With Mistral, text arrives as you speak and audio is processed in Europe. If realtime is unavailable, the server transcribes the recording when you stop.";
 
 /* App Shortcut (Action Button / Shortcuts list) */
 "Dictate to Maurice" = "Dictate to Maurice";
@@ -1406,3 +1404,18 @@
 "event.document_removed.you" = "You deleted the document « %@ »";
 "document.refused.hold_lost" = "You no longer hold the document: someone else is changing it. Your text is still here; copy what you need before cancelling.";
 "document.refused.read_only" = "This conversation can only be read.";
+
+/* The way of dictating, chosen at the first tap on the microphone */
+"dictation.choice.title" = "How do you want to dictate?";
+"dictation.choice.device.title" = "On this device";
+"dictation.choice.device.body" = "Nothing leaves the device. The text is written as you speak; punctuation and names are less reliable.";
+"dictation.choice.corrected.title" = "Corrected by your Maurice";
+"dictation.choice.corrected.body" = "Your device writes as you speak. When you stop, the whole recording is heard once more and the text corrected.";
+"dictation.choice.live.title" = "Live";
+"dictation.choice.live.body" = "The most fluent and accurate text as you speak, then the same correction at the end.";
+"dictation.choice.where.local" = "The recording stays on your Maurice’s own server.";
+"dictation.choice.where.scaleway" = "The recording is transcribed by Scaleway (Paris).";
+"dictation.choice.where.mistral" = "The recording is transcribed by Mistral (Europe).";
+"dictation.choice.where.live" = "Your voice is sent to Mistral (Europe) as you speak.";
+"dictation.choice.footer" = "You can change your mind in Settings → Dictation.";
+"settings.dictation.mode_caption" = "Live: your voice also goes to Mistral as you speak, where your Maurice offers it. Corrected by your Maurice: the recording is heard whole when you stop — on your Maurice’s own server at home, by its transcription provider on a hosted Maurice. On this device: nothing leaves it. Until you choose, the microphone asks.";

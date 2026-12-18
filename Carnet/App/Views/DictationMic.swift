@@ -30,6 +30,8 @@ struct DictationMic: View {
     @State private var downloadNoteClosed = false
     @AppStorage("carnet.dictation.allowServer") private var allowServer = false
     @AppStorage(DictationPrefs.preferHouseholdKey) private var preferHousehold = DictationPrefs.preferHouseholdDefault
+    /// The Maurice app's `DictationMode`, by its stored name.
+    @AppStorage("maurice.dictationMode") private var dictationMode = ""
 
     private var dictation: Dictation { holder.dictation }
     private var language: String {
@@ -134,8 +136,16 @@ struct DictationMic: View {
     private func start() {
         base = text
         lastWritten = nil
-        let household = CarnetAPI.authToken.map {
-            HouseholdTranscription(baseURL: CarnetAPI.baseURL, token: $0, preferred: preferHousehold)
+        // Inside the Maurice app the member's way of dictating, chosen at the
+        // first tap on its microphone, holds here too; until they chose,
+        // Carnet's own switch does, and nothing is streamed live.
+        let household: HouseholdTranscription? = CarnetAPI.authToken.flatMap { token in
+            switch dictationMode {
+            case "device": return nil
+            case "corrected": return HouseholdTranscription(baseURL: CarnetAPI.baseURL, token: token, preferred: true)
+            case "live": return HouseholdTranscription(baseURL: CarnetAPI.baseURL, token: token, preferred: true, live: true)
+            default: return HouseholdTranscription(baseURL: CarnetAPI.baseURL, token: token, preferred: preferHousehold)
+            }
         }
         let names = ["Maurice", "Carnet"] + session.deviceMembers.map(\.display_name)
         dictation.start(locale: locale, allowServer: allowServer,

@@ -833,8 +833,15 @@ final class Dictation {
                 defer { if let url = recorder?.url { try? FileManager.default.removeItem(at: url) } }
                 var text: String?
                 if let recorder, seconds > 0.3 {
-                    text = await live?.finish()
-                    if text == nil { text = await household?.transcribe(recorder.url, seconds: seconds) }
+                    // Two passes. The live text was a preview: a model that
+                    // writes as it hears must punctuate at every pause. The
+                    // whole recording is heard once more, to its end, and
+                    // that text is the one that stays; the live one stands
+                    // in if the server could not.
+                    async let wholeClip = household?.transcribe(recorder.url, seconds: seconds)
+                    let liveText = await live?.finish()
+                    text = await wholeClip
+                    if text == nil { text = liveText }
                     // The server couldn't: the preview is the next best text,
                     // then the device tries the same clip, so what was said
                     // isn't lost to a dropped connection.

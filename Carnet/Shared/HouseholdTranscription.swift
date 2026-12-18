@@ -10,6 +10,10 @@ struct HouseholdTranscription: Sendable, Equatable {
     /// The server first, even where the device has a recogniser of its own
     /// (Settings › Dictation; on unless the member turned it off).
     let preferred: Bool
+    /// Whether the words may be previewed by the household's live stream
+    /// while the member speaks: only where they chose the live way of
+    /// dictating (the Maurice app's question at the first tap on a microphone).
+    var live = false
 
     /// The dictation route, whatever the stored address ends with.
     private var endpoint: String {
@@ -53,6 +57,7 @@ struct HouseholdTranscription: Sendable, Equatable {
     }
 
     func supportsRealtime() async -> Bool {
+        guard live else { return false }
         guard let url = URL(string: endpoint) else { return false }
         var request = URLRequest(url: url, timeoutInterval: 3)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")

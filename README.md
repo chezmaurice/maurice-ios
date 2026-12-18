@@ -39,18 +39,16 @@ through Apple's App Store and TestFlight. Third-party assets are noted in
 
 Security reports: see [`SECURITY.md`](SECURITY.md).
 
-### Realtime dictation (development branch)
+### Dictation
 
-The app negotiates `/api/dictation` capabilities. Servers advertising `realtime`
-receive mono PCM16 at 16 kHz over authenticated `/api/dictation/live` WebSockets.
-The server relays cumulative `text`, then `done`; the client sends binary audio
-and finally `end`. Bounded buffering prevents an offline connection from growing
-memory indefinitely. On failure, the recorded clip can be transcribed by the
-same server; it does not switch the household's provider.
+At the first tap on a microphone the member chooses how they dictate: live (the
+household's server streams the words while they speak, then hears the whole
+recording once more at the stop), corrected (the device writes the preview, the
+server hears the whole recording at the stop), or on the device only. Each
+choice names where the voice goes; nothing is chosen for them, and Settings →
+Dictation changes it.
 
-Mistral realtime is the server default when its key is configured; existing
-explicit local/off/Scaleway overrides remain respected. Processing uses Mistral's
-EU endpoint and requires the member's Mistral consent. Server dictation is on by
-default for unset app preferences; explicit member preferences are preserved.
-This branch is not deployed. A successful EU authentication/model check and a
-real spoken-audio trial are required before rollout.
+A server advertising `realtime` on `GET /api/dictation` receives mono PCM16 at
+16 kHz over the authenticated `/api/dictation/live` WebSocket and relays
+cumulative `text`, then `done`; the client sends binary audio and finally
+`end`. Buffering is bounded, so a stalled connection cannot grow memory.

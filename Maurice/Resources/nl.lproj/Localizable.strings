@@ -367,8 +367,6 @@
 "settings.dictation.group" = "DICTEREN";
 "settings.dictation.allow_server" = "Transcriptie door Apple toestaan";
 "settings.dictation.caption" = "Dicteren gebruikt de spraakherkenning van dit apparaat of de server van je Maurice. Kan geen van beide het en heeft de taal hier geen offline model, dan laat deze optie Apple het uitschrijven — het geluid verlaat dan je apparaat. De microfoon toont intussen een wolk.";
-"settings.dictation.prefer_household" = "Uitschrijven op de server van je Maurice";
-"settings.dictation.household_caption" = "Uitgeschakeld blijft dicteren op dit apparaat. Ingeschakeld gebruikt het, met uw toestemming, de transcriptieprovider van het huishouden. Met Mistral verschijnt tekst terwijl u spreekt en wordt audio in Europa verwerkt. Als realtime niet beschikbaar is, wordt de opname na het stoppen getranscribeerd.";
 
 /* App Shortcut (Action Button / Shortcuts list) */
 "Dictate to Maurice" = "Dicteren aan Maurice";
@@ -1407,3 +1405,18 @@
 "event.document_removed.you" = "Je verwijderde het document « %@ »";
 "document.refused.hold_lost" = "Je houdt het document niet meer vast: iemand anders past het aan. Je tekst staat er nog; kopieer wat je nodig hebt voordat je annuleert.";
 "document.refused.read_only" = "Dit gesprek kan alleen worden gelezen.";
+
+/* The way of dictating, chosen at the first tap on the microphone */
+"dictation.choice.title" = "Hoe wilt u dicteren?";
+"dictation.choice.device.title" = "Op dit apparaat";
+"dictation.choice.device.body" = "Niets verlaat het apparaat. De tekst verschijnt terwijl u spreekt; leestekens en namen zijn minder betrouwbaar.";
+"dictation.choice.corrected.title" = "Verbeterd door uw Maurice";
+"dictation.choice.corrected.body" = "Uw apparaat schrijft terwijl u spreekt. Als u stopt, wordt de hele opname opnieuw beluisterd en de tekst verbeterd.";
+"dictation.choice.live.title" = "Live";
+"dictation.choice.live.body" = "De vloeiendste en nauwkeurigste tekst terwijl u spreekt, daarna dezelfde verbetering aan het einde.";
+"dictation.choice.where.local" = "De opname blijft op de server van uw Maurice.";
+"dictation.choice.where.scaleway" = "De opname wordt getranscribeerd door Scaleway (Parijs).";
+"dictation.choice.where.mistral" = "De opname wordt getranscribeerd door Mistral (Europa).";
+"dictation.choice.where.live" = "Uw stem wordt naar Mistral (Europa) gestuurd terwijl u spreekt.";
+"dictation.choice.footer" = "U kunt dit wijzigen in Instellingen → Dicteren.";
+"settings.dictation.mode_caption" = "Live: uw stem gaat tijdens het spreken ook naar Mistral, waar uw Maurice dat aanbiedt. Verbeterd door uw Maurice: de opname wordt bij het stoppen in haar geheel beluisterd — thuis op de server van uw Maurice, bij een gehoste Maurice door de transcriptieaanbieder. Op dit apparaat: niets verlaat het. Zolang u niet hebt gekozen, vraagt de microfoon het.";
