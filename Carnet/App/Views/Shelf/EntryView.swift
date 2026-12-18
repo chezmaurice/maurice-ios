@@ -250,7 +250,7 @@ struct EntryView: View {
                     Link(destination: wikipedia) {
                         HStack(spacing: 4) {
                             Text(L("person.wikipedia")).font(CarnetTheme.sans(13, weight: .medium))
-                            Image(systemName: "arrow.up.right").font(.system(size: 9, weight: .semibold))
+                            Image(systemName: "arrow.up.right").font(.scaled(size: 9, weight: .semibold))
                         }
                         .foregroundStyle(CarnetTheme.inkSoft)
                     }
@@ -303,7 +303,7 @@ struct EntryView: View {
                     NavigationLink(value: bookStub(bookId)) {
                         HStack(spacing: 3) {
                             Text(L("entrypage.chapters")).font(CarnetTheme.sans(13, weight: .medium))
-                            Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
+                            Image(systemName: "chevron.right").font(.scaled(size: 10, weight: .semibold))
                         }
                         .foregroundStyle(CarnetTheme.ink)
                     }
@@ -336,7 +336,7 @@ struct EntryView: View {
                         Button { openURL(url) } label: {
                             HStack(spacing: 3) {
                                 Text(L("entrypage.original")).font(CarnetTheme.sans(13, weight: .medium))
-                                Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .semibold))
+                                Image(systemName: "arrow.up.right").font(.scaled(size: 10, weight: .semibold))
                             }
                             .foregroundStyle(CarnetTheme.ink)
                         }
@@ -394,7 +394,7 @@ struct EntryView: View {
     private var ficheLink: some View {
         NavigationLink(value: ShelfRoute.fiche(entry)) {
             HStack(spacing: 7) {
-                Image(systemName: "note.text").font(.system(size: 13))
+                Image(systemName: "note.text").font(.scaled(size: 13))
                 Text(ficheCount > 0 ? L("entrypage.fiche_count", ficheCount) : L("entrypage.fiche")).font(CarnetTheme.sans(14, weight: .semibold))
             }
             .padding(.horizontal, 14)
@@ -585,7 +585,7 @@ struct EntryView: View {
     @ViewBuilder private var mineFace: some View {
         HStack(spacing: 5) {
             Image(systemName: entry.isShared ? "person.2.fill" : "lock.fill")
-                .font(.system(size: 8)).foregroundStyle(CarnetTheme.inkMute)
+                .font(.scaled(size: 8)).foregroundStyle(CarnetTheme.inkMute)
             GridLabel(entry.noteCount > 0 ? "\(audience) · \(entry.noteCount == 1 ? L("notefmt.notes.one") : L("notefmt.notes.other", entry.noteCount))"
                                           : audience, size: 9.5).lineLimit(1)
         }
@@ -671,7 +671,7 @@ struct EntryView: View {
             HStack(spacing: 10) {
                 if let shared = detail?.shared {
                     Button { editing = true } label: {
-                        Image(systemName: "pencil").font(.system(size: 16)).gridControlChrome(size: 40)
+                        Image(systemName: "pencil").font(.scaled(size: 16)).gridControlChrome(size: 40)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(L("entrypage.edit"))
@@ -683,7 +683,7 @@ struct EntryView: View {
                     if working || (deploy?.inProgress ?? false) {
                         ProgressView().tint(CarnetTheme.inkMute).padding(.trailing, 8)
                     } else if landed {
-                        Image(systemName: "checkmark").font(.system(size: 14, weight: .semibold))
+                        Image(systemName: "checkmark").font(.scaled(size: 14, weight: .semibold))
                             .foregroundStyle(CarnetTheme.inkSoft).padding(.trailing, 10)
                     } else if shared.state == .draft, hasSite {
                         GridButton(title: L("entry.publish"), systemImage: "globe", primary: true, small: true) {
@@ -694,7 +694,7 @@ struct EntryView: View {
                         // line is narrow, so the first says it with its icon.
                         if shared.state == .published, hasSite {
                             Button { confirmUnpublish = true } label: {
-                                Image(systemName: "eye.slash").font(.system(size: 15)).gridControlChrome(size: 40)
+                                Image(systemName: "eye.slash").font(.scaled(size: 15)).gridControlChrome(size: 40)
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(L("entry.menu.unpublish"))
@@ -990,13 +990,13 @@ struct NoteSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 5) {
-                Image(systemName: "lock.fill").font(.system(size: 8)).foregroundStyle(CarnetTheme.inkMute)
+                Image(systemName: "lock.fill").font(.scaled(size: 8)).foregroundStyle(CarnetTheme.inkMute)
                 GridLabel(L("note.sheet.goes_on_your_side", chapterTitle ?? title), size: 9.5)
                     .lineLimit(1)
                 Spacer(minLength: 0)
                 DictationMic(text: $text, locale: locale)
                 Button { quoting.toggle() } label: {
-                    Image(systemName: "quote.opening").font(.system(size: 14))
+                    Image(systemName: "quote.opening").font(.scaled(size: 14))
                         .gridControlChrome(size: 34, on: quoting)
                 }
                 .buttonStyle(.plain)
@@ -1148,7 +1148,7 @@ struct SharedEditor: View {
                     .font(CarnetTheme.display(22))
                     .foregroundStyle(CarnetTheme.ink)
                 TextEditor(text: $text)
-                    .font(.system(size: 17, design: .serif))
+                    .font(.scaled(size: 17, design: .serif))
                     .lineSpacing(4)
                     .scrollContentBackground(.hidden)
                     .focused($focused)
@@ -1187,7 +1187,7 @@ struct PrimaryLabel: View {
 
     var body: some View {
         HStack(spacing: 7) {
-            if let systemImage { Image(systemName: systemImage).font(.system(size: 13)) }
+            if let systemImage { Image(systemName: systemImage).font(.scaled(size: 13)) }
             Text(title).font(CarnetTheme.sans(14, weight: .semibold))
         }
         .padding(.horizontal, 16)
@@ -1329,7 +1329,7 @@ struct MineItemView: View {
                     Button { openURL(link.url) } label: {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             Image(systemName: "bubble.left.and.bubble.right")
-                                .font(.system(size: 11, weight: .medium))
+                                .font(.scaled(size: 11, weight: .medium))
                             Text(link.label)
                                 .font(CarnetTheme.sans(12.5, weight: .medium))
                                 .underline()
@@ -1364,7 +1364,7 @@ struct WritePanel: View {
                 HStack(spacing: 10) {
                     Text(L("note.panel.placeholder")).font(CarnetTheme.sans(15)).foregroundStyle(CarnetTheme.inkMute)
                     Spacer(minLength: 0)
-                    Image(systemName: "quote.opening").font(.system(size: 13)).foregroundStyle(CarnetTheme.inkSoft)
+                    Image(systemName: "quote.opening").font(.scaled(size: 13)).foregroundStyle(CarnetTheme.inkSoft)
                 }
                 .padding(.horizontal, 16)
                 .frame(height: 44)
@@ -1611,7 +1611,7 @@ struct MarkdownBlocks: View {
     }
 
     private func body(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        serif ? .system(size: size + 1.5, weight: weight, design: .serif) : CarnetTheme.sans(size, weight: weight)
+        serif ? .scaled(size: size + 1.5, weight: weight, design: .serif) : CarnetTheme.sans(size, weight: weight)
     }
 
     var body: some View {

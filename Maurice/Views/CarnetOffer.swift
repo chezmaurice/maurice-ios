@@ -144,15 +144,15 @@ struct CarnetOfferToast: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L("carnet_offer.title"))
-                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(theme.ink)
+                        .font(.scaled(size: 14, weight: .semibold)).foregroundStyle(theme.ink)
                     Text(L("carnet_offer.body"))
-                        .font(.system(size: 13)).foregroundStyle(theme.inkSoft)
+                        .font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
                 Button { offer.later() } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(theme.inkMute)
+                        .font(.scaled(size: 11, weight: .semibold)).foregroundStyle(theme.inkMute)
                         .frame(width: 28, height: 28).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -161,7 +161,7 @@ struct CarnetOfferToast: View {
             HStack(spacing: 14) {
                 Button { offer.install() } label: {
                     Text(L("carnet_offer.install"))
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.scaled(size: 13, weight: .semibold))
                         .foregroundStyle(theme.isDark ? Color.black : Color.white)
                         .padding(.horizontal, 14).padding(.vertical, 7)
                         .background(theme.ink, in: Capsule())
@@ -169,7 +169,7 @@ struct CarnetOfferToast: View {
                 .buttonStyle(.plain)
                 Button { offer.never() } label: {
                     Text(L("carnet_offer.never"))
-                        .font(.system(size: 13)).foregroundStyle(theme.inkSoft)
+                        .font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
                         .padding(.vertical, 7).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

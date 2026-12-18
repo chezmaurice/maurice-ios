@@ -73,7 +73,7 @@ struct ReaderFontButton: View {
             raw = (ReaderFontSize(rawValue: raw) ?? .medium).next.rawValue
         } label: {
             Image(systemName: "textformat.size")
-                .font(.system(size: 16))
+                .font(.scaled(size: 16))
                 .gridControlChrome(size: 40)
         }
         .buttonStyle(.plain)

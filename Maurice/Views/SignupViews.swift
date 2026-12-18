@@ -333,7 +333,7 @@ private struct SignupWaitView: View {
         VStack(spacing: 22) {
             Spacer()
             Image(systemName: icon)
-                .font(.system(size: 46, weight: .light))
+                .font(.scaled(size: 46, weight: .light))
                 .foregroundStyle(.secondary)
                 .symbolEffect(.pulse, isActive: !lost && state != "unverified")
             Text(session.localized(headline))

@@ -117,7 +117,7 @@ struct WeightReadout: View {
         let color = tierColor(total, theme)
         VStack(alignment: .trailing, spacing: 3) {
             Text(String(format: L("weight.ctxReadout"), fmtTok(total)))
-                .font(.system(size: 11, design: .monospaced))
+                .font(.scaled(size: 11, design: .monospaced))
                 .foregroundStyle(color)
             GeometryReader { g in
                 ZStack(alignment: .leading) {
@@ -128,7 +128,7 @@ struct WeightReadout: View {
             .frame(width: 116, height: 2)
             if let caption {
                 Text(caption)
-                    .font(.system(size: 9, design: .monospaced))
+                    .font(.scaled(size: 9, design: .monospaced))
                     .foregroundStyle(color)
             }
         }
@@ -148,7 +148,7 @@ struct ComposerSegmented: View {
             ForEach(options, id: \.value) { opt in
                 let on = value == opt.value
                 Text(opt.label)
-                    .font(.system(size: 12, weight: on ? .semibold : .regular))
+                    .font(.scaled(size: 12, weight: on ? .semibold : .regular))
                     .foregroundStyle(on ? .white : theme.inkSoft)
                     .padding(.vertical, 4)
                     .padding(.horizontal, 11)
@@ -204,19 +204,19 @@ struct CompactChip: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: typeSymbol(item.type, moc: item.moc))
-                .font(.system(size: 11))
+                .font(.scaled(size: 11))
                 .foregroundStyle(accent.legible(onDark: theme.isDark))
             Text(item.title)
-                .font(.system(size: 12))
+                .font(.scaled(size: 12))
                 .foregroundStyle(theme.ink)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(maxWidth: 132, alignment: .leading) // keep weight + ✕ on screen
-            if let count, count > 1 { Text("+\(count - 1)").font(.system(size: 10, design: .monospaced)).foregroundStyle(theme.inkMute) }
-            if item.encrypted { Image(systemName: "lock.fill").font(.system(size: 8)).foregroundStyle(theme.inkMute) }
-            if heavy { Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 8)).foregroundStyle(CAUTION) }
-            Text("~\(fmtTok(weight))").font(.system(size: 10, design: .monospaced)).foregroundStyle(tierColor(weight, theme))
-            Button(action: onRemove) { Image(systemName: "xmark").font(.system(size: 8, weight: .bold)) }
+            if let count, count > 1 { Text("+\(count - 1)").font(.scaled(size: 10, design: .monospaced)).foregroundStyle(theme.inkMute) }
+            if item.encrypted { Image(systemName: "lock.fill").font(.scaled(size: 8)).foregroundStyle(theme.inkMute) }
+            if heavy { Image(systemName: "exclamationmark.triangle.fill").font(.scaled(size: 8)).foregroundStyle(CAUTION) }
+            Text("~\(fmtTok(weight))").font(.scaled(size: 10, design: .monospaced)).foregroundStyle(tierColor(weight, theme))
+            Button(action: onRemove) { Image(systemName: "xmark").font(.scaled(size: 8, weight: .bold)) }
                 .buttonStyle(.plain).foregroundStyle(theme.inkMute)
         }
         .padding(.leading, 8)
@@ -286,19 +286,19 @@ struct TrayCard: View {
         HStack(spacing: 9) {
             if expandable {
                 Image(systemName: isOpen ? "chevron.down" : "chevron.right")
-                    .font(.system(size: 9)).foregroundStyle(theme.inkMute).frame(width: 10)
+                    .font(.scaled(size: 9)).foregroundStyle(theme.inkMute).frame(width: 10)
             } else {
                 Spacer().frame(width: 12)
             }
-            Image(systemName: typeSymbol(item.type, moc: item.moc, kind: item.kind)).font(.system(size: 14)).foregroundStyle(accent.legible(onDark: theme.isDark))
+            Image(systemName: typeSymbol(item.type, moc: item.moc, kind: item.kind)).font(.scaled(size: 14)).foregroundStyle(accent.legible(onDark: theme.isDark))
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(item.title).font(.system(size: 13, weight: .medium)).foregroundStyle(theme.ink).lineLimit(1)
-                    if item.encrypted { Image(systemName: "lock.fill").font(.system(size: 9)).foregroundStyle(theme.inkMute) }
-                    if heavy { Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 9)).foregroundStyle(CAUTION) }
+                    Text(item.title).font(.scaled(size: 13, weight: .medium)).foregroundStyle(theme.ink).lineLimit(1)
+                    if item.encrypted { Image(systemName: "lock.fill").font(.scaled(size: 9)).foregroundStyle(theme.inkMute) }
+                    if heavy { Image(systemName: "exclamationmark.triangle.fill").font(.scaled(size: 9)).foregroundStyle(CAUTION) }
                 }
                 Text(cardMeta(item, count: count))
-                    .font(.system(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute).lineLimit(1)
+                    .font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute).lineLimit(1)
             }
             Spacer(minLength: 6)
             weightLabel(size: 10)
@@ -311,13 +311,13 @@ struct TrayCard: View {
     @ViewBuilder
     private func weightLabel(size: CGFloat) -> some View {
         if item.type == .file && item.na {
-            Text(L("file.noEstimate")).font(.system(size: size, design: .monospaced)).foregroundStyle(theme.inkMute)
+            Text(L("file.noEstimate")).font(.scaled(size: size, design: .monospaced)).foregroundStyle(theme.inkMute)
         } else {
             HStack(spacing: 3) {
                 if item.type == .folder && (binaryCountById(item.id) > 0) {
-                    Image(systemName: "paperclip").font(.system(size: size - 1)).foregroundStyle(theme.inkMute)
+                    Image(systemName: "paperclip").font(.scaled(size: size - 1)).foregroundStyle(theme.inkMute)
                 }
-                Text("~\(fmtTok(weight))").font(.system(size: size, design: .monospaced)).foregroundStyle(tierColor(weight, theme))
+                Text("~\(fmtTok(weight))").font(.scaled(size: size, design: .monospaced)).foregroundStyle(tierColor(weight, theme))
             }
         }
     }
@@ -331,20 +331,20 @@ struct TrayCard: View {
             removeButton(size: 12)
         }
         .padding(.leading, 9).padding(.trailing, 8).padding(.vertical, 2)
-        .frame(minHeight: 22)
+        .frame(minHeight: TypeScale.scaled(22))
     }
 
     private var condensedHeaderContent: some View {
         HStack(spacing: 7) {
             if expandable {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 8)).foregroundStyle(theme.inkMute).frame(width: 8)
+                    .font(.scaled(size: 8)).foregroundStyle(theme.inkMute).frame(width: 8)
             } else {
                 Spacer().frame(width: 10)
             }
-            Image(systemName: typeSymbol(item.type, moc: item.moc, kind: item.kind)).font(.system(size: 11)).foregroundStyle(accent.legible(onDark: theme.isDark))
-            if item.encrypted { Image(systemName: "lock.fill").font(.system(size: 8)).foregroundStyle(theme.inkMute) }
-            if heavy { Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 8)).foregroundStyle(CAUTION) }
+            Image(systemName: typeSymbol(item.type, moc: item.moc, kind: item.kind)).font(.scaled(size: 11)).foregroundStyle(accent.legible(onDark: theme.isDark))
+            if item.encrypted { Image(systemName: "lock.fill").font(.scaled(size: 8)).foregroundStyle(theme.inkMute) }
+            if heavy { Image(systemName: "exclamationmark.triangle.fill").font(.scaled(size: 8)).foregroundStyle(CAUTION) }
             Spacer()
             weightLabel(size: 9.5)
         }
@@ -366,7 +366,7 @@ struct TrayCard: View {
 
     private func removeButton(size: CGFloat) -> some View {
         Button { store.remove(item.id) } label: {
-            Image(systemName: "xmark").font(.system(size: size <= 12 ? 8 : 9))
+            Image(systemName: "xmark").font(.scaled(size: size <= 12 ? 8 : 9))
         }
         .buttonStyle(.plain).foregroundStyle(theme.inkMute)
     }
@@ -410,7 +410,7 @@ private struct ConversationCardBody: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(L("conversation.representation")).font(.system(size: 12.5)).foregroundStyle(theme.ink)
+                Text(L("conversation.representation")).font(.scaled(size: 12.5)).foregroundStyle(theme.ink)
                 Spacer()
                 ComposerSegmented(
                     options: [("summary", L("conversation.representation.summary")), ("full", L("conversation.representation.full"))],
@@ -419,7 +419,7 @@ private struct ConversationCardBody: View {
                     accent: accent)
             }
             if !hint.isEmpty {
-                Text(hint).font(.system(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+                Text(hint).font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -445,13 +445,13 @@ private struct FicheCardBody: View {
                 get: { item.includeFragments },
                 set: { var c = item; c.includeFragments = $0; store.update(c) })
             ) {
-                Text(L("fiche.includeFragments")).font(.system(size: 12.5)).foregroundStyle(theme.ink)
+                Text(L("fiche.includeFragments")).font(.scaled(size: 12.5)).foregroundStyle(theme.ink)
             }
             .toggleStyle(SwitchToggleStyle(tint: accent))
             Text(item.fragmentCount == 0
                  ? L("fiche.noFragmentsYet")
                  : String(format: L("fiche.fragmentsHint"), item.fragmentCount))
-                .font(.system(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+                .font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
         }
     }
 }
@@ -489,17 +489,17 @@ private struct NoteCardBody: View {
                     }
                     .padding(.top, 1)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(L("note.includeDescendants")).font(.system(size: 12.5, weight: .medium)).foregroundStyle(theme.ink)
+                        Text(L("note.includeDescendants")).font(.scaled(size: 12.5, weight: .medium)).foregroundStyle(theme.ink)
                         Text(item.recurse
                              ? String(format: L("note.pullsInNotes"), count) + ((r?.manualExcluded ?? 0) > 0 ? String(format: L("note.deselectedSuffix"), r!.manualExcluded) : "")
                              : L("note.justThisOne"))
-                            .font(.system(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+                            .font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
                     }
                     Spacer(minLength: 4)
                     if count >= 40 && item.recurse {
                         HStack(spacing: 4) {
-                            Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 9))
-                            Text(L("note.heavy")).font(.system(size: 9.5, design: .monospaced))
+                            Image(systemName: "exclamationmark.triangle.fill").font(.scaled(size: 9))
+                            Text(L("note.heavy")).font(.scaled(size: 9.5, design: .monospaced))
                         }.foregroundStyle(CAUTION)
                     }
                 }
@@ -513,19 +513,19 @@ private struct NoteCardBody: View {
                         Text(item.includeArchived
                              ? String(format: L("note.includingArchived"), r?.archivedWithheld ?? 0)
                              : String(format: L("note.includeArchived"), r?.archivedWithheld ?? 0))
-                            .font(.system(size: 11.5)).foregroundStyle(theme.inkSoft)
+                            .font(.scaled(size: 11.5)).foregroundStyle(theme.inkSoft)
                     }
                 }
 
                 if item.recurse, let tree = r?.tree {
                     HStack {
                         Text(L("note.tree.instructions"))
-                            .font(.system(size: 8.5, design: .monospaced)).tracking(0.6)
+                            .font(.scaled(size: 8.5, design: .monospaced)).tracking(0.6)
                             .foregroundStyle(theme.inkMute).lineLimit(1).minimumScaleFactor(0.8)
                         Spacer()
                         if (r?.manualExcluded ?? 0) > 0 {
                             Button { clearExcluded() } label: {
-                                Text(String(format: L("note.tree.reset"), r!.manualExcluded)).font(.system(size: 9.5, design: .monospaced)).foregroundStyle(accent.legible(onDark: theme.isDark))
+                                Text(String(format: L("note.tree.reset"), r!.manualExcluded)).font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(accent.legible(onDark: theme.isDark))
                             }.buttonStyle(.plain)
                         }
                     }
@@ -544,7 +544,7 @@ private struct NoteCardBody: View {
 
     private func quietNote(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 10, design: .monospaced)).foregroundStyle(theme.inkMute)
+            .font(.scaled(size: 10, design: .monospaced)).foregroundStyle(theme.inkMute)
             .padding(.horizontal, 12).padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 8).fill(theme.bg))
@@ -614,7 +614,7 @@ private struct NoteTreePreview: View {
                     if expanded.contains(node.id) { expanded.remove(node.id) } else { expanded.insert(node.id) }
                 } label: {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 8)).foregroundStyle(theme.inkMute)
+                        .font(.scaled(size: 8)).foregroundStyle(theme.inkMute)
                         .rotationEffect(.degrees(expanded.contains(node.id) ? 90 : 0))
                         .frame(width: 12, height: 12)
                 }.buttonStyle(.plain)
@@ -622,23 +622,23 @@ private struct NoteTreePreview: View {
                 Circle().fill(theme.inkMute.opacity(0.5)).frame(width: 3, height: 3).frame(width: 12)
             }
             Image(systemName: node.moc ? "rectangle.3.group" : "note.text")
-                .font(.system(size: 11)).foregroundStyle(node.moc ? accent : theme.inkSoft)
+                .font(.scaled(size: 11)).foregroundStyle(node.moc ? accent : theme.inkSoft)
             Text(node.title)
-                .font(.system(size: isMono ? 10.5 : 12, design: isMono ? .monospaced : .default))
+                .font(.scaled(size: isMono ? 10.5 : 12, design: isMono ? .monospaced : .default))
                 .foregroundStyle(theme.ink).lineLimit(1)
                 .strikethrough(!active, color: theme.inkMute)
             if node.moc {
-                Text(L("note.tree.moc")).font(.system(size: 8, design: .monospaced)).tracking(0.6)
+                Text(L("note.tree.moc")).font(.scaled(size: 8, design: .monospaced)).tracking(0.6)
                     .foregroundStyle(accent.legible(onDark: theme.isDark).opacity(0.8))
             }
             Spacer(minLength: 4)
             if node.archived {
                 Text(includeArchived ? L("note.tree.archived") : L("note.tree.excludedBadge"))
-                    .font(.system(size: 8.5, design: .monospaced)).foregroundStyle(CAUTION)
+                    .font(.scaled(size: 8.5, design: .monospaced)).foregroundStyle(CAUTION)
                     .padding(.horizontal, 4).padding(.vertical, 0.5)
                     .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(CAUTION.opacity(0.85), lineWidth: 0.5))
             }
-            if node.encrypted { Image(systemName: "lock.fill").font(.system(size: 8)).foregroundStyle(theme.inkMute) }
+            if node.encrypted { Image(systemName: "lock.fill").font(.scaled(size: 8)).foregroundStyle(theme.inkMute) }
         }
         .padding(.vertical, 3).padding(.horizontal, 6)
         .padding(.leading, CGFloat(depth) * 15)
@@ -663,7 +663,7 @@ private struct NodeCheck: View {
             .overlay {
                 switch state {
                 case .anchor: Circle().fill(.white).frame(width: 5, height: 5)
-                case .on: Image(systemName: "checkmark").font(.system(size: 8, weight: .bold)).foregroundStyle(.white)
+                case .on: Image(systemName: "checkmark").font(.scaled(size: 8, weight: .bold)).foregroundStyle(.white)
                 case .off: EmptyView()
                 }
             }
@@ -709,11 +709,11 @@ private struct FolderCardBody: View {
                     }
                     .padding(.top, 1)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(L("folder.includeContents")).font(.system(size: 12.5, weight: .medium)).foregroundStyle(theme.ink)
+                        Text(L("folder.includeContents")).font(.scaled(size: 12.5, weight: .medium)).foregroundStyle(theme.ink)
                         Text(item.recurse
                              ? String(format: L("folder.pullsInFiles"), count) + ((r?.manualExcluded ?? 0) > 0 ? String(format: L("note.deselectedSuffix"), r!.manualExcluded) : "")
                              : L("folder.directOnly"))
-                            .font(.system(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+                            .font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
                     }
                     Spacer(minLength: 4)
                 }
@@ -721,8 +721,8 @@ private struct FolderCardBody: View {
                 // Binaries swept in ride along as attachments (no token estimate).
                 if binaries > 0 {
                     HStack(spacing: 5) {
-                        Image(systemName: "paperclip").font(.system(size: 9))
-                        Text(String(format: L("file.attachmentsNoEstimate"), binaries)).font(.system(size: 9.5, design: .monospaced))
+                        Image(systemName: "paperclip").font(.scaled(size: 9))
+                        Text(String(format: L("file.attachmentsNoEstimate"), binaries)).font(.scaled(size: 9.5, design: .monospaced))
                     }
                     .foregroundStyle(theme.inkMute)
                 }
@@ -730,12 +730,12 @@ private struct FolderCardBody: View {
                 if let tree = r?.tree {
                     HStack {
                         Text(L("note.tree.instructions"))
-                            .font(.system(size: 8.5, design: .monospaced)).tracking(0.6)
+                            .font(.scaled(size: 8.5, design: .monospaced)).tracking(0.6)
                             .foregroundStyle(theme.inkMute).lineLimit(1).minimumScaleFactor(0.8)
                         Spacer()
                         if (r?.manualExcluded ?? 0) > 0 {
                             Button { clearExcluded() } label: {
-                                Text(String(format: L("note.tree.reset"), r!.manualExcluded)).font(.system(size: 9.5, design: .monospaced)).foregroundStyle(accent.legible(onDark: theme.isDark))
+                                Text(String(format: L("note.tree.reset"), r!.manualExcluded)).font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(accent.legible(onDark: theme.isDark))
                             }.buttonStyle(.plain)
                         }
                     }
@@ -744,7 +744,7 @@ private struct FolderCardBody: View {
                 }
             } else {
                 Text(L("folder.empty"))
-                    .font(.system(size: 10, design: .monospaced)).foregroundStyle(theme.inkMute)
+                    .font(.scaled(size: 10, design: .monospaced)).foregroundStyle(theme.inkMute)
                     .padding(.horizontal, 12).padding(.vertical, 10)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 8).fill(theme.bg))
@@ -815,7 +815,7 @@ private struct FileTreePreview: View {
                     if expanded.contains(node.id) { expanded.remove(node.id) } else { expanded.insert(node.id) }
                 } label: {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 8)).foregroundStyle(theme.inkMute)
+                        .font(.scaled(size: 8)).foregroundStyle(theme.inkMute)
                         .rotationEffect(.degrees(expanded.contains(node.id) ? 90 : 0))
                         .frame(width: 12, height: 12)
                 }.buttonStyle(.plain)
@@ -823,18 +823,18 @@ private struct FileTreePreview: View {
                 Circle().fill(theme.inkMute.opacity(0.5)).frame(width: 3, height: 3).frame(width: 12)
             }
             Image(systemName: typeSymbol(node.isFolder ? .folder : .file, moc: false, kind: node.kind))
-                .font(.system(size: 11)).foregroundStyle(node.isFolder ? accent : theme.inkSoft)
+                .font(.scaled(size: 11)).foregroundStyle(node.isFolder ? accent : theme.inkSoft)
             Text(node.name)
-                .font(.system(size: 12)).foregroundStyle(theme.ink).lineLimit(1)
+                .font(.scaled(size: 12)).foregroundStyle(theme.ink).lineLimit(1)
                 .strikethrough(!active, color: theme.inkMute)
             Spacer(minLength: 4)
             if node.na {
                 Text(L("file.attachmentBadge"))
-                    .font(.system(size: 8, design: .monospaced)).tracking(0.5).foregroundStyle(theme.inkMute)
+                    .font(.scaled(size: 8, design: .monospaced)).tracking(0.5).foregroundStyle(theme.inkMute)
                     .padding(.horizontal, 4).padding(.vertical, 0.5)
                     .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(theme.rule, lineWidth: 0.5))
             } else if !node.isFolder {
-                Text("~\(fmtTok(node.weight))").font(.system(size: 9, design: .monospaced)).foregroundStyle(theme.inkMute)
+                Text("~\(fmtTok(node.weight))").font(.scaled(size: 9, design: .monospaced)).foregroundStyle(theme.inkMute)
             }
         }
         .padding(.vertical, 3).padding(.horizontal, 6)
@@ -899,15 +899,15 @@ private struct BookCardBody: View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Image(systemName: item.progressPaused ? "pause.circle" : "bookmark")
-                            .font(.system(size: 11)).foregroundStyle(accent.legible(onDark: theme.isDark))
+                            .font(.scaled(size: 11)).foregroundStyle(accent.legible(onDark: theme.isDark))
                         Text(item.progressChapter < 0
                              ? L("book.progress.unstarted")
                              : String(format: L("book.progress.at"), item.progressChapter + 1,
                                       max(visible.count, item.progressChapter + 1)))
-                            .font(.system(size: 11.5)).foregroundStyle(theme.ink)
+                            .font(.scaled(size: 11.5)).foregroundStyle(theme.ink)
                     }
                     Text(item.progressPaused ? L("book.progress.pausedHint") : L("book.progress.hint"))
-                        .font(.system(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+                        .font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
 
                     HStack(spacing: 8) {
                         // Pause before going to look up an index or a chapter
@@ -945,10 +945,10 @@ private struct BookCardBody: View {
             if item.scopeMode == "up_to", !visible.isEmpty {
                 let lastIdx = min(max(0, item.uptoChapter), visible.count - 1)
                 HStack {
-                    Text(L("book.upTo")).font(.system(size: 11.5)).foregroundStyle(theme.inkSoft)
+                    Text(L("book.upTo")).font(.scaled(size: 11.5)).foregroundStyle(theme.inkSoft)
                     Spacer()
                     Text(String(format: L("book.chapterNameLabel"), lastIdx + 1, visible[lastIdx].name))
-                        .font(.system(size: 10.5, design: .monospaced)).foregroundStyle(accent.legible(onDark: theme.isDark)).lineLimit(1)
+                        .font(.scaled(size: 10.5, design: .monospaced)).foregroundStyle(accent.legible(onDark: theme.isDark)).lineLimit(1)
                 }
                 Slider(
                     value: Binding(
@@ -957,21 +957,21 @@ private struct BookCardBody: View {
                     in: 0...Double(max(1, visible.count - 1)), step: 1)
                     .tint(accent.legible(onDark: theme.isDark))
                 Text(L("book.spoilerSafe"))
-                    .font(.system(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+                    .font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
             }
 
             // Section list header + show-all disclosure
             HStack {
                 Text(item.scopeMode == "chapters" ? L("book.chooseSections") : L("book.sectionsInScope"))
-                    .font(.system(size: 9, design: .monospaced)).tracking(0.6).foregroundStyle(theme.inkMute)
+                    .font(.scaled(size: 9, design: .monospaced)).tracking(0.6).foregroundStyle(theme.inkMute)
                 Spacer()
                 if hiddenCount > 0 {
                     Button { showAll.toggle() } label: {
                         HStack(spacing: 4) {
-                            Image(systemName: "chevron.right").font(.system(size: 8))
+                            Image(systemName: "chevron.right").font(.scaled(size: 8))
                                 .rotationEffect(.degrees(showAll ? 90 : 0))
                             Text(showAll ? L("book.hideBackMatter") : String(format: L("book.showAllSections"), hiddenCount))
-                                .font(.system(size: 9.5, design: .monospaced))
+                                .font(.scaled(size: 9.5, design: .monospaced))
                         }.foregroundStyle(theme.inkSoft)
                     }.buttonStyle(.plain)
                 }
@@ -994,7 +994,7 @@ private struct BookCardBody: View {
 
             if !showAll, hiddenCount > 0 {
                 Text(String(format: L("book.backMatterHidden"), hiddenCount))
-                    .font(.system(size: 9, design: .monospaced)).foregroundStyle(theme.inkMute).opacity(0.85)
+                    .font(.scaled(size: 9, design: .monospaced)).foregroundStyle(theme.inkMute).opacity(0.85)
             }
         }
         .task(id: item.rawId) {
@@ -1006,8 +1006,8 @@ private struct BookCardBody: View {
     /// state that is on (tracking held), outlined when it is an action.
     private func progressButtonLabel(_ symbol: String, _ title: String, on: Bool) -> some View {
         HStack(spacing: 5) {
-            Image(systemName: symbol).font(.system(size: 10))
-            Text(title).font(.system(size: 11))
+            Image(systemName: symbol).font(.scaled(size: 10))
+            Text(title).font(.scaled(size: 11))
         }
         .foregroundStyle(on ? accent.legible(onDark: theme.isDark) : theme.inkSoft)
         .padding(.horizontal, 9).padding(.vertical, 5)
@@ -1034,7 +1034,7 @@ private struct BookCardBody: View {
 
     @ViewBuilder private func row(_ label: String, @ViewBuilder _ control: () -> some View) -> some View {
         HStack {
-            Text(label.uppercased()).font(.system(size: 9, design: .monospaced)).tracking(0.6).foregroundStyle(theme.inkMute)
+            Text(label.uppercased()).font(.scaled(size: 9, design: .monospaced)).tracking(0.6).foregroundStyle(theme.inkMute)
             Spacer()
             control()
         }
@@ -1063,15 +1063,15 @@ private struct ChapterRow: View {
                     .fill(selected ? accent : Color.clear)
                     .frame(width: 14, height: 14)
                     .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(selected ? accent : theme.ruleHard, lineWidth: 1))
-                    .overlay { if selected { Image(systemName: "checkmark").font(.system(size: 8, weight: .bold)).foregroundStyle(.white) } }
+                    .overlay { if selected { Image(systemName: "checkmark").font(.scaled(size: 8, weight: .bold)).foregroundStyle(.white) } }
             } else {
                 Circle().fill(inScope ? accent : theme.ruleHard).frame(width: 6, height: 6)
             }
-            Text(chapter.name).font(.system(size: 12)).foregroundStyle(theme.ink).lineLimit(1)
+            Text(chapter.name).font(.scaled(size: 12)).foregroundStyle(theme.ink).lineLimit(1)
             Spacer(minLength: 4)
             if chapter.hidden {
                 Text(matterLabel)
-                    .font(.system(size: 8.5, design: .monospaced)).foregroundStyle(CAUTION)
+                    .font(.scaled(size: 8.5, design: .monospaced)).foregroundStyle(CAUTION)
                     .padding(.horizontal, 4).padding(.vertical, 0.5)
                     .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(CAUTION.opacity(0.85), lineWidth: 0.5))
             }
@@ -1112,25 +1112,25 @@ struct ContextTray: View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 Text(String(format: L("tray.contextCount"), store.items.count))
-                    .font(.system(size: 9.5, design: .monospaced)).tracking(0.5)
+                    .font(.scaled(size: 9.5, design: .monospaced)).tracking(0.5)
                     .textCase(.uppercase).foregroundStyle(theme.inkMute)
                 // Running total, inline — colored by tier (the "is this honest?" readout).
                 Text(String(format: L("weight.ctxReadout"), fmtTok(store.displayTotal)))
-                    .font(.system(size: 10, design: .monospaced))
+                    .font(.scaled(size: 10, design: .monospaced))
                     .foregroundStyle(tierColor(store.displayTotal, theme))
                 // Binaries (img/pdf) carry no token estimate — surfaced separately.
                 if store.attachmentCount > 0 {
                     HStack(spacing: 3) {
-                        Image(systemName: "paperclip").font(.system(size: 9))
+                        Image(systemName: "paperclip").font(.scaled(size: 9))
                         Text(String(format: L("file.attachmentsNoEstimate"), store.attachmentCount))
-                            .font(.system(size: 9.5, design: .monospaced))
+                            .font(.scaled(size: 9.5, design: .monospaced))
                     }
                     .foregroundStyle(theme.inkMute)
                 }
                 Spacer()
                 if let onDone {
                     Button(L("common.done"), action: onDone)
-                        .font(.system(size: 13.5, weight: .semibold))
+                        .font(.scaled(size: 13.5, weight: .semibold))
                         .buttonStyle(.plain).foregroundStyle(accent.legible(onDark: theme.isDark))
                 } else {
                     ComposerSegmented(
@@ -1146,9 +1146,9 @@ struct ContextTray: View {
             // The bound Maurice's baked-in context — loaded but not removable here.
             if store.lockedCount > 0 {
                 HStack(spacing: 6) {
-                    Image(systemName: "lock.fill").font(.system(size: 8))
+                    Image(systemName: "lock.fill").font(.scaled(size: 8))
                     Text(String(format: L("tray.bakedInto"), store.lockedCount, store.lockedName, fmtTok(store.lockedWeight)))
-                        .font(.system(size: 9.5, design: .monospaced))
+                        .font(.scaled(size: 9.5, design: .monospaced))
                 }
                 .foregroundStyle(theme.inkMute)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1160,12 +1160,12 @@ struct ContextTray: View {
             if store.isRoom && !store.table.isEmpty {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(String(format: L("table.title"), store.table.count))
-                        .font(.system(size: 9.5, design: .monospaced)).tracking(0.5)
+                        .font(.scaled(size: 9.5, design: .monospaced)).tracking(0.5)
                         .textCase(.uppercase).foregroundStyle(theme.inkMute)
                     ForEach(store.table) { e in TableRow(entry: e, accent: accent) }
                     if !store.items.isEmpty {
                         Text(L("table.mine"))
-                            .font(.system(size: 9.5, design: .monospaced)).tracking(0.5)
+                            .font(.scaled(size: 9.5, design: .monospaced)).tracking(0.5)
                             .textCase(.uppercase).foregroundStyle(theme.inkMute)
                             .padding(.top, 4)
                     }
@@ -1176,7 +1176,7 @@ struct ContextTray: View {
 
             if store.items.isEmpty && store.table.isEmpty && trimMode {
                 Text(L("tray.noContextYet"))
-                    .font(.system(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
+                    .font(.scaled(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 14).padding(.bottom, 10)
             } else if store.trayStyle == .cards || trimMode {
@@ -1210,8 +1210,8 @@ struct ContextTray: View {
             if let onAddMore {
                 Button(action: onAddMore) {
                     HStack(spacing: 7) {
-                        Image(systemName: "plus").font(.system(size: 12))
-                        Text(L("context.addContext")).font(.system(size: 12.5))
+                        Image(systemName: "plus").font(.scaled(size: 12))
+                        Text(L("context.addContext")).font(.scaled(size: 12.5))
                     }
                     .foregroundStyle(theme.inkSoft)
                     .padding(.horizontal, 10).padding(.vertical, 8)
@@ -1353,16 +1353,16 @@ struct AddContextSheet: View {
         VStack(spacing: 0) {
             // Serif title + Done, left-aligned (the mobile-native picker header).
             HStack(alignment: .firstTextBaseline) {
-                Text(L("context.addContext")).font(.system(size: 21, design: .serif)).foregroundStyle(theme.ink)
+                Text(L("context.addContext")).font(.scaled(size: 21, design: .serif)).foregroundStyle(theme.ink)
                 Spacer()
                 SortMenu<ContextSort>(raw: $sortRaw, accent: accent)
                 Button(L("common.done")) { dismiss() }
-                    .font(.system(size: 14, weight: .semibold)).foregroundStyle(accent.legible(onDark: theme.isDark))
+                    .font(.scaled(size: 14, weight: .semibold)).foregroundStyle(accent.legible(onDark: theme.isDark))
             }
             .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 10)
 
             TextField(L("context.searchPlaceholder"), text: $q)
-                .textFieldStyle(.plain).font(.system(size: 15))
+                .textFieldStyle(.plain).font(.scaled(size: 15))
                 .padding(10)
                 .background(RoundedRectangle(cornerRadius: 10).fill(theme.bg))
                 .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(theme.rule, lineWidth: 0.5))
@@ -1371,8 +1371,8 @@ struct AddContextSheet: View {
             // Upload a document straight into the library and attach it (file-at-birth).
             Button { showImporter = true } label: {
                 HStack(spacing: 7) {
-                    Image(systemName: uploading ? "arrow.up.circle" : "arrow.up.doc").font(.system(size: 13))
-                    Text(uploading ? L("context.uploading") : L("context.uploadFile")).font(.system(size: 12.5))
+                    Image(systemName: uploading ? "arrow.up.circle" : "arrow.up.doc").font(.scaled(size: 13))
+                    Text(uploading ? L("context.uploading") : L("context.uploadFile")).font(.scaled(size: 12.5))
                 }
                 .foregroundStyle(theme.inkSoft)
                 .padding(.horizontal, 10).padding(.vertical, 8)
@@ -1390,13 +1390,13 @@ struct AddContextSheet: View {
                         Section {
                             ForEach(rows) { e in row(e) }
                         } header: {
-                            Text(g.label).font(.system(size: 9.5, design: .monospaced)).tracking(0.7)
+                            Text(g.label).font(.scaled(size: 9.5, design: .monospaced)).tracking(0.7)
                                 .textCase(.uppercase).foregroundStyle(theme.inkMute)
                         }
                     }
                 }
                 if results.isEmpty && !q.isEmpty {
-                    Text(String(format: L("context.nothingMatches"), q)).font(.system(size: 12, design: .monospaced)).foregroundStyle(theme.inkMute)
+                    Text(String(format: L("context.nothingMatches"), q)).font(.scaled(size: 12, design: .monospaced)).foregroundStyle(theme.inkMute)
                 }
             }
             .listStyle(.plain)
@@ -1455,18 +1455,18 @@ struct AddContextSheet: View {
         let on = store.has(e.id) || shared
         return Button { store.toggle(e) } label: {
             HStack(spacing: 12) {
-                Image(systemName: typeSymbol(e.type, moc: e.moc, kind: e.kind)).font(.system(size: 16))
+                Image(systemName: typeSymbol(e.type, moc: e.moc, kind: e.kind)).font(.scaled(size: 16))
                     .foregroundStyle(on ? accent : theme.inkSoft).frame(width: 22)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(e.title).font(.system(size: 15, weight: on ? .semibold : .regular)).foregroundStyle(theme.ink).lineLimit(1)
-                        if e.encrypted { Image(systemName: "lock.fill").font(.system(size: 9)).foregroundStyle(theme.inkMute) }
+                        Text(e.title).font(.scaled(size: 15, weight: on ? .semibold : .regular)).foregroundStyle(theme.ink).lineLimit(1)
+                        if e.encrypted { Image(systemName: "lock.fill").font(.scaled(size: 9)).foregroundStyle(theme.inkMute) }
                     }
-                    Text(e.sub).font(.system(size: 10, design: .monospaced)).foregroundStyle(theme.inkMute).lineLimit(1)
+                    Text(e.sub).font(.scaled(size: 10, design: .monospaced)).foregroundStyle(theme.inkMute).lineLimit(1)
                 }
                 Spacer()
                 Image(systemName: shared ? "person.2.circle.fill" : on ? "checkmark.circle.fill" : "plus.circle")
-                    .font(.system(size: 18)).foregroundStyle(on ? accent : theme.inkMute)
+                    .font(.scaled(size: 18)).foregroundStyle(on ? accent : theme.inkMute)
             }
         }
         .buttonStyle(.plain)
@@ -1490,12 +1490,12 @@ struct TableRow: View {
 
     var body: some View {
         HStack(spacing: 9) {
-            Image(systemName: typeSymbol(type, moc: false)).font(.system(size: 13))
+            Image(systemName: typeSymbol(type, moc: false)).font(.scaled(size: 13))
                 .foregroundStyle(accent.legible(onDark: theme.isDark)).frame(width: 18)
             VStack(alignment: .leading, spacing: 1) {
-                Text(entry.title).font(.system(size: 12.5)).foregroundStyle(theme.ink).lineLimit(1)
+                Text(entry.title).font(.scaled(size: 12.5)).foregroundStyle(theme.ink).lineLimit(1)
                 Text(mine ? L("table.byYou") : String(format: L("table.by"), entry.added_by.display_name))
-                    .font(.system(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute).lineLimit(1)
+                    .font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute).lineLimit(1)
             }
             Spacer(minLength: 4)
             if mine || store.iOpened {
@@ -1506,7 +1506,7 @@ struct TableRow: View {
                     } label: { Label(L("table.takeOff"), systemImage: "minus.circle") }
                 }
             } label: {
-                Image(systemName: "ellipsis").font(.system(size: 13)).foregroundStyle(theme.inkMute)
+                Image(systemName: "ellipsis").font(.scaled(size: 13)).foregroundStyle(theme.inkMute)
                     .frame(width: 26, height: 22).contentShape(Rectangle())
             }
             .menuStyle(.borderlessButton)
@@ -1540,17 +1540,17 @@ struct TableEntryCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 5) {
-                Image(systemName: "tray.and.arrow.down").font(.system(size: 10))
-                Text(byLine).font(.system(size: 11))
+                Image(systemName: "tray.and.arrow.down").font(.scaled(size: 10))
+                Text(byLine).font(.scaled(size: 11))
             }
             .foregroundStyle(theme.inkMute)
             HStack(alignment: .top, spacing: 12) {
                 cover
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(item.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(theme.ink)
+                    Text(item.title).font(.scaled(size: 15, weight: .semibold)).foregroundStyle(theme.ink)
                         .lineLimit(3).multilineTextAlignment(.leading)
                     if let c = item.collection {
-                        Text(L("suggest.kind.\(c)")).font(.system(size: 10.5, design: .monospaced))
+                        Text(L("suggest.kind.\(c)")).font(.scaled(size: 10.5, design: .monospaced))
                             .textCase(.uppercase).tracking(0.5).foregroundStyle(theme.inkMute)
                     }
                 }
@@ -1713,13 +1713,13 @@ struct LinkCardView: View {
             }
             VStack(alignment: .leading, spacing: 3) {
                 Text(card.site.uppercased())
-                    .font(.system(size: 10.5, design: .monospaced)).tracking(0.5)
+                    .font(.scaled(size: 10.5, design: .monospaced)).tracking(0.5)
                     .foregroundStyle(theme.inkMute).lineLimit(1)
                 Text(card.title.isEmpty ? card.url : card.title)
-                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(theme.ink)
+                    .font(.scaled(size: 15, weight: .semibold)).foregroundStyle(theme.ink)
                     .lineLimit(3).multilineTextAlignment(.leading)
                 if !card.description.isEmpty {
-                    Text(card.description).font(.system(size: 12.5)).foregroundStyle(theme.inkSoft)
+                    Text(card.description).font(.scaled(size: 12.5)).foregroundStyle(theme.inkSoft)
                         .lineLimit(2).multilineTextAlignment(.leading)
                 }
             }

@@ -280,7 +280,7 @@ struct SettingsView: View {
                             IndexRow(icon: "arrow.up.forward.square", label: session.localized("settings.garden.open"),
                                      value: session.localized("settings.garden.signedin"), accent: accent,
                                      trailing: AnyView(Image(systemName: "arrow.up.forward")
-                                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(accent.legible(onDark: theme.isDark)))) {
+                                        .font(.scaled(size: 11, weight: .semibold)).foregroundStyle(accent.legible(onDark: theme.isDark)))) {
                                 openGarden()
                             }
                         }
@@ -291,7 +291,7 @@ struct SettingsView: View {
                             IndexRow(icon: "key", label: session.localized("settings.mcp.token"), value: maskedToken, valueMono: true,
                                      accent: accent,
                                      trailing: AnyView(Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                                        .font(.system(size: 13)).foregroundStyle(copied ? .green : theme.inkSoft))) {
+                                        .font(.scaled(size: 13)).foregroundStyle(copied ? .green : theme.inkSoft))) {
                                 pane = .token
                             }
                         }
@@ -416,10 +416,10 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 9) {
                     Text(session.activeDeviceUser?.displayName ?? "")
-                        .font(.system(size: 15.5, weight: .medium)).foregroundStyle(theme.ink)
+                        .font(.scaled(size: 15.5, weight: .medium)).foregroundStyle(theme.ink)
                     if session.activeIsGuest {
                         Text(session.localized("settings.user.guest"))
-                            .font(.system(size: 9, design: .monospaced)).tracking(1)
+                            .font(.scaled(size: 9, design: .monospaced)).tracking(1)
                             .foregroundStyle(theme.inkSoft)
                             .padding(.horizontal, 8).padding(.vertical, 3)
                             .overlay(Capsule().strokeBorder(theme.ruleHard, lineWidth: 0.5))
@@ -427,7 +427,7 @@ struct SettingsView: View {
                         // Non-guests can hop to another household member.
                         Button { dismiss(); session.activeUserId = nil } label: {
                             Text(session.localized("member.switch"))
-                                .font(.system(size: 11, weight: .medium)).foregroundStyle(accent.legible(onDark: theme.isDark))
+                                .font(.scaled(size: 11, weight: .medium)).foregroundStyle(accent.legible(onDark: theme.isDark))
                                 .padding(.horizontal, 10).padding(.vertical, 4)
                                 .overlay(Capsule().strokeBorder(theme.ruleHard, lineWidth: 0.5))
                         }
@@ -446,12 +446,12 @@ struct SettingsView: View {
             SetDivider()
             HStack(spacing: 12) {
                 Text(session.serverURL ?? "")
-                    .font(.system(size: 10.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+                    .font(.scaled(size: 10.5, design: .monospaced)).foregroundStyle(theme.inkMute)
                     .lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 8)
                 Button { dismiss(); session.signOut() } label: {
                     Text(session.localized("settings.disconnect"))
-                        .font(.system(size: 10.5, design: .monospaced)).foregroundStyle(.red.opacity(0.8))
+                        .font(.scaled(size: 10.5, design: .monospaced)).foregroundStyle(.red.opacity(0.8))
                 }
                 .buttonStyle(.plain)
             }
@@ -631,7 +631,7 @@ struct SettingsView: View {
             // device with it: said before it is done.
             Button(role: .destructive) { confirmForget = true } label: {
                 Text(session.localized("picker.disconnect"))
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.scaled(size: 13, weight: .medium))
                     .frame(maxWidth: .infinity)
             }
             .glassBorderedButton()
@@ -658,17 +658,17 @@ struct SettingsView: View {
             Button { openGarden() } label: {
                 HStack(spacing: 11) {
                     RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(accent.opacity(0.14)).frame(width: 30, height: 30)
-                        .overlay(Image(systemName: "leaf").font(.system(size: 15)).foregroundStyle(accent.legible(onDark: theme.isDark)))
+                        .fill(accent.opacity(0.14)).frame(width: TypeScale.scaled(30), height: TypeScale.scaled(30))
+                        .overlay(Image(systemName: "leaf").font(.scaled(size: 15)).foregroundStyle(accent.legible(onDark: theme.isDark)))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(session.localized("settings.garden.openlink")).font(.system(size: 13, weight: .medium)).foregroundStyle(theme.ink)
-                        Text(gardenHost).font(.system(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+                        Text(session.localized("settings.garden.openlink")).font(.scaled(size: 13, weight: .medium)).foregroundStyle(theme.ink)
+                        Text(gardenHost).font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
                             .lineLimit(1).truncationMode(.middle)
                     }
                     Spacer(minLength: 8)
                     HStack(spacing: 5) {
-                        Text(session.localized("settings.garden.openbutton")).font(.system(size: 11.5, weight: .medium))
-                        Image(systemName: "arrow.up.forward").font(.system(size: 10, weight: .semibold))
+                        Text(session.localized("settings.garden.openbutton")).font(.scaled(size: 11.5, weight: .medium))
+                        Image(systemName: "arrow.up.forward").font(.scaled(size: 10, weight: .semibold))
                     }
                     .foregroundStyle(.white).padding(.horizontal, 11).padding(.vertical, 6)
                     .background(accent, in: Capsule())
@@ -697,17 +697,17 @@ struct SettingsView: View {
     private var tokenPane: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
-                Text(maskedToken).font(.system(size: 12.5, design: .monospaced)).foregroundStyle(theme.ink)
+                Text(maskedToken).font(.scaled(size: 12.5, design: .monospaced)).foregroundStyle(theme.ink)
                 Spacer(minLength: 8)
                 Button { copyToken() } label: {
                     Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                        .font(.system(size: 14)).foregroundStyle(copied ? .green : theme.inkSoft)
+                        .font(.scaled(size: 14)).foregroundStyle(copied ? .green : theme.inkSoft)
                 }.buttonStyle(.plain)
                 Button { rotateToken() } label: {
-                    Image(systemName: "arrow.clockwise").font(.system(size: 13)).foregroundStyle(theme.inkSoft)
+                    Image(systemName: "arrow.clockwise").font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
                 }.buttonStyle(.plain)
             }
-            .padding(.horizontal, 13).frame(height: 40)
+            .padding(.horizontal, 13).frame(minHeight: TypeScale.scaled(40))
             .background(theme.surfaceAlt, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(theme.rule, lineWidth: 0.5))
 
@@ -715,7 +715,7 @@ struct SettingsView: View {
 
             Button { openTokenLogin() } label: {
                 Label(session.localized("settings.mcp.open_browser"), systemImage: "safari")
-                    .font(.system(size: 12)).foregroundStyle(accent.legible(onDark: theme.isDark))
+                    .font(.scaled(size: 12)).foregroundStyle(accent.legible(onDark: theme.isDark))
             }.buttonStyle(.plain)
         }
     }
@@ -1002,7 +1002,7 @@ private struct MembersPane: View {
             VStack(alignment: .leading, spacing: 9) {
                 Button { Task { await inviteSomeone() } } label: {
                     Label(session.localized("members.invite_someone"), systemImage: "qrcode")
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.scaled(size: 14, weight: .medium))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
                 }
@@ -1242,7 +1242,7 @@ private struct MemberSheet: View {
                 .fill(Color(hex: color))
                 .frame(width: 56, height: 56)
                 .overlay(Text(String(trimmed.prefix(1)).uppercased())
-                    .font(.system(size: 24, weight: .medium, design: .serif)).foregroundStyle(.white))
+                    .font(.scaled(size: 24, weight: .medium, design: .serif)).foregroundStyle(.white))
             TextField(session.localized("member.name"), text: $name)
                 .textFieldStyle(.roundedBorder)
                 .multilineTextAlignment(.center)
@@ -1269,13 +1269,13 @@ private struct MemberSheet: View {
                 }
                 .glassBorderedButton()
                 Text(session.localized("member.new_device.hint"))
-                    .font(.system(size: 12)).foregroundStyle(theme.inkMute)
+                    .font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             if let error {
-                Text(error).font(.system(size: 13)).foregroundStyle(.red)
+                Text(error).font(.scaled(size: 13)).foregroundStyle(.red)
             }
 
             HStack(spacing: 12) {
@@ -1288,7 +1288,7 @@ private struct MemberSheet: View {
 
             if !isSelf {
                 Button(session.localized("member.delete"), role: .destructive) { confirmDelete = true }
-                    .font(.system(size: 13))
+                    .font(.scaled(size: 13))
                     .buttonStyle(.plain)
                     .foregroundStyle(.red)
                     .disabled(busy)
@@ -1363,27 +1363,27 @@ private struct InviteQRSheet: View {
     var body: some View {
         VStack(spacing: 18) {
             Text(title)
-                .font(.system(size: 20, design: .serif)).foregroundStyle(theme.ink)
+                .font(.scaled(size: 20, design: .serif)).foregroundStyle(theme.ink)
                 .multilineTextAlignment(.center)
             ForEach(lines, id: \.self) { line in
                 Text(line)
-                    .font(.system(size: 13)).foregroundStyle(theme.inkSoft)
+                    .font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if state == "used" {
                 Label(session.localized("devices.add.done"), systemImage: "checkmark.circle.fill")
-                    .font(.system(size: 17, weight: .medium)).foregroundStyle(theme.ink)
+                    .font(.scaled(size: 17, weight: .medium)).foregroundStyle(theme.ink)
                     .frame(minHeight: 200)
             } else if state == "expired" {
                 Text(session.localized("devices.add.expired"))
-                    .font(.system(size: 15)).foregroundStyle(theme.inkMute)
+                    .font(.scaled(size: 15)).foregroundStyle(theme.inkMute)
                     .multilineTextAlignment(.center)
                     .frame(minHeight: 200)
             } else {
                 if forBrowser {
                     Text(invitation.link)
-                        .font(.system(size: 14, design: .monospaced))
+                        .font(.scaled(size: 14, design: .monospaced))
                         .foregroundStyle(theme.inkSoft)
                         .multilineTextAlignment(.center)
                         .textSelection(.enabled)
@@ -1398,7 +1398,7 @@ private struct InviteQRSheet: View {
                         .frame(maxWidth: 260)
                 }
                 Text(Self.formatted(invitation.code))
-                    .font(.system(size: 22, weight: .medium, design: .monospaced))
+                    .font(.scaled(size: 22, weight: .medium, design: .monospaced))
                     .tracking(3)
                     .foregroundStyle(theme.ink)
                     .textSelection(.enabled)
@@ -1407,7 +1407,7 @@ private struct InviteQRSheet: View {
                 TimelineView(.periodic(from: .now, by: 1)) { ctx in
                     Text(Self.remaining(expiresAt, now: ctx.date, session: session)
                          ?? Self.expiry(expiresAt, session: session) ?? "")
-                        .font(.system(size: 12).monospacedDigit()).foregroundStyle(theme.inkMute)
+                        .font(.scaled(size: 12).monospacedDigit()).foregroundStyle(theme.inkMute)
                 }
                 HStack(spacing: 12) {
                     if forBrowser {
@@ -1435,11 +1435,11 @@ private struct InviteQRSheet: View {
                     // comes with the app and asks for none — and the page
                     // that says how to install it in each.
                     Text(session.localized("browser.connect.which"))
-                        .font(.system(size: 12)).foregroundStyle(theme.inkMute)
+                        .font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                     Link(session.localized("browser.connect.help"), destination: Self.browserHelp)
-                        .font(.system(size: 13))
+                        .font(.scaled(size: 13))
                 }
             }
             Button(L("common.done")) { dismiss() }
@@ -1689,11 +1689,11 @@ private struct AdminPasswordPane: View {
             }
             SetCaption(session.localized("password.rule"))
             if let error {
-                Text(error).font(.system(size: 13)).foregroundStyle(.red)
+                Text(error).font(.scaled(size: 13)).foregroundStyle(.red)
             }
             if done {
                 Label(session.localized("password.done"), systemImage: "checkmark.circle")
-                    .font(.system(size: 13.5)).foregroundStyle(theme.ink)
+                    .font(.scaled(size: 13.5)).foregroundStyle(theme.ink)
             }
             Button(session.localized("password.save")) { Task { await save() } }
                 .glassProminentButton()
@@ -1748,13 +1748,13 @@ private struct BudgetPane: View {
             SetCard {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(statusText)
-                        .font(.system(size: 14.5, weight: .medium)).foregroundStyle(theme.ink)
+                        .font(.scaled(size: 14.5, weight: .medium)).foregroundStyle(theme.ink)
                     if let amount = amountText {
-                        Text(amount).font(.system(size: 13, weight: .medium)).foregroundStyle(theme.ink)
+                        Text(amount).font(.scaled(size: 13, weight: .medium)).foregroundStyle(theme.ink)
                             .monospacedDigit()
                     }
                     if let detail = detailText {
-                        Text(detail).font(.system(size: 12.5)).foregroundStyle(theme.inkSoft)
+                        Text(detail).font(.scaled(size: 12.5)).foregroundStyle(theme.inkSoft)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1894,22 +1894,22 @@ private struct MailPane: View {
             Button { managing = account } label: {
                 HStack(spacing: 11) {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(accent.opacity(0.14)).frame(width: 26, height: 26)
-                        .overlay(Image(systemName: "envelope").font(.system(size: 13))
+                        .fill(accent.opacity(0.14)).frame(width: TypeScale.scaled(26), height: TypeScale.scaled(26))
+                        .overlay(Image(systemName: "envelope").font(.scaled(size: 13))
                             .foregroundStyle(accent.legible(onDark: theme.isDark)))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(account.address).font(.system(size: 13.5)).foregroundStyle(theme.ink)
+                        Text(account.address).font(.scaled(size: 13.5)).foregroundStyle(theme.ink)
                             .lineLimit(1).truncationMode(.middle)
                         stateLine(account)
                         if let box = box(of: account) {
-                            Text(summary(box)).font(.system(size: 11.5)).foregroundStyle(theme.inkMute)
+                            Text(summary(box)).font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute)
                                 .lineLimit(2)
                         }
                     }
                     Spacer(minLength: 6)
                     HStack(spacing: 4) {
-                        Text(session.localized("mail.manage")).font(.system(size: 12.5, weight: .medium))
-                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
+                        Text(session.localized("mail.manage")).font(.scaled(size: 12.5, weight: .medium))
+                        Image(systemName: "chevron.right").font(.scaled(size: 10, weight: .semibold))
                     }
                     .foregroundStyle(theme.inkSoft)
                     .fixedSize()
@@ -1936,11 +1936,11 @@ private struct MailPane: View {
                 Label(session.localized("mail.docs.progress", num(d.done), num(d.total)), systemImage: "doc.text")
                 ProgressView(value: Double(d.done), total: Double(max(d.total, 1))).progressViewStyle(.linear)
                 if d.written > 0 {
-                    Text(session.localized("mail.docs.written", num(d.written))).font(.system(size: 11)).foregroundStyle(theme.inkMute)
+                    Text(session.localized("mail.docs.written", num(d.written))).font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
                 }
             }
         }
-        .font(.system(size: 12)).foregroundStyle(theme.inkSoft)
+        .font(.scaled(size: 12)).foregroundStyle(theme.inkSoft)
         .tint(session.activeDeviceUser?.color ?? .blue)
     }
 
@@ -1981,7 +1981,7 @@ private struct MailPane: View {
                         Spacer(minLength: 0)
                     }
                     if account.state == "error", let reason = account.last_error {
-                        Text(reason).font(.system(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
+                        Text(reason).font(.scaled(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
                             .textSelection(.enabled)
                     }
                     if let box = box(of: account) {
@@ -2044,9 +2044,9 @@ private struct MailPane: View {
 
     private func detailSection<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title.uppercased()).font(.system(size: 11, weight: .semibold)).tracking(0.6).foregroundStyle(theme.inkMute)
+            Text(title.uppercased()).font(.scaled(size: 11, weight: .semibold)).tracking(0.6).foregroundStyle(theme.inkMute)
             VStack(alignment: .leading, spacing: 4) { content() }
-                .font(.system(size: 13)).foregroundStyle(theme.ink)
+                .font(.scaled(size: 13)).foregroundStyle(theme.ink)
         }
     }
 
@@ -2092,8 +2092,8 @@ private struct MailPane: View {
                     Button(session.localized("mail.window.all")) { Task { await widenWindow(to: Self.allYears) } }
                 } label: {
                     HStack(spacing: 4) {
-                        Text(session.localized("mail.window.more")).font(.system(size: 12, weight: .medium))
-                        Image(systemName: "chevron.up.chevron.down").font(.system(size: 9))
+                        Text(session.localized("mail.window.more")).font(.scaled(size: 12, weight: .medium))
+                        Image(systemName: "chevron.up.chevron.down").font(.scaled(size: 9))
                     }
                     .foregroundStyle((session.activeDeviceUser?.color ?? .blue).legible(onDark: theme.isDark))
                 }
@@ -2149,7 +2149,7 @@ private struct MailPane: View {
             .disabled(busy)
         }
         .buttonStyle(.plain)
-        .font(.system(size: 14))
+        .font(.scaled(size: 14))
     }
 
     /// What this mailbox holds and where its reading is — its own numbers,
@@ -2160,17 +2160,17 @@ private struct MailPane: View {
             if let e = box.estimate {
                 VStack(alignment: .leading, spacing: 6) {
                     Label(estimateLine(e), systemImage: "exclamationmark.circle")
-                        .font(.system(size: 12)).foregroundStyle(theme.ink)
+                        .font(.scaled(size: 12)).foregroundStyle(theme.ink)
                     if e.pending {
-                        Text(session.localized("mail.box.pending")).font(.system(size: 11)).foregroundStyle(theme.inkMute)
+                        Text(session.localized("mail.box.pending")).font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
                     }
                     if box.approved == false {
                         // Added after the yes: not read without its own.
-                        Text(session.localized("mail.box.not_approved")).font(.system(size: 11.5)).foregroundStyle(theme.inkSoft)
+                        Text(session.localized("mail.box.not_approved")).font(.scaled(size: 11.5)).foregroundStyle(theme.inkSoft)
                         HStack(spacing: 8) {
                             Button { Task { await readThisBox(account) } } label: {
                                 Label(session.localized("mail.box.read_this"), systemImage: "checkmark")
-                                    .font(.system(size: 12.5, weight: .medium))
+                                    .font(.scaled(size: 12.5, weight: .medium))
                                     .padding(.horizontal, 10).padding(.vertical, 5)
                             }
                             .glassProminentButton()
@@ -2182,7 +2182,7 @@ private struct MailPane: View {
                         HStack(spacing: 8) {
                             Button { Task { await readNow() } } label: {
                                 Label(session.localized("mail.box.read_now"), systemImage: "play.fill")
-                                    .font(.system(size: 12.5, weight: .medium))
+                                    .font(.scaled(size: 12.5, weight: .medium))
                                     .padding(.horizontal, 10).padding(.vertical, 5)
                             }
                             .glassProminentButton()
@@ -2210,12 +2210,12 @@ private struct MailPane: View {
     /// deleted, and the mail is sorted again at once.
     private func senderRules(_ senders: [MailboxSender]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(session.localized("mail.box.senders")).font(.system(size: 11, weight: .semibold)).foregroundStyle(theme.inkMute)
+            Text(session.localized("mail.box.senders")).font(.scaled(size: 11, weight: .semibold)).foregroundStyle(theme.inkMute)
             ForEach(senders) { s in
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(s.sender).font(.system(size: 12)).foregroundStyle(theme.ink).lineLimit(1).truncationMode(.middle)
-                        Text(session.localized("mail.sender.count", num(s.messages))).font(.system(size: 11)).foregroundStyle(theme.inkMute)
+                        Text(s.sender).font(.scaled(size: 12)).foregroundStyle(theme.ink).lineLimit(1).truncationMode(.middle)
+                        Text(session.localized("mail.sender.count", num(s.messages))).font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
                     }
                     Spacer(minLength: 4)
                     if ruleBusy == s.sender {
@@ -2229,8 +2229,8 @@ private struct MailPane: View {
                             ruleOption(s, days: 0, key: "mail.sender.none")
                         } label: {
                             HStack(spacing: 4) {
-                                Text(ruleLabel(s.rule_days)).font(.system(size: 12, weight: .medium))
-                                Image(systemName: "chevron.up.chevron.down").font(.system(size: 9))
+                                Text(ruleLabel(s.rule_days)).font(.scaled(size: 12, weight: .medium))
+                                Image(systemName: "chevron.up.chevron.down").font(.scaled(size: 9))
                             }
                             .foregroundStyle(s.rule_days == nil ? theme.inkSoft : (session.activeDeviceUser?.color ?? .blue).legible(onDark: theme.isDark))
                         }
@@ -2305,12 +2305,12 @@ private struct MailPane: View {
         switch account.state {
         case "ok":
             Label(session.localized("mail.state.ok"), systemImage: "checkmark.circle.fill")
-                .font(.system(size: 11.5)).foregroundStyle(.green)
+                .font(.scaled(size: 11.5)).foregroundStyle(.green)
         case "error":
             Label(session.localized("mail.state.error"), systemImage: "exclamationmark.triangle.fill")
-                .font(.system(size: 11.5)).foregroundStyle(.orange)
+                .font(.scaled(size: 11.5)).foregroundStyle(.orange)
         default:
-            Text(session.localized("mail.state.unchecked")).font(.system(size: 11.5)).foregroundStyle(theme.inkMute)
+            Text(session.localized("mail.state.unchecked")).font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute)
         }
     }
 
@@ -2327,17 +2327,17 @@ private struct MailPane: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 11) {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(accent.opacity(0.14)).frame(width: 26, height: 26)
+                        .fill(accent.opacity(0.14)).frame(width: TypeScale.scaled(26), height: TypeScale.scaled(26))
                         .overlay(Image(systemName: scan?.state == "running" ? "tray.full" : "tray")
-                            .font(.system(size: 13)).foregroundStyle(accent.legible(onDark: theme.isDark)))
+                            .font(.scaled(size: 13)).foregroundStyle(accent.legible(onDark: theme.isDark)))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(scanLine).font(.system(size: 13.5)).foregroundStyle(theme.ink)
-                        Text(session.localized("mail.scope.all", accounts?.count ?? 0)).font(.system(size: 11.5)).foregroundStyle(theme.inkMute)
+                        Text(scanLine).font(.scaled(size: 13.5)).foregroundStyle(theme.ink)
+                        Text(session.localized("mail.scope.all", accounts?.count ?? 0)).font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute)
                         if let scan, scan.state == "running" {
                             Label(session.localized("mail.scan.running.hint"), systemImage: "arrow.triangle.2.circlepath")
-                                .font(.system(size: 11.5)).foregroundStyle(theme.inkMute)
+                                .font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute)
                         } else if let reason = scan?.last_error ?? scan?.error {
-                            Text(reason).font(.system(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
+                            Text(reason).font(.scaled(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
                                 .lineLimit(3).textSelection(.enabled)
                         }
                     }
@@ -2351,8 +2351,8 @@ private struct MailPane: View {
                             Task { await startScan() }
                         } label: {
                             HStack(spacing: 8) {
-                                Image(systemName: "play.fill").font(.system(size: 11, weight: .medium))
-                                Text(session.localized(scanButtonKey)).font(.system(size: 13, weight: .medium))
+                                Image(systemName: "play.fill").font(.scaled(size: 11, weight: .medium))
+                                Text(session.localized(scanButtonKey)).font(.scaled(size: 13, weight: .medium))
                             }
                             .padding(.horizontal, 14).padding(.vertical, 8)
                         }
@@ -2378,27 +2378,27 @@ private struct MailPane: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 11) {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(accent.opacity(0.14)).frame(width: 26, height: 26)
+                        .fill(accent.opacity(0.14)).frame(width: TypeScale.scaled(26), height: TypeScale.scaled(26))
                         .overlay(Image(systemName: readingApproved ? "book.closed.fill" : "book.closed")
-                            .font(.system(size: 13)).foregroundStyle(accent.legible(onDark: theme.isDark)))
+                            .font(.scaled(size: 13)).foregroundStyle(accent.legible(onDark: theme.isDark)))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(readingLine).font(.system(size: 13.5)).foregroundStyle(theme.ink)
-                        Text(session.localized("mail.scope.reading", accounts?.count ?? 0)).font(.system(size: 11.5)).foregroundStyle(theme.inkMute)
+                        Text(readingLine).font(.scaled(size: 13.5)).foregroundStyle(theme.ink)
+                        Text(session.localized("mail.scope.reading", accounts?.count ?? 0)).font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute)
                         // Who reads it: the household's AI provider, named — the
                         // reading is part of the member's yes to it (AIConsentStore).
                         Text(aiConsent.providers.isEmpty
                              ? session.localized("mail.reading.by_local")
                              : session.localized("mail.reading.by", aiConsent.providerNames))
-                            .font(.system(size: 11.5)).foregroundStyle(theme.inkSoft)
+                            .font(.scaled(size: 11.5)).foregroundStyle(theme.inkSoft)
                             .fixedSize(horizontal: false, vertical: true)
                         if !aiConsent.mayUseAI, !readingApproved {
                             Text(session.localized("ai.consent.needed"))
-                                .font(.system(size: 11.5, weight: .medium)).foregroundStyle(theme.ink)
+                                .font(.scaled(size: 11.5, weight: .medium)).foregroundStyle(theme.ink)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         if let d = scan?.documents { documentsProgress(d).padding(.top, 6) }
                         if let readingError {
-                            Text(readingError).font(.system(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
+                            Text(readingError).font(.scaled(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
                                 .lineLimit(3).textSelection(.enabled)
                         }
                     }
@@ -2409,9 +2409,9 @@ private struct MailPane: View {
                         Task { await decideReading(readingApproved ? "decline" : "approve") }
                     } label: {
                         HStack(spacing: 8) {
-                            Image(systemName: readingApproved ? "xmark" : "checkmark").font(.system(size: 11, weight: .medium))
+                            Image(systemName: readingApproved ? "xmark" : "checkmark").font(.scaled(size: 11, weight: .medium))
                             Text(session.localized(readingApproved ? "mail.reading.withdraw" : "mail.reading.approve"))
-                                .font(.system(size: 13, weight: .medium))
+                                .font(.scaled(size: 13, weight: .medium))
                         }
                         .padding(.horizontal, 14).padding(.vertical, 8)
                     }
@@ -2540,7 +2540,7 @@ private struct MailPane: View {
                             if busy { ProgressView().controlSize(.small) }
                             Text(session.localized(busy ? "mail.checking" : "mail.connect"))
                         }
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.scaled(size: 14, weight: .medium))
                         .frame(maxWidth: .infinity).padding(.vertical, 10)
                     }
                     .glassProminentButton()
@@ -2549,13 +2549,13 @@ private struct MailPane: View {
             }
 
             if let added {
-                Label(added, systemImage: "checkmark.circle.fill").font(.system(size: 12.5)).foregroundStyle(.green)
+                Label(added, systemImage: "checkmark.circle.fill").font(.scaled(size: 12.5)).foregroundStyle(.green)
             }
             if let error {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(error).font(.system(size: 12.5, weight: .medium)).foregroundStyle(.red)
+                    Text(error).font(.scaled(size: 12.5, weight: .medium)).foregroundStyle(.red)
                     if let detail {
-                        Text(detail).font(.system(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
+                        Text(detail).font(.scaled(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
                             .textSelection(.enabled)
                     }
                 }
@@ -2577,12 +2577,12 @@ private struct MailPane: View {
     private func help(_ provider: MailProvider) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(session.localized(provider.helpKey))
-                .font(.system(size: 12.5)).foregroundStyle(provider.possible ? theme.inkSoft : .orange)
+                .font(.scaled(size: 12.5)).foregroundStyle(provider.possible ? theme.inkSoft : .orange)
                 .fixedSize(horizontal: false, vertical: true)
             if let page = provider.page {
                 Link(destination: page.url) {
                     Label(session.localized(page.key), systemImage: "arrow.up.forward.square")
-                        .font(.system(size: 12.5, weight: .medium))
+                        .font(.scaled(size: 12.5, weight: .medium))
                         .foregroundStyle(accent.legible(onDark: theme.isDark))
                 }
             }
@@ -2813,18 +2813,18 @@ private struct ContactsPane: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 11) {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(accent.opacity(0.14)).frame(width: 26, height: 26)
-                        .overlay(Image(systemName: "person.crop.circle").font(.system(size: 13))
+                        .fill(accent.opacity(0.14)).frame(width: TypeScale.scaled(26), height: TypeScale.scaled(26))
+                        .overlay(Image(systemName: "person.crop.circle").font(.scaled(size: 13))
                             .foregroundStyle(accent.legible(onDark: theme.isDark)))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(account.username).font(.system(size: 13.5)).foregroundStyle(theme.ink)
+                        Text(account.username).font(.scaled(size: 13.5)).foregroundStyle(theme.ink)
                             .lineLimit(1).truncationMode(.middle)
                         stateLine(account)
                     }
                     Spacer(minLength: 0)
                 }
                 if account.state == "error", let reason = account.last_error {
-                    Text(reason).font(.system(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
+                    Text(reason).font(.scaled(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
                         .textSelection(.enabled)
                 }
                 if renewing == account.id {
@@ -2848,7 +2848,7 @@ private struct ContactsPane: View {
                     Button(session.localized("mail.remove"), role: .destructive) { removing = account }
                         .glassBorderedButton().disabled(busy)
                 }
-                .font(.system(size: 12))
+                .font(.scaled(size: 12))
             }
             .padding(13)
         }
@@ -2858,12 +2858,12 @@ private struct ContactsPane: View {
         switch account.state {
         case "ok":
             Label(session.localized("contacts.state.ok", account.cards), systemImage: "checkmark.circle.fill")
-                .font(.system(size: 11.5)).foregroundStyle(.green)
+                .font(.scaled(size: 11.5)).foregroundStyle(.green)
         case "error":
             Label(session.localized("contacts.state.error", account.cards), systemImage: "exclamationmark.triangle.fill")
-                .font(.system(size: 11.5)).foregroundStyle(.orange)
+                .font(.scaled(size: 11.5)).foregroundStyle(.orange)
         default:
-            Text(session.localized("mail.state.unchecked")).font(.system(size: 11.5)).foregroundStyle(theme.inkMute)
+            Text(session.localized("mail.state.unchecked")).font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute)
         }
     }
 
@@ -2893,7 +2893,7 @@ private struct ContactsPane: View {
                             if busy { ProgressView().controlSize(.small) }
                             Text(session.localized(busy ? "contacts.checking" : "mail.connect"))
                         }
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.scaled(size: 14, weight: .medium))
                         .frame(maxWidth: .infinity).padding(.vertical, 10)
                     }
                     .glassProminentButton()
@@ -2901,13 +2901,13 @@ private struct ContactsPane: View {
                 }
             }
             if let added {
-                Label(added, systemImage: "checkmark.circle.fill").font(.system(size: 12.5)).foregroundStyle(.green)
+                Label(added, systemImage: "checkmark.circle.fill").font(.scaled(size: 12.5)).foregroundStyle(.green)
             }
             if let error {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(error).font(.system(size: 12.5, weight: .medium)).foregroundStyle(.red)
+                    Text(error).font(.scaled(size: 12.5, weight: .medium)).foregroundStyle(.red)
                     if let detail {
-                        Text(detail).font(.system(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
+                        Text(detail).font(.scaled(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
                             .textSelection(.enabled)
                     }
                 }
@@ -2929,12 +2929,12 @@ private struct ContactsPane: View {
     private func help(_ provider: ContactProvider) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(session.localized(provider.helpKey))
-                .font(.system(size: 12.5)).foregroundStyle(provider.possible ? theme.inkSoft : .orange)
+                .font(.scaled(size: 12.5)).foregroundStyle(provider.possible ? theme.inkSoft : .orange)
                 .fixedSize(horizontal: false, vertical: true)
             if let page = provider.page {
                 Link(destination: page.url) {
                     Label(session.localized(page.key), systemImage: "arrow.up.forward.square")
-                        .font(.system(size: 12.5, weight: .medium))
+                        .font(.scaled(size: 12.5, weight: .medium))
                         .foregroundStyle(accent.legible(onDark: theme.isDark))
                 }
             }
@@ -3108,11 +3108,11 @@ private struct ToolsPane: View {
                     HStack(spacing: 10) {
                         ProgressView().controlSize(.small)
                         Text(session.localized("mytools.signin.waiting"))
-                            .font(.system(size: 12.5)).foregroundStyle(theme.inkSoft)
+                            .font(.scaled(size: 12.5)).foregroundStyle(theme.inkSoft)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                         Button(L("common.cancel")) { signingIn?.cancel(); signingIn = nil }
-                            .glassBorderedButton().font(.system(size: 12))
+                            .glassBorderedButton().font(.scaled(size: 12))
                     }
                     .padding(13)
                 }
@@ -3141,13 +3141,13 @@ private struct ToolsPane: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 11) {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(accent.opacity(0.14)).frame(width: 26, height: 26)
-                        .overlay(Image(systemName: "puzzlepiece.extension").font(.system(size: 13))
+                        .fill(accent.opacity(0.14)).frame(width: TypeScale.scaled(26), height: TypeScale.scaled(26))
+                        .overlay(Image(systemName: "puzzlepiece.extension").font(.scaled(size: 13))
                             .foregroundStyle(accent.legible(onDark: theme.isDark)))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(server.name).font(.system(size: 13.5)).foregroundStyle(theme.ink).lineLimit(1)
+                        Text(server.name).font(.scaled(size: 13.5)).foregroundStyle(theme.ink).lineLimit(1)
                         Text(URL(string: server.url)?.host ?? server.url)
-                            .font(.system(size: 11.5)).foregroundStyle(theme.inkMute)
+                            .font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute)
                             .lineLimit(1).truncationMode(.middle)
                     }
                     Spacer(minLength: 0)
@@ -3156,23 +3156,23 @@ private struct ToolsPane: View {
                 }
                 stateLine(server)
                 if server.state == "error", let reason = server.last_error {
-                    Text(reason).font(.system(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
+                    Text(reason).font(.scaled(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
                         .textSelection(.enabled)
                 }
                 if open.contains(server.id) {
                     VStack(alignment: .leading, spacing: 7) {
                         ForEach(server.tools) { tool in
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(tool.name).font(.system(size: 12, design: .monospaced)).foregroundStyle(theme.ink)
+                                Text(tool.name).font(.scaled(size: 12, design: .monospaced)).foregroundStyle(theme.ink)
                                 if !tool.description.isEmpty {
-                                    Text(tool.description).font(.system(size: 11.5)).foregroundStyle(theme.inkSoft)
+                                    Text(tool.description).font(.scaled(size: 11.5)).foregroundStyle(theme.inkSoft)
                                         .lineLimit(3).fixedSize(horizontal: false, vertical: true)
                                 }
                             }
                         }
                         if server.dropped > 0 {
                             Text(session.localized("mytools.dropped", server.dropped))
-                                .font(.system(size: 11.5)).foregroundStyle(.orange)
+                                .font(.scaled(size: 11.5)).foregroundStyle(.orange)
                         }
                     }
                     .padding(10)
@@ -3210,7 +3210,7 @@ private struct ToolsPane: View {
                     Button(session.localized("mail.remove"), role: .destructive) { removing = server }
                         .glassBorderedButton().disabled(busy)
                 }
-                .font(.system(size: 12))
+                .font(.scaled(size: 12))
             }
             .padding(13)
         }
@@ -3218,13 +3218,13 @@ private struct ToolsPane: View {
 
     @ViewBuilder private func stateLine(_ server: ToolServerRow) -> some View {
         if !server.enabled {
-            Text(session.localized("mytools.state.off")).font(.system(size: 11.5)).foregroundStyle(theme.inkMute)
+            Text(session.localized("mytools.state.off")).font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute)
         } else if server.state == "error" {
             Label(session.localized("mytools.state.error"), systemImage: "exclamationmark.triangle.fill")
-                .font(.system(size: 11.5)).foregroundStyle(.orange)
+                .font(.scaled(size: 11.5)).foregroundStyle(.orange)
         } else {
             Label(session.localized("mytools.state.ok", server.tools.count), systemImage: "checkmark.circle.fill")
-                .font(.system(size: 11.5)).foregroundStyle(.green)
+                .font(.scaled(size: 11.5)).foregroundStyle(.green)
         }
     }
 
@@ -3250,19 +3250,19 @@ private struct ToolsPane: View {
                     if busy { ProgressView().controlSize(.small) }
                     Text(session.localized(busy ? "mytools.checking" : "mail.connect"))
                 }
-                .font(.system(size: 14, weight: .medium))
+                .font(.scaled(size: 14, weight: .medium))
                 .frame(maxWidth: .infinity).padding(.vertical, 10)
             }
             .glassProminentButton()
             .disabled(!canConnect)
             if let added {
-                Label(added, systemImage: "checkmark.circle.fill").font(.system(size: 12.5)).foregroundStyle(.green)
+                Label(added, systemImage: "checkmark.circle.fill").font(.scaled(size: 12.5)).foregroundStyle(.green)
             }
             if let error {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(error).font(.system(size: 12.5, weight: .medium)).foregroundStyle(.red)
+                    Text(error).font(.scaled(size: 12.5, weight: .medium)).foregroundStyle(.red)
                     if let detail {
-                        Text(detail).font(.system(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
+                        Text(detail).font(.scaled(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
                             .textSelection(.enabled)
                     }
                 }
@@ -3399,7 +3399,7 @@ private struct SetHeader: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text(title).font(.system(size: 24, design: .serif)).foregroundStyle(theme.ink)
+                Text(title).font(.scaled(size: 24, design: .serif)).foregroundStyle(theme.ink)
                 Spacer()
                 CloseButton(action: onClose)
             }
@@ -3421,8 +3421,8 @@ private struct SetDetailHeader: View {
             HStack {
                 Button(action: onBack) {
                     HStack(spacing: 3) {
-                        Image(systemName: "chevron.left").font(.system(size: 12, weight: .semibold))
-                        Text(back).font(.system(size: 12.5, weight: .medium))
+                        Image(systemName: "chevron.left").font(.scaled(size: 12, weight: .semibold))
+                        Text(back).font(.scaled(size: 12.5, weight: .medium))
                     }
                     .foregroundStyle(accent.legible(onDark: theme.isDark))
                 }
@@ -3430,7 +3430,7 @@ private struct SetDetailHeader: View {
                 Spacer()
                 CloseButton(action: onClose)
             }
-            Text(title).font(.system(size: 22, design: .serif)).foregroundStyle(theme.ink)
+            Text(title).font(.scaled(size: 22, design: .serif)).foregroundStyle(theme.ink)
         }
         .padding(.horizontal, 18).padding(.top, 16).padding(.bottom, 6)
     }
@@ -3441,7 +3441,7 @@ private struct CloseButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Image(systemName: "xmark").font(.system(size: 12, weight: .medium)).foregroundStyle(theme.inkSoft)
+            Image(systemName: "xmark").font(.scaled(size: 12, weight: .medium)).foregroundStyle(theme.inkSoft)
                 .frame(width: 27, height: 27).background(theme.surfaceAlt).clipShape(Circle())
         }
         .buttonStyle(.plain)
@@ -3479,7 +3479,7 @@ struct SetKicker: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text.uppercased()).font(.system(size: 9.5, design: .monospaced)).tracking(1.2)
+        Text(text.uppercased()).font(.scaled(size: 9.5, design: .monospaced)).tracking(1.2)
             .foregroundStyle(theme.inkMute)
     }
 }
@@ -3489,7 +3489,7 @@ struct SetCaption: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text).font(.system(size: 11.5)).foregroundStyle(theme.inkMute).lineSpacing(1)
+        Text(text).font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute).lineSpacing(1)
     }
 }
 
@@ -3506,19 +3506,19 @@ struct IndexRow: View {
         Button(action: action) {
             HStack(spacing: 11) {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(accent.opacity(0.14)).frame(width: 26, height: 26)
-                    .overlay(Image(systemName: icon).font(.system(size: 13)).foregroundStyle(accent.legible(onDark: theme.isDark)))
-                Text(label).font(.system(size: 13.5)).foregroundStyle(theme.ink)
+                    .fill(accent.opacity(0.14)).frame(width: TypeScale.scaled(26), height: TypeScale.scaled(26))
+                    .overlay(Image(systemName: icon).font(.scaled(size: 13)).foregroundStyle(accent.legible(onDark: theme.isDark)))
+                Text(label).font(.scaled(size: 13.5)).foregroundStyle(theme.ink)
                 Spacer(minLength: 8)
                 if let value {
                     Text(value)
-                        .font(valueMono ? .system(size: 11, design: .monospaced) : .system(size: 12.5))
+                        .font(valueMono ? .scaled(size: 11, design: .monospaced) : .scaled(size: 12.5))
                         .foregroundStyle(theme.inkMute).lineLimit(1).truncationMode(.tail).frame(maxWidth: 150, alignment: .trailing)
                 }
                 if let trailing { trailing }
-                else { Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(theme.inkMute.opacity(0.6)) }
+                else { Image(systemName: "chevron.right").font(.scaled(size: 11, weight: .semibold)).foregroundStyle(theme.inkMute.opacity(0.6)) }
             }
-            .padding(.horizontal, 13).frame(minHeight: 46).contentShape(Rectangle())
+            .padding(.horizontal, 13).frame(minHeight: TypeScale.scaled(46)).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -3543,26 +3543,26 @@ private struct HouseholdRow: View {
                 FoyerBadge(household: household, size: 30, radius: 9)
                     .opacity(silent == nil ? 1 : 0.4)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(household.name).font(.system(size: 13.5)).foregroundStyle(silent == nil ? theme.ink : theme.inkMute).lineLimit(1)
+                    Text(household.name).font(.scaled(size: 13.5)).foregroundStyle(silent == nil ? theme.ink : theme.inkMute).lineLimit(1)
                     if let silent {
-                        Text(silent).font(.system(size: 10.5)).foregroundStyle(.orange).lineLimit(1)
+                        Text(silent).font(.scaled(size: 10.5)).foregroundStyle(.orange).lineLimit(1)
                     } else if let host {
-                        Text(host).font(.system(size: 10.5, design: .monospaced))
+                        Text(host).font(.scaled(size: 10.5, design: .monospaced))
                             .foregroundStyle(theme.inkMute).lineLimit(1).truncationMode(.middle)
                     }
                 }
                 Spacer(minLength: 8)
                 if let u = household.unread, u > 0 {
-                    Text("\(u)").font(.system(size: 10, design: .monospaced)).foregroundStyle(.white)
+                    Text("\(u)").font(.scaled(size: 10, design: .monospaced)).foregroundStyle(.white)
                         .padding(.horizontal, 5).frame(minWidth: 17, minHeight: 17)
                         .background(household.foyerColor, in: Capsule())
                 }
                 if active {
-                    Image(systemName: "checkmark").font(.system(size: 12, weight: .semibold))
+                    Image(systemName: "checkmark").font(.scaled(size: 12, weight: .semibold))
                         .foregroundStyle(accent.legible(onDark: theme.isDark))
                 }
             }
-            .padding(.horizontal, 13).frame(minHeight: 46)
+            .padding(.horizontal, 13).frame(minHeight: TypeScale.scaled(46))
             .background(active ? accent.opacity(0.08) : .clear)
             .contentShape(Rectangle())
         }
@@ -3580,12 +3580,12 @@ private struct AddHouseholdRow: View {
                 RoundedRectangle(cornerRadius: 9, style: .continuous)
                     .strokeBorder(theme.ruleHard, style: StrokeStyle(lineWidth: 1, dash: [3]))
                     .frame(width: 30, height: 30)
-                    .overlay(Image(systemName: "plus").font(.system(size: 13, weight: .medium))
+                    .overlay(Image(systemName: "plus").font(.scaled(size: 13, weight: .medium))
                         .foregroundStyle(theme.inkSoft))
-                Text(label).font(.system(size: 13.5)).foregroundStyle(theme.ink)
+                Text(label).font(.scaled(size: 13.5)).foregroundStyle(theme.ink)
                 Spacer(minLength: 8)
             }
-            .padding(.horizontal, 13).frame(minHeight: 46).contentShape(Rectangle())
+            .padding(.horizontal, 13).frame(minHeight: TypeScale.scaled(46)).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -3600,11 +3600,11 @@ private struct SetCheckRow: View {
     var body: some View {
         Button(action: action) {
             HStack {
-                Text(label).font(.system(size: 13.5, weight: on ? .medium : .regular)).foregroundStyle(theme.ink)
+                Text(label).font(.scaled(size: 13.5, weight: on ? .medium : .regular)).foregroundStyle(theme.ink)
                 Spacer(minLength: 8)
-                if on { Image(systemName: "checkmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(accent.legible(onDark: theme.isDark)) }
+                if on { Image(systemName: "checkmark").font(.scaled(size: 12, weight: .semibold)).foregroundStyle(accent.legible(onDark: theme.isDark)) }
             }
-            .padding(.horizontal, 13).frame(minHeight: 38)
+            .padding(.horizontal, 13).frame(minHeight: TypeScale.scaled(38))
             .background(on ? accent.opacity(0.08) : .clear).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -3700,7 +3700,7 @@ struct AvatarCropView: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            Text(L("settings.avatar.reframe")).font(.system(size: 21, design: .serif)).foregroundStyle(theme.ink).padding(.top, 14)
+            Text(L("settings.avatar.reframe")).font(.scaled(size: 21, design: .serif)).foregroundStyle(theme.ink).padding(.top, 14)
 
             source.resizable().scaledToFill()
                 .scaleEffect(scale * pinch)
@@ -3721,9 +3721,9 @@ struct AvatarCropView: View {
                 )
 
             HStack(spacing: 12) {
-                Image(systemName: "minus.magnifyingglass").font(.system(size: 13)).foregroundStyle(theme.inkSoft)
+                Image(systemName: "minus.magnifyingglass").font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
                 Slider(value: $scale, in: 1...5)
-                Image(systemName: "plus.magnifyingglass").font(.system(size: 13)).foregroundStyle(theme.inkSoft)
+                Image(systemName: "plus.magnifyingglass").font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
             }
             .padding(.horizontal, 34)
 
@@ -3785,7 +3785,7 @@ private struct PaletteSwatch: View {
                             RoundedRectangle(cornerRadius: 1).fill(ink.opacity(0.5)).frame(width: 14, height: 1.5)
                         }
                     }
-                Text(palette.label).font(.system(size: 9)).foregroundStyle(isSelected ? theme.ink : theme.inkMute).lineLimit(1)
+                Text(palette.label).font(.scaled(size: 9)).foregroundStyle(isSelected ? theme.ink : theme.inkMute).lineLimit(1)
             }
         }
         .buttonStyle(.plain)
@@ -3965,8 +3965,8 @@ struct CameraCaptureView: View {
                     ProgressView().tint(.white)
                 case .denied:
                     VStack(spacing: 10) {
-                        Image(systemName: "video.slash").font(.system(size: 30)).foregroundStyle(.white.opacity(0.7))
-                        Text(L("settings.avatar.camera_denied")).font(.system(size: 13))
+                        Image(systemName: "video.slash").font(.scaled(size: 30)).foregroundStyle(.white.opacity(0.7))
+                        Text(L("settings.avatar.camera_denied")).font(.scaled(size: 13))
                             .foregroundStyle(.white.opacity(0.7)).multilineTextAlignment(.center).padding(.horizontal, 34)
                     }
                 }
@@ -3974,7 +3974,7 @@ struct CameraCaptureView: View {
             .frame(maxWidth: .infinity).frame(height: mode == .avatar ? 360 : 520)
 
             HStack {
-                Button { dismiss() } label: { Text(L("common.cancel")).font(.system(size: 14)) }
+                Button { dismiss() } label: { Text(L("common.cancel")).font(.scaled(size: 14)) }
                     .buttonStyle(.plain).foregroundStyle(theme.inkSoft)
                 Spacer()
                 Button { cam.capture() } label: {
@@ -3986,7 +3986,7 @@ struct CameraCaptureView: View {
                 .buttonStyle(.plain).disabled(cam.status != .ready)
                 Spacer()
                 Button { cam.flip() } label: {
-                    Image(systemName: "arrow.triangle.2.circlepath.camera").font(.system(size: 18))
+                    Image(systemName: "arrow.triangle.2.circlepath.camera").font(.scaled(size: 18))
                 }
                 .buttonStyle(.plain).foregroundStyle(theme.inkSoft).disabled(cam.status != .ready)
             }
@@ -4055,10 +4055,10 @@ struct FilesLibraryView: View {
                 Spacer(minLength: 6)
                 if uploading {
                     Text(session.localized("settings.files.uploading"))
-                        .font(.system(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+                        .font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
                 } else if let s = library?.summary, s.count > 0 {
                     Text("\(s.count) · \(formatBytes(s.size_bytes)) / \(formatBytes(s.quota_bytes))")
-                        .font(.system(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+                        .font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
                         .lineLimit(1)
                 }
             }
@@ -4111,8 +4111,8 @@ struct FilesLibraryView: View {
         let tint = accent ? self.accent : theme.inkSoft
         return Button(action: action) {
             HStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 13))
-                Text(label).font(.system(size: 11.5, weight: accent ? .medium : .regular))
+                Image(systemName: icon).font(.scaled(size: 13))
+                Text(label).font(.scaled(size: 11.5, weight: accent ? .medium : .regular))
             }
             .foregroundStyle(tint)
             .padding(.leading, 9).padding(.trailing, 11).padding(.vertical, 5)
@@ -4128,15 +4128,15 @@ struct FilesLibraryView: View {
         VStack(spacing: 10) {
             ZStack {
                 Circle().fill(theme.surfaceAlt).frame(width: 44, height: 44)
-                Image(systemName: "arrow.up.doc").font(.system(size: 18)).foregroundStyle(theme.inkSoft)
+                Image(systemName: "arrow.up.doc").font(.scaled(size: 18)).foregroundStyle(theme.inkSoft)
             }
             Text(session.localized("settings.files.empty.title"))
-                .font(.system(size: 13.5, weight: .medium)).foregroundStyle(theme.ink)
+                .font(.scaled(size: 13.5, weight: .medium)).foregroundStyle(theme.ink)
             accentCaption(emptyPrompt)
-                .font(.system(size: 11.5)).foregroundStyle(theme.inkSoft)
+                .font(.scaled(size: 11.5)).foregroundStyle(theme.inkSoft)
                 .multilineTextAlignment(.center)
             Text(session.localized("settings.files.empty.hint"))
-                .font(.system(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+                .font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
                 .multilineTextAlignment(.center).lineSpacing(2)
         }
         .padding(.horizontal, 28)
@@ -4199,19 +4199,19 @@ struct FilesLibraryView: View {
             HStack(spacing: 7) {
                 Button { toggle(f.id) } label: {
                     Image(systemName: collapsed.contains(f.id) ? "chevron.right" : "chevron.down")
-                        .font(.system(size: 9, weight: .semibold)).foregroundStyle(theme.inkMute).frame(width: 12)
+                        .font(.scaled(size: 9, weight: .semibold)).foregroundStyle(theme.inkMute).frame(width: 12)
                 }.buttonStyle(.plain)
-                Image(systemName: "folder").font(.system(size: 12)).foregroundStyle(targeted ? accent : theme.inkSoft)
-                Text(f.name).font(.system(size: 13, weight: .medium)).foregroundStyle(theme.ink).lineLimit(1)
+                Image(systemName: "folder").font(.scaled(size: 12)).foregroundStyle(targeted ? accent : theme.inkSoft)
+                Text(f.name).font(.scaled(size: 13, weight: .medium)).foregroundStyle(theme.ink).lineLimit(1)
                 Spacer(minLength: 4)
                 if targeted {
                     Text(session.localized("settings.files.dropHere"))
-                        .font(.system(size: 9.5, design: .monospaced)).foregroundStyle(accent.legible(onDark: theme.isDark))
+                        .font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(accent.legible(onDark: theme.isDark))
                 } else {
-                    Text("\(count)").font(.system(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+                    Text("\(count)").font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
                 }
             }
-            .padding(.leading, CGFloat(row.depth) * 16).padding(.horizontal, 4).frame(minHeight: 30)
+            .padding(.leading, CGFloat(row.depth) * 16).padding(.horizontal, 4).frame(minHeight: TypeScale.scaled(30))
             .background(targeted ? accent.opacity(0.10) : .clear, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
             .overlay(targeted ? RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(accent, lineWidth: 1.2) : nil)
             .contentShape(Rectangle())
@@ -4230,8 +4230,8 @@ struct FilesLibraryView: View {
             Button { selectedFileId = sel ? nil : file.id } label: {
                 HStack(spacing: 7) {
                     Spacer().frame(width: 12)
-                    Image(systemName: "doc").font(.system(size: 12)).foregroundStyle(theme.inkMute)
-                    Text(file.name).font(.system(size: 11, design: .monospaced)).foregroundStyle(theme.ink).lineLimit(1)
+                    Image(systemName: "doc").font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
+                    Text(file.name).font(.scaled(size: 11, design: .monospaced)).foregroundStyle(theme.ink).lineLimit(1)
                     extTag(file)
                     Spacer(minLength: 4)
                     if sel {
@@ -4240,12 +4240,12 @@ struct FilesLibraryView: View {
                                 .buttonStyle(.plain).foregroundStyle(theme.inkSoft)
                             Button { Task { await deleteFile(file.id) } } label: { Image(systemName: "trash") }
                                 .buttonStyle(.plain).foregroundStyle(.red.opacity(0.85))
-                        }.font(.system(size: 12))
+                        }.font(.scaled(size: 12))
                     } else {
-                        Text(formatBytes(file.size_bytes)).font(.system(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+                        Text(formatBytes(file.size_bytes)).font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
                     }
                 }
-                .padding(.leading, CGFloat(row.depth) * 16).padding(.horizontal, 4).frame(minHeight: 30)
+                .padding(.leading, CGFloat(row.depth) * 16).padding(.horizontal, 4).frame(minHeight: TypeScale.scaled(30))
                 .background(sel ? accent.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 .contentShape(Rectangle())
             }.buttonStyle(.plain)
@@ -4255,8 +4255,8 @@ struct FilesLibraryView: View {
     private func extTag(_ file: LibraryFile) -> some View {
         let ext = (file.name as NSString).pathExtension
         return Text(ext.isEmpty ? file.kind : ext)
-            .font(.system(size: 8.5, design: .monospaced)).foregroundStyle(theme.inkMute)
-            .padding(.horizontal, 4).frame(height: 13)
+            .font(.scaled(size: 8.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+            .padding(.horizontal, 4).frame(height: TypeScale.scaled(13))
             .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(theme.rule, lineWidth: 0.5))
     }
 

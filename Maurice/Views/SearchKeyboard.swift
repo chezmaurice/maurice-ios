@@ -13,7 +13,7 @@ struct HideKeyboardButton: View {
     var body: some View {
         Button { focus.wrappedValue = false } label: {
             Image(systemName: "keyboard.chevron.compact.down")
-                .font(.system(size: 14))
+                .font(.scaled(size: 14))
                 .foregroundStyle(color)
                 .frame(width: 36, height: height)
                 .contentShape(Rectangle())

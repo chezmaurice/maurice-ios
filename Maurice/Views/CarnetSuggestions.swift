@@ -133,7 +133,7 @@ struct CarnetSuggestionsButton: View {
                 }
             if count.pending > 0 {
                 Text("\(count.pending)")
-                    .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                    .font(.scaled(size: 12, weight: .semibold).monospacedDigit())
                     .contentTransition(.numericText())
             }
         }
@@ -196,13 +196,13 @@ struct SuggestionsDrawer: View {
                     }
                     if loaded && rows.isEmpty && held == nil {
                         Text(L("suggest.empty"))
-                            .font(.system(size: 14))
+                            .font(.scaled(size: 14))
                             .foregroundStyle(theme.inkMute)
                             .frame(maxWidth: .infinity, alignment: .center)
                             .padding(.top, 40)
                     }
                     if failed {
-                        Text(L("suggest.failed")).font(.system(size: 12)).foregroundStyle(.red)
+                        Text(L("suggest.failed")).font(.scaled(size: 12)).foregroundStyle(.red)
                     }
                 }
                 .padding(16)
@@ -227,7 +227,7 @@ struct SuggestionsDrawer: View {
     private func section<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title.uppercased())
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                .font(.scaled(size: 11, weight: .medium, design: .monospaced))
                 .foregroundStyle(theme.inkMute)
             content()
         }
@@ -379,7 +379,7 @@ private struct KindPill: View {
     var body: some View {
         Label(SuggestionKind.label(kind), systemImage: SuggestionKind.symbol(kind))
             .labelStyle(.titleAndIcon)
-            .font(.system(size: compact ? 10 : 11, weight: .semibold))
+            .font(.scaled(size: compact ? 10 : 11, weight: .semibold))
             .foregroundStyle(theme.inkSoft)
             .padding(.horizontal, compact ? 6 : 8)
             .padding(.vertical, compact ? 2 : 3)
@@ -430,23 +430,23 @@ private struct SuggestionRow: View {
                     KindPill(kind: row.kind)
                         .padding(.bottom, 2)
                     Text(row.title)
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.scaled(size: 16, weight: .semibold))
                         .foregroundStyle(theme.ink)
                     let identity = identityLine(year: row.year, subtitle: row.subtitle)
                     if !identity.isEmpty {
                         Text(identity)
-                            .font(.system(size: 12))
+                            .font(.scaled(size: 12))
                             .foregroundStyle(theme.inkSoft)
                     }
                     Text(row.existing ? L("suggest.state_existing") : row.in_library == true ? L("suggest.state_library") : needsPick ? L("suggest.state_pick", row.candidates.count) : L("suggest.state_new"))
-                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .font(.scaled(size: 11, weight: .medium, design: .monospaced))
                         .foregroundStyle(theme.inkMute)
                         .padding(.top, 1)
                 }
                 Spacer(minLength: 4)
                 Button(action: onDismiss) {
                     Image(systemName: "xmark")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.scaled(size: 11, weight: .semibold))
                         .foregroundStyle(theme.inkMute)
                         .frame(width: 30, height: 30)
                         .contentShape(Rectangle())
@@ -459,7 +459,7 @@ private struct SuggestionRow: View {
             // none: keeping it saves the article.
             if !row.note.isEmpty {
                 Text(row.note)
-                    .font(.system(size: 14))
+                    .font(.scaled(size: 14))
                     .foregroundStyle(theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(10)
@@ -490,7 +490,7 @@ private struct SuggestionRow: View {
                          // about it — an entry in the context, a shared article.
                          : row.note.isEmpty ? (row.existing ? L("suggest.link_entry") : L("suggest.add_to_carnet"))
                          : row.existing ? L("suggest.add_note") : L("suggest.keep"))
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.scaled(size: 13, weight: .medium))
                         .foregroundStyle(theme.bg)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
@@ -532,7 +532,7 @@ private struct SuggestionRow: View {
                 if searching { ProgressView().controlSize(.small) }
             }
             .buttonStyle(.plain)
-            .font(.system(size: 12, weight: .medium))
+            .font(.scaled(size: 12, weight: .medium))
             .foregroundStyle(theme.inkSoft)
             .disabled(searching || working)
 
@@ -540,20 +540,20 @@ private struct SuggestionRow: View {
                 HStack(spacing: 8) {
                     TextField(L("suggest.search_placeholder"), text: $term)
                         .textFieldStyle(.roundedBorder)
-                        .font(.system(size: 13))
+                        .font(.scaled(size: 13))
                         .focused($termFocused)
                         .submitLabel(.search)
                         .onSubmit { Task { await search(term) } }
                     Button(L("suggest.search_go")) { Task { await search(term) } }
                         .buttonStyle(.plain)
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.scaled(size: 12, weight: .medium))
                         .foregroundStyle(theme.ink)
                         .disabled(searching || term.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
 
             if let nothing {
-                Text(nothing).font(.system(size: 11)).foregroundStyle(theme.inkMute)
+                Text(nothing).font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
             }
         }
     }
@@ -582,13 +582,13 @@ private struct SuggestionRow: View {
                 Button { picked = c.id } label: {
                     HStack(spacing: 10) {
                         Image(systemName: picked == c.id ? "largecircle.fill.circle" : "circle")
-                            .font(.system(size: 15))
+                            .font(.scaled(size: 15))
                             .foregroundStyle(picked == c.id ? theme.ink : theme.inkMute)
                         SuggestionCover(image: c.image, kind: row.kind, width: 28)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(c.title).font(.system(size: 13, weight: .medium)).foregroundStyle(theme.ink)
+                            Text(c.title).font(.scaled(size: 13, weight: .medium)).foregroundStyle(theme.ink)
                             Text([c.year.map(String.init), c.subtitle].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                                .font(.system(size: 11))
+                                .font(.scaled(size: 11))
                                 .foregroundStyle(theme.inkSoft)
                                 .lineLimit(1)
                         }
@@ -623,12 +623,12 @@ private struct EpisodePicker: View {
             if loading {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text(L("suggest.episodes_loading")).font(.system(size: 12)).foregroundStyle(theme.inkMute)
+                    Text(L("suggest.episodes_loading")).font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
                 }
                 .padding(.vertical, 6)
             } else if let list, !list.episodes.isEmpty {
                 Text(L("suggest.episodes").uppercased())
-                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .font(.scaled(size: 11, weight: .medium, design: .monospaced))
                     .foregroundStyle(theme.inkMute)
                     .padding(.bottom, 4)
                 ForEach(Array(list.episodes.prefix(shown).enumerated()), id: \.element.id) { i, ep in
@@ -638,12 +638,12 @@ private struct EpisodePicker: View {
                 if list.episodes.count > shown {
                     Button(L("suggest.episodes_more")) { withAnimation { shown += 10 } }
                         .buttonStyle(.plain)
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.scaled(size: 12, weight: .medium))
                         .foregroundStyle(theme.inkSoft)
                         .padding(.top, 8)
                 }
                 Text(L("suggest.episodes_hint"))
-                    .font(.system(size: 11))
+                    .font(.scaled(size: 11))
                     .foregroundStyle(theme.inkMute)
                     .padding(.top, 6)
             }
@@ -668,37 +668,37 @@ private struct EpisodePicker: View {
         } label: {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: on ? "checkmark.square.fill" : "square")
-                    .font(.system(size: 15))
+                    .font(.scaled(size: 15))
                     .foregroundStyle(on ? theme.ink : theme.inkMute)
                     .padding(.top, 1)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         if let when = Self.when(ep.date, locale: session.resolvedLocale) {
-                            Text(when).font(.system(size: 11, weight: .semibold)).foregroundStyle(theme.inkMute)
+                            Text(when).font(.scaled(size: 11, weight: .semibold)).foregroundStyle(theme.inkMute)
                         }
                         if suggested {
                             Text(L("suggest.episode_suggested"))
-                                .font(.system(size: 10, weight: .semibold))
+                                .font(.scaled(size: 10, weight: .semibold))
                                 .foregroundStyle(theme.inkSoft)
                                 .padding(.horizontal, 6).padding(.vertical, 1)
                                 .background(Capsule().fill(theme.inkMute.opacity(0.12)))
                         }
                     }
                     Text(ep.title)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.scaled(size: 14, weight: .semibold))
                         .foregroundStyle(theme.ink)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                     if !ep.description.isEmpty {
                         Text(ep.description)
-                            .font(.system(size: 12))
+                            .font(.scaled(size: 12))
                             .foregroundStyle(theme.inkSoft)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
                     }
                     if let length = Self.length(ep.duration) {
                         Text(length)
-                            .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                            .font(.scaled(size: 11, weight: .semibold).monospacedDigit())
                             .foregroundStyle(theme.inkSoft)
                             .padding(.horizontal, 8).padding(.vertical, 2)
                             .background(Capsule().fill(theme.inkMute.opacity(0.1)))
@@ -752,7 +752,7 @@ private struct OpenMark: View {
 
     var body: some View {
         Image(systemName: "arrow.up.right")
-            .font(.system(size: 13, weight: .semibold))
+            .font(.scaled(size: 13, weight: .semibold))
             .foregroundStyle(theme.ink)
             .frame(width: 32, height: 32)
             .background(Circle().fill(theme.surfaceAlt))
@@ -774,10 +774,10 @@ private struct HeldEntryRow: View {
             HStack(spacing: 12) {
                 SuggestionCover(image: entry.image, kind: entry.collection, width: 32)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.title).font(.system(size: 14, weight: .medium)).foregroundStyle(theme.ink)
+                    Text(entry.title).font(.scaled(size: 14, weight: .medium)).foregroundStyle(theme.ink)
                         .lineLimit(2)
                     Text(SuggestionKind.label(entry.collection))
-                        .font(.system(size: 11))
+                        .font(.scaled(size: 11))
                         .foregroundStyle(theme.inkSoft)
                 }
                 Spacer(minLength: 4)
@@ -812,16 +812,16 @@ private struct KeptRow: View {
             HStack(spacing: 12) {
                 SuggestionCover(image: row.image, kind: row.kind, width: 32)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(row.title).font(.system(size: 14, weight: .medium)).foregroundStyle(theme.ink)
+                    Text(row.title).font(.scaled(size: 14, weight: .medium)).foregroundStyle(theme.ink)
                     HStack(spacing: 6) {
                         KindPill(kind: row.kind, compact: true)
                         if let year = row.year {
-                            Text(String(year)).font(.system(size: 11)).foregroundStyle(theme.inkSoft)
+                            Text(String(year)).font(.scaled(size: 11)).foregroundStyle(theme.inkSoft)
                         }
                     }
                 }
                 Spacer(minLength: 4)
-                Image(systemName: "checkmark.circle.fill").font(.system(size: 13)).foregroundStyle(theme.inkMute)
+                Image(systemName: "checkmark.circle.fill").font(.scaled(size: 13)).foregroundStyle(theme.inkMute)
                 if row.web_path != nil { OpenMark() }
             }
             .contentShape(Rectangle())

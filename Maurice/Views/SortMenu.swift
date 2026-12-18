@@ -55,7 +55,7 @@ struct SortMenu<Choice: SortChoice>: View {
             // signal the filter chips use, so a surprising order is traceable
             // to a control rather than looking like a bug.
             Image(systemName: "arrow.up.arrow.down")
-                .font(.system(size: 13))
+                .font(.scaled(size: 13))
                 .foregroundStyle(choice == Choice.defaultChoice ? theme.inkSoft : accent)
                 .frame(width: 28, height: 28)
         }

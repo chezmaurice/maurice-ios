@@ -41,8 +41,11 @@ struct ReplyStyle: Hashable {
     var rule = Self.themeRule
     var codeBg = Self.themeWash
     var codeInk = Self.themeInk
-    var bodySize: CGFloat = 15
-    var lineSpacing: CGFloat = 3
+    var bodySize: CGFloat = TypeScale.scaled(15, unbounded: true)
+    var lineSpacing: CGFloat = TypeScale.scaled(3, unbounded: true)
+    /// Bold Text is on: a body laid out before the member turned it on is
+    /// not reused.
+    var boldText = TypeScale.boldText
 
     var codeSize: CGFloat { (bodySize * 0.87).rounded() }
     /// Between two blocks.
@@ -56,7 +59,7 @@ struct ReplyStyle: Hashable {
     var codePadH: CGFloat { 10 }
     var codePadBottom: CGFloat { 10 }
     /// The code block's top band: its language and its copy button.
-    var codeHeader: CGFloat { 26 }
+    var codeHeader: CGFloat { TypeScale.scaled(26).rounded() }
     var cellPadH: CGFloat { 8 }
     var cellPadV: CGFloat { 5 }
 
@@ -1236,7 +1239,7 @@ private final class CodeCopyButton: UIButton {
         config.imagePadding = 4
         config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4)
         var title = AttributedString(copied ? L("browser.connect.copied") : L("give.self.copy"))
-        title.font = .systemFont(ofSize: 11)
+        title.font = .systemFont(ofSize: TypeScale.scaled(11))
         config.attributedTitle = title
         config.baseForegroundColor = color
         configuration = config

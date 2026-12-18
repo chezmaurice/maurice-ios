@@ -18,7 +18,7 @@ struct GardenEntryView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Button { dismiss() } label: {
-                    Image(systemName: "chevron.left").font(.system(size: 18)).foregroundStyle(CarnetTheme.inkSoft)
+                    Image(systemName: "chevron.left").font(.scaled(size: 18)).foregroundStyle(CarnetTheme.inkSoft)
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, CarnetTheme.pageHorizontalPadding)
@@ -57,7 +57,7 @@ struct GardenEntryView: View {
                     .foregroundStyle(CarnetTheme.ink)
                 HStack(spacing: 6) {
                     if let collection {
-                        Image(systemName: collection.symbol).font(.system(size: 11))
+                        Image(systemName: collection.symbol).font(.scaled(size: 11))
                         Text(collection.label)
                     } else {
                         Text(entry.collection)
@@ -87,7 +87,7 @@ struct GardenEntryView: View {
                                        face: GardenEntryFace, system: String) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                Image(systemName: system).font(.system(size: 13)).foregroundStyle(CarnetTheme.inkSoft)
+                Image(systemName: system).font(.scaled(size: 13)).foregroundStyle(CarnetTheme.inkSoft)
                 GridLabel(title)
                 Spacer(minLength: 0)
                 Text(face.file)
@@ -139,10 +139,10 @@ struct GardenEntryView: View {
     private func linkRow(_ title: String, system: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                Image(systemName: system).font(.system(size: 14))
+                Image(systemName: system).font(.scaled(size: 14))
                 Text(title).font(CarnetTheme.sans(14, weight: .medium))
                 Spacer()
-                Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold))
+                Image(systemName: "arrow.up.right").font(.scaled(size: 12, weight: .semibold))
                     .foregroundStyle(CarnetTheme.inkMute)
             }
             .foregroundStyle(CarnetTheme.ink)

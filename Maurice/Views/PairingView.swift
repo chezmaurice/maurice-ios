@@ -497,7 +497,7 @@ private struct ScannerSheet: View {
                 case .notDetermined:
                     VStack(spacing: 18) {
                         Image(systemName: "qrcode.viewfinder")
-                            .font(.system(size: 56, weight: .light))
+                            .font(.scaled(size: 56, weight: .light))
                             .foregroundStyle(.secondary)
                         Text(session.localized("scanner.camera_reason"))
                             .multilineTextAlignment(.center)
@@ -513,7 +513,7 @@ private struct ScannerSheet: View {
                 default:
                     VStack(spacing: 14) {
                         Image(systemName: "video.slash")
-                            .font(.system(size: 44, weight: .light))
+                            .font(.scaled(size: 44, weight: .light))
                             .foregroundStyle(.secondary)
                         Text(session.localized("scanner.camera_reason"))
                             .multilineTextAlignment(.center)

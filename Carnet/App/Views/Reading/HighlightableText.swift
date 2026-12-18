@@ -508,20 +508,20 @@ struct HighlightEditorSheet: View {
             if resonance != nil, !isEditing {
                 Button { picking = true } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: "leaf").font(.system(size: 13))
+                        Image(systemName: "leaf").font(.scaled(size: 13))
                         if let t = linkTarget {
                             Text(t.title).font(CarnetTheme.sans(13.5, weight: .semibold))
                             GridLabel("[[\(t.linkBasename)]]", size: 8.5, color: CarnetTheme.inkMute)
                             Spacer()
                             Button { linkTarget = nil } label: {
-                                Image(systemName: "xmark").font(.system(size: 11))
+                                Image(systemName: "xmark").font(.scaled(size: 11))
                                     .foregroundStyle(CarnetTheme.inkMute)
                             }.buttonStyle(.plain)
                         } else {
                             Text(L("reader.link_to")).font(CarnetTheme.sans(13.5, weight: .medium))
                                 .foregroundStyle(CarnetTheme.inkSoft)
                             Spacer()
-                            Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
+                            Image(systemName: "chevron.right").font(.scaled(size: 11, weight: .semibold))
                                 .foregroundStyle(CarnetTheme.inkMute)
                         }
                     }
@@ -546,7 +546,7 @@ struct HighlightEditorSheet: View {
                         MauriceMark(size: 22)
                         Text(L("reader.talk_over")).font(CarnetTheme.sans(13.5, weight: .medium))
                         Spacer()
-                        Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .semibold))
+                        Image(systemName: "arrow.up.right").font(.scaled(size: 11, weight: .semibold))
                             .foregroundStyle(CarnetTheme.inkMute)
                     }
                     .foregroundStyle(CarnetTheme.ink)
@@ -598,7 +598,7 @@ struct HighlightEditorSheet: View {
                 Spacer(minLength: 0)
                 if MauriceApp.installed {
                     Button { MauriceApp.open(conversation: c.id) } label: {
-                        Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold))
+                        Image(systemName: "arrow.up.right").font(.scaled(size: 12, weight: .semibold))
                             .foregroundStyle(CarnetTheme.inkSoft)
                             .frame(width: 32, height: 28)
                             .contentShape(Rectangle())

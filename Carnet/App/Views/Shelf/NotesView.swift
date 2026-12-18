@@ -58,7 +58,7 @@ struct NotesView: View {
 
     private var searchField: some View {
         HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").font(.system(size: 14)).foregroundStyle(CarnetTheme.inkMute)
+            Image(systemName: "magnifyingglass").font(.scaled(size: 14)).foregroundStyle(CarnetTheme.inkMute)
             TextField(L("notes.search_placeholder"), text: $query)
                 .font(CarnetTheme.sans(15))
                 .textInputAutocapitalization(.never)
@@ -226,7 +226,7 @@ private struct NoteRow: View {
                 .lineLimit(1)
             GridLabel(entry.kind.singular, size: 9)
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.system(size: 10)).foregroundStyle(CarnetTheme.inkHint)
+            Image(systemName: "chevron.right").font(.scaled(size: 10)).foregroundStyle(CarnetTheme.inkHint)
         }
     }
 }

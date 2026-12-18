@@ -201,7 +201,7 @@ private struct DomainRow: View {
             }
             Spacer(minLength: 0)
             if domain.isMine {
-                Image(systemName: "chevron.right").font(.system(size: 12)).foregroundStyle(CarnetTheme.inkMute)
+                Image(systemName: "chevron.right").font(.scaled(size: 12)).foregroundStyle(CarnetTheme.inkMute)
             }
         }
         .padding(.horizontal, CarnetTheme.pageHorizontalPadding)
@@ -235,7 +235,7 @@ private struct CompanionRow: View {
             if resolving {
                 ProgressView().controlSize(.small).tint(CarnetTheme.inkMute)
             } else if companion.bookId != nil {
-                Image(systemName: "chevron.right").font(.system(size: 12)).foregroundStyle(CarnetTheme.inkMute)
+                Image(systemName: "chevron.right").font(.scaled(size: 12)).foregroundStyle(CarnetTheme.inkMute)
             }
         }
         .padding(.horizontal, CarnetTheme.pageHorizontalPadding)
@@ -265,7 +265,7 @@ private struct OpenedConversationRow: View {
                 .padding(.top, 9)
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.system(size: 12)).foregroundStyle(CarnetTheme.inkMute)
+            Image(systemName: "chevron.right").font(.scaled(size: 12)).foregroundStyle(CarnetTheme.inkMute)
         }
         .padding(.horizontal, CarnetTheme.pageHorizontalPadding)
         .padding(.vertical, 15)

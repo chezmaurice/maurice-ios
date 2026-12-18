@@ -42,7 +42,7 @@ struct GardenView: View {
 
     private func iconChrome(_ systemName: String, on: Bool) -> some View {
         Image(systemName: systemName)
-            .font(.system(size: 14, weight: .regular))
+            .font(.scaled(size: 14, weight: .regular))
             .foregroundStyle(on ? CarnetTheme.accentInk : CarnetTheme.ink)
             .frame(width: 32, height: 32)
             .background(on ? CarnetTheme.accent : Color.clear)
@@ -246,7 +246,7 @@ private struct GardenEntryRow: View {
                     .lineLimit(2)
                 HStack(spacing: 6) {
                     if let collection {
-                        Image(systemName: collection.symbol).font(.system(size: 10))
+                        Image(systemName: collection.symbol).font(.scaled(size: 10))
                         Text(collection.label)
                     } else {
                         Text(entry.collection)

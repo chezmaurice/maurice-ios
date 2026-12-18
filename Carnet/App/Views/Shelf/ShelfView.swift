@@ -317,7 +317,7 @@ struct ShelfView: View {
 
     private var searchField: some View {
         HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").font(.system(size: 14)).foregroundStyle(CarnetTheme.inkMute)
+            Image(systemName: "magnifyingglass").font(.scaled(size: 14)).foregroundStyle(CarnetTheme.inkMute)
             TextField(L("link_book.search"), text: $query)
                 .font(CarnetTheme.sans(15))
                 .textInputAutocapitalization(.never)
@@ -498,7 +498,7 @@ struct ShelfView: View {
                         }
                         Spacer(minLength: 0)
                         Image(systemName: "gearshape")
-                            .font(.system(size: 15)).foregroundStyle(CarnetTheme.inkMute)
+                            .font(.scaled(size: 15)).foregroundStyle(CarnetTheme.inkMute)
                     }
                     .padding(.horizontal, 18).padding(.vertical, 12)
                     .contentShape(Rectangle())
@@ -526,7 +526,7 @@ struct ShelfView: View {
                          action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: system).font(.system(size: 15)).frame(width: 20)
+                Image(systemName: system).font(.scaled(size: 15)).frame(width: 20)
                 Text(title).font(CarnetTheme.sans(16.5, weight: current ? .semibold : .regular))
                 Spacer(minLength: 0)
                 if let count { GridLabel(count, size: 9.5) }
@@ -668,7 +668,7 @@ struct SwipeRow<Content: View>: View {
                 if let action {
                     HStack(spacing: 8) {
                         if offset < 0 { Spacer(minLength: 0) }
-                        Image(systemName: action.systemImage).font(.system(size: 17, weight: .medium))
+                        Image(systemName: action.systemImage).font(.scaled(size: 17, weight: .medium))
                         Text(action.title).font(CarnetTheme.sans(14, weight: .medium))
                         if offset > 0 { Spacer(minLength: 0) }
                     }
@@ -811,7 +811,7 @@ struct KindChip: View {
 
     var body: some View {
         HStack(spacing: 5) {
-            if on { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)) }
+            if on { Image(systemName: "checkmark").font(.scaled(size: 10, weight: .bold)) }
             Text(label).font(CarnetTheme.sans(13, weight: on ? .semibold : .regular))
             Text("\(count)").font(CarnetTheme.mono(9.5)).foregroundStyle(CarnetTheme.inkMute)
         }

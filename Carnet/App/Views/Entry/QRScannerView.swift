@@ -57,7 +57,7 @@ struct QRScannerView: View {
     private func explanation(asking: Bool) -> some View {
         VStack(spacing: 20) {
             Image(systemName: "qrcode.viewfinder")
-                .font(.system(size: 56, weight: .light))
+                .font(.scaled(size: 56, weight: .light))
                 .foregroundStyle(.secondary)
             Text(L("scanner.camera_reason"))
                 .font(.body)

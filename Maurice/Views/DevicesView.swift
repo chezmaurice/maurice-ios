@@ -84,7 +84,7 @@ struct DevicesView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text(session.localized("mydevices.caption"))
-                .font(.system(size: 12.5)).foregroundStyle(theme.inkSoft).lineSpacing(2)
+                .font(.scaled(size: 12.5)).foregroundStyle(theme.inkSoft).lineSpacing(2)
 
             if let sessions {
                 VStack(alignment: .leading, spacing: 0) {
@@ -101,8 +101,8 @@ struct DevicesView: View {
                     Button { confirmOthers = true } label: {
                         HStack(spacing: 6) {
                             if closingOthers { ProgressView().controlSize(.small) }
-                            Image(systemName: "rectangle.portrait.and.arrow.right").font(.system(size: 12))
-                            Text(session.localized("mydevices.close_others")).font(.system(size: 12, weight: .medium))
+                            Image(systemName: "rectangle.portrait.and.arrow.right").font(.scaled(size: 12))
+                            Text(session.localized("mydevices.close_others")).font(.scaled(size: 12, weight: .medium))
                         }
                         .foregroundStyle(Color.red.opacity(0.85))
                         .padding(.horizontal, 12).padding(.vertical, 6)
@@ -142,24 +142,24 @@ struct DevicesView: View {
         HStack(alignment: .top, spacing: 11) {
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(accent.opacity(0.14)).frame(width: 26, height: 26)
-                .overlay(Image(systemName: s.icon).font(.system(size: 13)).foregroundStyle(accent.legible(onDark: theme.isDark)))
+                .overlay(Image(systemName: s.icon).font(.scaled(size: 13)).foregroundStyle(accent.legible(onDark: theme.isDark)))
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 7) {
                     Text(s.family ?? session.localized("mydevices.unknown"))
-                        .font(.system(size: 13.5, weight: .medium)).foregroundStyle(theme.ink)
+                        .font(.scaled(size: 13.5, weight: .medium)).foregroundStyle(theme.ink)
                     if s.current {
                         Text(session.localized("mydevices.this"))
-                            .font(.system(size: 10.5, weight: .medium))
+                            .font(.scaled(size: 10.5, weight: .medium))
                             .foregroundStyle(accent.legible(onDark: theme.isDark))
                             .padding(.horizontal, 6).padding(.vertical, 2)
                             .background(accent.opacity(0.14), in: Capsule())
                     }
                 }
                 if let detail = s.detail {
-                    Text(detail).font(.system(size: 11.5)).foregroundStyle(theme.inkSoft)
+                    Text(detail).font(.scaled(size: 11.5)).foregroundStyle(theme.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Text(usage(s)).font(.system(size: 11.5)).foregroundStyle(theme.inkMute)
+                Text(usage(s)).font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
@@ -167,7 +167,7 @@ struct DevicesView: View {
                 Button { closing = s } label: {
                     HStack(spacing: 5) {
                         if busy == s.id { ProgressView().controlSize(.small) }
-                        Text(session.localized("mydevices.disconnect")).font(.system(size: 12, weight: .medium))
+                        Text(session.localized("mydevices.disconnect")).font(.scaled(size: 12, weight: .medium))
                     }
                     .foregroundStyle(Color.red.opacity(0.85))
                 }
@@ -179,7 +179,7 @@ struct DevicesView: View {
     }
 
     private func note(_ text: String, ok: Bool = false, bad: Bool = false) -> some View {
-        Text(text).font(.system(size: 11.5)).foregroundStyle(bad ? .red : ok ? .green : theme.inkSoft)
+        Text(text).font(.scaled(size: 11.5)).foregroundStyle(bad ? .red : ok ? .green : theme.inkSoft)
     }
 
     /// "Last used 3 days ago" — or, for a session never used since it was

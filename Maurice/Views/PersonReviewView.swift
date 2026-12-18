@@ -209,8 +209,8 @@ struct ReviewCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Image(systemName: "checkmark.seal").font(.system(size: 11))
-                Text(L("review.heading")).font(.system(size: 12, weight: .medium))
+                Image(systemName: "checkmark.seal").font(.scaled(size: 11))
+                Text(L("review.heading")).font(.scaled(size: 12, weight: .medium))
             }
             .foregroundStyle(theme.inkSoft)
 
@@ -234,16 +234,16 @@ struct ReviewCard: View {
         let remaining = left[row.id] ?? row.labels.count
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: remaining == 0 ? "checkmark.circle.fill" : "person.crop.circle")
-                .font(.system(size: 13))
+                .font(.scaled(size: 13))
                 .foregroundStyle(remaining == 0 ? theme.inkMute : theme.inkSoft)
             VStack(alignment: .leading, spacing: 2) {
-                Text(row.title).font(.system(size: 14, weight: .medium)).foregroundStyle(theme.ink)
+                Text(row.title).font(.scaled(size: 14, weight: .medium)).foregroundStyle(theme.ink)
                 Text(summary(row, remaining: remaining))
-                    .font(.system(size: 12)).foregroundStyle(theme.inkMute)
+                    .font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
                     .lineLimit(2)
             }
             Spacer(minLength: 4)
-            Image(systemName: "chevron.right").font(.system(size: 11)).foregroundStyle(theme.inkMute)
+            Image(systemName: "chevron.right").font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
         }
         .contentShape(Rectangle())
     }
@@ -386,18 +386,18 @@ struct PersonReviewView: View {
     private func header(_ m: PersonReviewModel) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(m.title)
-                .font(.system(size: 24, design: .serif))
+                .font(.scaled(size: 24, design: .serif))
                 .foregroundStyle(theme.ink)
             if m.byMaurice {
-                Text(L("review.by_maurice")).font(.system(size: 13)).foregroundStyle(theme.inkMute)
+                Text(L("review.by_maurice")).font(.scaled(size: 13)).foregroundStyle(theme.inkMute)
             }
             if m.pending > 0 {
                 let count = Text(m.pending == 1 ? L("review.one_item") : L("review.items", m.pending))
-                    .font(.system(size: 13, weight: .medium)).foregroundStyle(theme.inkSoft)
+                    .font(.scaled(size: 13, weight: .medium)).foregroundStyle(theme.inkSoft)
                 let all = Button {
                     Task { await act(target: "all", action: "confirm", id: nil) }
                 } label: {
-                    Text(L("review.confirm_all")).font(.system(size: 13, weight: .medium)).lineLimit(1)
+                    Text(L("review.confirm_all")).font(.scaled(size: 13, weight: .medium)).lineLimit(1)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(accent)
@@ -419,7 +419,7 @@ struct PersonReviewView: View {
             } else {
                 HStack(spacing: 10) {
                     Label(L("review.all_checked"), systemImage: "checkmark.circle.fill")
-                        .font(.system(size: 13)).foregroundStyle(theme.inkMute)
+                        .font(.scaled(size: 13)).foregroundStyle(theme.inkMute)
                     if working { ProgressView().controlSize(.small) }
                 }
             }
@@ -427,19 +427,19 @@ struct PersonReviewView: View {
                 withAnimation { showSources.toggle() }
             } label: {
                 Label(L(showSources ? "review.hide_sources" : "review.show_sources"), systemImage: "envelope")
-                    .font(.system(size: 12))
+                    .font(.scaled(size: 12))
             }
             .buttonStyle(.plain)
             .foregroundStyle(theme.inkSoft)
             if let f = failed {
-                Text(f).font(.system(size: 12)).foregroundStyle(.red)
+                Text(f).font(.scaled(size: 12)).foregroundStyle(.red)
             }
         }
     }
 
     private func sectionTitle(_ key: String) -> some View {
         Text(L(key))
-            .font(.system(size: 12, weight: .semibold))
+            .font(.scaled(size: 12, weight: .semibold))
             .textCase(.uppercase)
             .tracking(0.6)
             .foregroundStyle(theme.inkMute)
@@ -454,7 +454,7 @@ struct PersonReviewView: View {
                         markdown(text)
                         if m.relation.since != nil || m.relation.until != nil {
                             Text("\(m.relation.since ?? "?") → \(m.relation.until ?? "…")")
-                                .font(.system(size: 12)).foregroundStyle(theme.inkMute)
+                                .font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
                         }
                     }
                 } actions: {
@@ -463,7 +463,7 @@ struct PersonReviewView: View {
                              reject: (L("review.reject_relation.title"), L("review.reject_relation.message")))
                 }
             } else {
-                Text(L("review.no_relation")).font(.system(size: 13)).foregroundStyle(theme.inkMute)
+                Text(L("review.no_relation")).font(.scaled(size: 13)).foregroundStyle(theme.inkMute)
             }
             // A revision of the confirmed relation: beside it, never in its
             // place, until the member takes it or leaves it.
@@ -471,11 +471,11 @@ struct PersonReviewView: View {
                 element(status: "pending") {
                     VStack(alignment: .leading, spacing: 6) {
                         Label(L("review.proposed"), systemImage: "arrow.triangle.2.circlepath")
-                            .font(.system(size: 12, weight: .semibold)).foregroundStyle(accent)
+                            .font(.scaled(size: 12, weight: .semibold)).foregroundStyle(accent)
                         markdown(p.text)
                         if p.since != nil || p.until != nil {
                             Text("\(p.since ?? "?") → \(p.until ?? "…")")
-                                .font(.system(size: 12)).foregroundStyle(theme.inkMute)
+                                .font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
                         }
                     }
                 } actions: {
@@ -503,15 +503,15 @@ struct PersonReviewView: View {
             ForEach(Array(m.identities.enumerated()), id: \.element.address) { n, i in
                 element(status: i.status) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(i.address).font(.system(size: 14, design: .monospaced)).foregroundStyle(theme.ink)
+                        Text(i.address).font(.scaled(size: 14, design: .monospaced)).foregroundStyle(theme.ink)
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
                         if !i.mailboxes.isEmpty {
                             Text(L("review.mailboxes", i.mailboxes.joined(separator: ", ")))
-                                .font(.system(size: 12)).foregroundStyle(theme.inkMute)
+                                .font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
                         }
                         if let c = i.conflict {
-                            Text(conflictText(c)).font(.system(size: 12)).foregroundStyle(.orange)
+                            Text(conflictText(c)).font(.scaled(size: 12)).foregroundStyle(.orange)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -531,7 +531,7 @@ struct PersonReviewView: View {
                 element(status: f.status) {
                     VStack(alignment: .leading, spacing: 6) {
                         if !f.summary.isEmpty {
-                            Text(f.summary).font(.system(size: 12, weight: .medium)).foregroundStyle(theme.inkSoft)
+                            Text(f.summary).font(.scaled(size: 12, weight: .medium)).foregroundStyle(theme.inkSoft)
                         }
                         markdown(f.body)
                     }
@@ -558,7 +558,7 @@ struct PersonReviewView: View {
         Button(role: .destructive) {
             asking = Asking(target: "fiche", id: nil, title: L("review.reject_fiche.title"), message: L("review.reject_fiche.message"))
         } label: {
-            Text(L("review.not_person")).font(.system(size: 13))
+            Text(L("review.not_person")).font(.scaled(size: 13))
         }
         .buttonStyle(.bordered)
         .padding(.top, 4)
@@ -625,7 +625,7 @@ struct PersonReviewView: View {
         default: ("review.status.confirmed", "checkmark.circle")
         }
         return Label(L(key), systemImage: symbol)
-            .font(.system(size: 12))
+            .font(.scaled(size: 12))
             .foregroundStyle(status == "pending" ? Color.orange : theme.inkMute)
     }
 
@@ -719,9 +719,9 @@ private struct EditElementSheet: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 10) {
-                Text(L("review.edit.hint")).font(.system(size: 12)).foregroundStyle(theme.inkMute)
+                Text(L("review.edit.hint")).font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
                 TextEditor(text: $text)
-                    .font(.system(size: 14, design: .monospaced))
+                    .font(.scaled(size: 14, design: .monospaced))
                     .scrollContentBackground(.hidden)
                     .padding(8)
                     .background(RoundedRectangle(cornerRadius: 8).fill(theme.inkMute.opacity(0.06)))

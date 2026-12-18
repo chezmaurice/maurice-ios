@@ -420,7 +420,7 @@ private struct TickRow: View {
         Button { action?() } label: {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Image(systemName: glyph)
-                    .font(.system(size: 16))
+                    .font(.scaled(size: 16))
                     .foregroundStyle(state == .disabled ? CarnetTheme.inkHint : CarnetTheme.ink)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
@@ -559,7 +559,7 @@ struct GivePreview: View {
                     Text(export.title).font(CarnetTheme.sans(14)).foregroundStyle(CarnetTheme.inkSoft)
                 } else {
                     Text(text)
-                        .font(.system(size: 15, design: .serif))
+                        .font(.scaled(size: 15, design: .serif))
                         .foregroundStyle(CarnetTheme.ink)
                         .lineLimit(fullText ? nil : 8)
                         .fixedSize(horizontal: false, vertical: true)

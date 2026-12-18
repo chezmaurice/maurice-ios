@@ -58,9 +58,9 @@ struct BudgetToast: View {
             HStack(spacing: 10) {
                 BudgetRing(left: Double(percent) / 100, accent: session.activeDeviceUser?.color ?? .blue, size: 20)
                 Text(session.localized("budget.toast.title", percent))
-                    .font(.system(size: 13, weight: .medium)).foregroundStyle(theme.ink)
+                    .font(.scaled(size: 13, weight: .medium)).foregroundStyle(theme.ink)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(theme.inkMute)
+                    .font(.scaled(size: 11, weight: .semibold)).foregroundStyle(theme.inkMute)
             }
             .padding(.leading, 12).padding(.trailing, 16).padding(.vertical, 9)
             .contentShape(Capsule())

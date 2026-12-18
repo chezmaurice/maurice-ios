@@ -141,17 +141,17 @@ struct DomainEditor: View {
     private var header: some View {
         HStack(spacing: 14) {
             Button { domains.backToList() } label: {
-                Image(systemName: "chevron.left").font(.system(size: 15, weight: .medium))
+                Image(systemName: "chevron.left").font(.scaled(size: 15, weight: .medium))
                     .foregroundStyle(theme.ink)
             }
             .buttonStyle(.plain)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(isEdit ? session.localized("persona.header.edit") : session.localized("persona.header.new"))
-                    .font(.system(size: 9, design: .monospaced)).tracking(0.8)
+                    .font(.scaled(size: 9, design: .monospaced)).tracking(0.8)
                     .foregroundStyle(theme.inkMute)
                 Text(draft.name.isEmpty ? session.localized("persona.header.untitled") : draft.name)
-                    .font(.system(size: 18, design: .serif))
+                    .font(.scaled(size: 18, design: .serif))
                     .foregroundStyle(draft.name.isEmpty ? theme.inkMute : theme.ink)
                     .lineLimit(1)
             }
@@ -160,7 +160,7 @@ struct DomainEditor: View {
 
             if isEdit {
                 Button(role: .destructive) { confirmDelete = true } label: {
-                    Image(systemName: "trash").font(.system(size: 16))
+                    Image(systemName: "trash").font(.scaled(size: 16))
                         .foregroundStyle(deleteTint)
                         .frame(width: 32, height: 32)
                 }
@@ -171,7 +171,7 @@ struct DomainEditor: View {
 
             Button { save() } label: {
                 Text(isEdit ? session.localized("common.save") : session.localized("common.create"))
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.scaled(size: 14, weight: .semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 18).padding(.vertical, 8)
                     .background(canSave ? accent : theme.inkMute.opacity(0.4))
@@ -222,14 +222,14 @@ struct DomainEditor: View {
                     VStack(alignment: .leading, spacing: 8) {
                         TextField(session.localized("persona.field.name"), text: $draft.name)
                             .textFieldStyle(.plain)
-                            .font(.system(size: 20, design: .serif))
+                            .font(.scaled(size: 20, design: .serif))
                             .foregroundStyle(theme.ink)
                             .focused($focus, equals: .name)
                             .submitLabel(.next)
                             .onSubmit { focus = .tagline }
                         TextField(session.localized("persona.field.tagline"), text: $draft.tagline)
                             .textFieldStyle(.plain)
-                            .font(.system(size: 13))
+                            .font(.scaled(size: 13))
                             .foregroundStyle(theme.inkSoft)
                             .focused($focus, equals: .tagline)
                     }
@@ -241,7 +241,7 @@ struct DomainEditor: View {
 
                 if let saveProblem {
                     Text(saveProblem)
-                        .font(.system(size: 12))
+                        .font(.scaled(size: 12))
                         .foregroundStyle(.red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -260,7 +260,7 @@ struct DomainEditor: View {
                     kindChoice("companion", session.localized("persona.kind.companion"))
                 }
                 Text(session.localized("persona.kind.hint"))
-                    .font(.system(size: 11)).foregroundStyle(theme.inkMute)
+                    .font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -274,7 +274,7 @@ struct DomainEditor: View {
                 let on = draft.symbol == symbol
                 Button { draft.icon = symbol } label: {
                     Image(systemName: symbol)
-                        .font(.system(size: 15, weight: .medium))
+                        .font(.scaled(size: 15, weight: .medium))
                         .foregroundStyle(on ? accent.legible(onDark: theme.isDark) : theme.inkSoft)
                         .frame(width: 36, height: 36)
                         .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(on ? accent.opacity(0.14) : theme.bg))
@@ -291,7 +291,7 @@ struct DomainEditor: View {
         let on = draft.kind == value
         return Button { draft.kind = value } label: {
             Text(label)
-                .font(.system(size: 11, weight: on ? .medium : .regular))
+                .font(.scaled(size: 11, weight: on ? .medium : .regular))
                 .foregroundStyle(on ? accent.legible(onDark: theme.isDark) : theme.inkSoft)
                 .padding(.horizontal, 11).padding(.vertical, 6)
                 .background(Capsule().fill(on ? accent.opacity(0.1) : theme.bg))
@@ -330,7 +330,7 @@ struct DomainEditor: View {
                         HStack(spacing: 8) {
                             ProviderBadge(provider: provider, size: 20)
                             Text(ProviderStyle.name(provider))
-                                .font(.system(size: 10, design: .monospaced)).tracking(0.8)
+                                .font(.scaled(size: 10, design: .monospaced)).tracking(0.8)
                                 .foregroundStyle(theme.inkSoft)
                             Spacer()
                         }
@@ -368,7 +368,7 @@ struct DomainEditor: View {
         Section(number: number(3), title: session.localized("persona.section.instructions"), theme: theme) {
             VStack(alignment: .leading, spacing: 14) {
                 TextEditor(text: $draft.prompt)
-                    .font(.system(size: 13.5))
+                    .font(.scaled(size: 13.5))
                     .foregroundStyle(theme.ink)
                     .focused($focus, equals: .prompt)
                     .scrollContentBackground(.hidden)
@@ -379,7 +379,7 @@ struct DomainEditor: View {
                     .overlay(alignment: .topLeading) {
                         if draft.prompt.isEmpty {
                             Text(session.localized("persona.instructions.placeholder"))
-                                .font(.system(size: 13.5)).foregroundStyle(theme.inkMute)
+                                .font(.scaled(size: 13.5)).foregroundStyle(theme.inkMute)
                                 .padding(.horizontal, 15).padding(.vertical, 18)
                                 .allowsHitTesting(false)
                         }
@@ -389,15 +389,15 @@ struct DomainEditor: View {
                     fieldLabel(session.localized("persona.field.creativity"))
                     Spacer()
                     Text(creativityLabel(draft.temp))
-                        .font(.system(size: 10.5, design: .monospaced)).foregroundStyle(accent.legible(onDark: theme.isDark))
+                        .font(.scaled(size: 10.5, design: .monospaced)).foregroundStyle(accent.legible(onDark: theme.isDark))
                 }
                 Slider(value: $draft.temp, in: 0...1, step: 0.05).tint(accent.legible(onDark: theme.isDark))
                 HStack {
-                    Text(session.localized("persona.creativity.precise")).font(.system(size: 9, design: .monospaced)).foregroundStyle(theme.inkMute)
+                    Text(session.localized("persona.creativity.precise")).font(.scaled(size: 9, design: .monospaced)).foregroundStyle(theme.inkMute)
                     Spacer()
-                    Text(session.localized("persona.creativity.balanced")).font(.system(size: 9, design: .monospaced)).foregroundStyle(theme.inkMute)
+                    Text(session.localized("persona.creativity.balanced")).font(.scaled(size: 9, design: .monospaced)).foregroundStyle(theme.inkMute)
                     Spacer()
-                    Text(session.localized("persona.creativity.creative")).font(.system(size: 9, design: .monospaced)).foregroundStyle(theme.inkMute)
+                    Text(session.localized("persona.creativity.creative")).font(.scaled(size: 9, design: .monospaced)).foregroundStyle(theme.inkMute)
                 }
 
                 // The reasoning switch, only where the roster says the model
@@ -413,7 +413,7 @@ struct DomainEditor: View {
                         reasoningChoice(true)
                     }
                     Text(session.localized("persona.reasoning.hint"))
-                        .font(.system(size: 11)).foregroundStyle(theme.inkMute)
+                        .font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
                 }
             }
         }
@@ -428,7 +428,7 @@ struct DomainEditor: View {
         let on = draft.thinking == value
         return Button { draft.thinking = value } label: {
             Text(reasoningLabel(value))
-                .font(.system(size: 11, weight: on ? .medium : .regular))
+                .font(.scaled(size: 11, weight: on ? .medium : .regular))
                 .foregroundStyle(on ? accent.legible(onDark: theme.isDark) : theme.inkSoft)
                 .padding(.horizontal, 11).padding(.vertical, 6)
                 .background(Capsule().fill(on ? accent.opacity(0.1) : theme.bg))
@@ -443,7 +443,7 @@ struct DomainEditor: View {
         Section(number: number(4), title: session.localized("persona.section.context"), theme: theme) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(session.localized("persona.context.description"))
-                    .font(.system(size: 11)).foregroundStyle(theme.inkSoft)
+                    .font(.scaled(size: 11)).foregroundStyle(theme.inkSoft)
                 ContextTray(accent: accent, onAddMore: { showAddContext = true })
                     .environment(ctx)
             }
@@ -462,7 +462,7 @@ struct DomainEditor: View {
             VStack(alignment: .leading, spacing: 12) {
                 if modelIsLocal {
                     Text(session.localized("persona.tools.local_hint"))
-                        .font(.system(size: 10.5)).foregroundStyle(theme.inkMute)
+                        .font(.scaled(size: 10.5)).foregroundStyle(theme.inkMute)
                 }
                 ToolFamilyPicker(
                     families: store.families,
@@ -477,7 +477,7 @@ struct DomainEditor: View {
     }
 
     private func fieldLabel(_ text: String) -> some View {
-        Text(text).font(.system(size: 9, design: .monospaced)).tracking(0.8)
+        Text(text).font(.scaled(size: 9, design: .monospaced)).tracking(0.8)
             .foregroundStyle(theme.inkMute)
     }
 
@@ -531,11 +531,11 @@ private struct Section<Content: View>: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 Text("\(number)")
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                    .font(.scaled(size: 10, weight: .semibold, design: .monospaced))
                     .foregroundStyle(theme.inkMute)
                     .frame(width: 18, height: 18)
                     .overlay(Circle().strokeBorder(theme.ruleHard, lineWidth: 0.5))
-                Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(theme.ink)
+                Text(title).font(.scaled(size: 15, weight: .semibold)).foregroundStyle(theme.ink)
             }
             content()
         }
@@ -666,15 +666,15 @@ private struct ModelCard: View {
                     .padding(.top, 2)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
-                        Text(model.name).font(.system(size: 14, weight: .medium)).foregroundStyle(theme.ink)
+                        Text(model.name).font(.scaled(size: 14, weight: .medium)).foregroundStyle(theme.ink)
                         Text(model.isLocal ? session.localized("model.ondevice") : session.localized("model.cloud"))
-                            .font(.system(size: 8.5, design: .monospaced)).tracking(0.5)
+                            .font(.scaled(size: 8.5, design: .monospaced)).tracking(0.5)
                             .padding(.horizontal, 5).padding(.vertical, 1.5)
                             .foregroundStyle(theme.inkSoft)
                             .overlay(Capsule().strokeBorder(theme.ruleHard, lineWidth: 0.5))
                     }
-                    Text(model.desc).font(.system(size: 11.5)).foregroundStyle(theme.inkSoft)
-                    Text(model.sub).font(.system(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+                    Text(model.desc).font(.scaled(size: 11.5)).foregroundStyle(theme.inkSoft)
+                    Text(model.sub).font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
                 }
                 Spacer()
             }
@@ -711,9 +711,9 @@ struct ToolFamilyPicker: View {
         VStack(alignment: .leading, spacing: 16) {
             if !alwaysOn.isEmpty {
                 HStack(spacing: 6) {
-                    Image(systemName: "bolt.fill").font(.system(size: 9)).foregroundStyle(Color(hex: "3d6b4f").legible(onDark: theme.isDark))
+                    Image(systemName: "bolt.fill").font(.scaled(size: 9)).foregroundStyle(Color(hex: "3d6b4f").legible(onDark: theme.isDark))
                     Text(session.localized("tools.always_on", alwaysOn.map(\.title).joined(separator: " · ")))
-                        .font(.system(size: 10.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+                        .font(.scaled(size: 10.5, design: .monospaced)).foregroundStyle(theme.inkMute)
                 }
             }
 
@@ -724,7 +724,7 @@ struct ToolFamilyPicker: View {
                     grid(experimental).padding(.top, 8)
                 } label: {
                     Text(session.localized("tools.section.experimental", experimental.count))
-                        .font(.system(size: 9, design: .monospaced)).tracking(0.8)
+                        .font(.scaled(size: 9, design: .monospaced)).tracking(0.8)
                         .foregroundStyle(theme.inkMute)
                 }
                 .tint(theme.inkSoft)
@@ -735,7 +735,7 @@ struct ToolFamilyPicker: View {
     @ViewBuilder private func section(_ title: String, _ items: [ToolFamily]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title.uppercased())
-                .font(.system(size: 9, design: .monospaced)).tracking(0.8).foregroundStyle(theme.inkMute)
+                .font(.scaled(size: 9, design: .monospaced)).tracking(0.8).foregroundStyle(theme.inkMute)
             grid(items)
         }
     }
@@ -749,18 +749,18 @@ struct ToolFamilyPicker: View {
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: f.icon)
-                            .font(.system(size: 13)).frame(width: 18)
+                            .font(.scaled(size: 13)).frame(width: 18)
                             .foregroundStyle(on ? accent : theme.inkMute)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(f.title).font(.system(size: 12.5, weight: .medium))
+                            Text(f.title).font(.scaled(size: 12.5, weight: .medium))
                                 .foregroundStyle(theme.ink).lineLimit(1)
                             Text(f.count == 1 ? session.localized("tools.count.one", f.count) : session.localized("tools.count.other", f.count))
-                                .font(.system(size: 9, design: .monospaced)).foregroundStyle(theme.inkMute)
+                                .font(.scaled(size: 9, design: .monospaced)).foregroundStyle(theme.inkMute)
                         }
                         Spacer(minLength: 0)
                         if on {
                             Image(systemName: "checkmark")
-                                .font(.system(size: 10, weight: .bold)).foregroundStyle(accent.legible(onDark: theme.isDark))
+                                .font(.scaled(size: 10, weight: .bold)).foregroundStyle(accent.legible(onDark: theme.isDark))
                         }
                     }
                     .padding(.horizontal, 10).padding(.vertical, 8)
@@ -790,16 +790,16 @@ struct DomainPreview: View {
                 DomainMark(maurice: draft, size: 44)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(session.localized(draft.kind == "companion" ? "domains.kicker.companion" : "domains.kicker.domain"))
-                        .font(.system(size: 9, design: .monospaced)).tracking(0.8)
+                        .font(.scaled(size: 9, design: .monospaced)).tracking(0.8)
                         .foregroundStyle(theme.inkMute)
                     Text(draft.name.isEmpty ? session.localized("persona.preview.untitled") : draft.name)
-                        .font(.system(size: 19, design: .serif))
+                        .font(.scaled(size: 19, design: .serif))
                         .foregroundStyle(draft.name.isEmpty ? theme.inkMute : theme.ink)
                         .lineLimit(2)
                 }
             }
             Text(draft.tagline.isEmpty ? excerpt(draft.prompt) : draft.tagline)
-                .font(.system(size: 12))
+                .font(.scaled(size: 12))
                 .foregroundStyle(theme.inkSoft)
                 .lineLimit(3)
 
@@ -825,10 +825,10 @@ struct DomainPreview: View {
     private func previewRow(_ label: String, _ value: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Text(label.uppercased())
-                .font(.system(size: 9, design: .monospaced)).tracking(0.6)
+                .font(.scaled(size: 9, design: .monospaced)).tracking(0.6)
                 .foregroundStyle(theme.inkMute)
                 .frame(width: 78, alignment: .leading)
-            Text(value).font(.system(size: 12)).foregroundStyle(theme.ink)
+            Text(value).font(.scaled(size: 12)).foregroundStyle(theme.ink)
             Spacer(minLength: 0)
         }
     }

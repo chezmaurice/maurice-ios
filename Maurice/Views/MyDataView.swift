@@ -186,13 +186,13 @@ struct MyDataView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text(session.localized("mydata.caption"))
-                .font(.system(size: 12.5)).foregroundStyle(theme.inkSoft).lineSpacing(2)
+                .font(.scaled(size: 12.5)).foregroundStyle(theme.inkSoft).lineSpacing(2)
 
             // What the publisher does with the data, one tap away where the
             // member manages it (App Review 5.1.1(i)).
             Link(destination: SafetyLinks.privacy) {
                 Label(session.localized("mydata.privacy"), systemImage: "hand.raised.square")
-                    .font(.system(size: 12.5, weight: .medium))
+                    .font(.scaled(size: 12.5, weight: .medium))
             }
             .tint(accent.legible(onDark: theme.isDark))
 
@@ -243,9 +243,9 @@ struct MyDataView: View {
                     Toggle(isOn: Binding(get: { exportConversations }, set: { on in Task { await setExportConversations(on) } })) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(session.localized("mydata.clone.conversations"))
-                                .font(.system(size: 12, weight: .medium)).foregroundStyle(theme.ink)
+                                .font(.scaled(size: 12, weight: .medium)).foregroundStyle(theme.ink)
                             Text(session.localized("mydata.clone.conversations_note"))
-                                .font(.system(size: 11)).foregroundStyle(theme.inkSoft)
+                                .font(.scaled(size: 11)).foregroundStyle(theme.inkSoft)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -253,10 +253,10 @@ struct MyDataView: View {
                     .controlSize(.small)
                     .tint(accent)
                     Text(session.localized("mydata.clone.howto"))
-                        .font(.system(size: 11.5)).foregroundStyle(theme.inkSoft).lineSpacing(1)
+                        .font(.scaled(size: 11.5)).foregroundStyle(theme.inkSoft).lineSpacing(1)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(session.localized("mydata.clone.warning"))
-                        .font(.system(size: 11.5, weight: .medium)).foregroundStyle(theme.ink).lineSpacing(1)
+                        .font(.scaled(size: 11.5, weight: .medium)).foregroundStyle(theme.ink).lineSpacing(1)
                         .fixedSize(horizontal: false, vertical: true)
                     action(icon: "arrow.triangle.2.circlepath", label: session.localized("mydata.clone.rotate"),
                            busy: clonePhase == .loading) { Task { await loadGit(rotate: true) } }
@@ -311,7 +311,7 @@ struct MyDataView: View {
             }
 
             Text(session.localized("mydata.backups"))
-                .font(.system(size: 11.5)).foregroundStyle(theme.inkMute).lineSpacing(1)
+                .font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute).lineSpacing(1)
         }
         .sheet(item: $erasing) { scope in
             EraseConfirmSheet(scope: scope, accent: accent) { answer in
@@ -330,8 +330,8 @@ struct MyDataView: View {
 
     private func card<Content: View>(title: String, text: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.system(size: 13.5, weight: .medium)).foregroundStyle(theme.ink)
-            Text(text).font(.system(size: 11.5)).foregroundStyle(theme.inkSoft).lineSpacing(1)
+            Text(title).font(.scaled(size: 13.5, weight: .medium)).foregroundStyle(theme.ink)
+            Text(text).font(.scaled(size: 11.5)).foregroundStyle(theme.inkSoft).lineSpacing(1)
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -345,8 +345,8 @@ struct MyDataView: View {
         return Button(action: run) {
             HStack(spacing: 6) {
                 if busy { ProgressView().controlSize(.small) }
-                Image(systemName: icon).font(.system(size: 12))
-                Text(label).font(.system(size: 12, weight: .medium))
+                Image(systemName: icon).font(.scaled(size: 12))
+                Text(label).font(.scaled(size: 12, weight: .medium))
             }
             .foregroundStyle(tint)
             .padding(.horizontal, 12).padding(.vertical, 6)
@@ -357,16 +357,16 @@ struct MyDataView: View {
     }
 
     private func line(_ text: String, ok: Bool = false, bad: Bool = false) -> some View {
-        Text(text).font(.system(size: 11.5)).foregroundStyle(bad ? .red : ok ? .green : theme.inkSoft)
+        Text(text).font(.scaled(size: 11.5)).foregroundStyle(bad ? .red : ok ? .green : theme.inkSoft)
     }
 
     /// One line of the clone card: a label, the value (or a shortened form of
     /// it), and a button copying the whole value.
     private func cloneField(_ label: String, _ value: String, shown: String? = nil) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(label).font(.system(size: 11.5)).foregroundStyle(theme.inkSoft)
+            Text(label).font(.scaled(size: 11.5)).foregroundStyle(theme.inkSoft)
                 .frame(minWidth: 70, alignment: .leading)
-            Text(shown ?? value).font(.system(size: 11.5, design: .monospaced)).foregroundStyle(theme.ink)
+            Text(shown ?? value).font(.scaled(size: 11.5, design: .monospaced)).foregroundStyle(theme.ink)
                 .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
             Spacer(minLength: 4)
             Button {
@@ -374,7 +374,7 @@ struct MyDataView: View {
                 copied = value
             } label: {
                 Text(session.localized(copied == value ? "mydata.clone.copied" : "mydata.clone.copy"))
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.scaled(size: 11, weight: .medium))
                     .foregroundStyle(accent.legible(onDark: theme.isDark))
             }
             .buttonStyle(.plain)
@@ -488,14 +488,14 @@ private struct EraseConfirmSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(session.localized(scope == .account ? "mydata.delete.title" : "mydata.erase.title"))
-                .font(.system(size: 16, weight: .semibold)).foregroundStyle(theme.ink)
+                .font(.scaled(size: 16, weight: .semibold)).foregroundStyle(theme.ink)
             Text(session.localized(scope == .account ? "mydata.confirm.account" : "mydata.confirm.data"))
-                .font(.system(size: 12.5)).foregroundStyle(theme.inkSoft).lineSpacing(2)
+                .font(.scaled(size: 12.5)).foregroundStyle(theme.inkSoft).lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(session.localized("mydata.confirm.type", username))
-                    .font(.system(size: 11.5)).foregroundStyle(theme.inkSoft)
+                    .font(.scaled(size: 11.5)).foregroundStyle(theme.inkSoft)
                 TextField(username, text: $confirm)
                     .textFieldStyle(.roundedBorder)
                     .autocorrectionDisabled()
@@ -507,7 +507,7 @@ private struct EraseConfirmSheet: View {
             }
 
             if let failure {
-                Text(failure).font(.system(size: 11.5)).foregroundStyle(.red)
+                Text(failure).font(.scaled(size: 11.5)).foregroundStyle(.red)
             }
 
             HStack {

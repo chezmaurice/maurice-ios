@@ -25,13 +25,13 @@ struct LifeFactCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Image(systemName: "sparkles").font(.system(size: 11))
-                Text(L("fact.heading")).font(.system(size: 12, weight: .medium))
+                Image(systemName: "sparkles").font(.scaled(size: 11))
+                Text(L("fact.heading")).font(.scaled(size: 12, weight: .medium))
             }
             .foregroundStyle(theme.inkSoft)
 
             Text(text)
-                .font(.system(size: 14))
+                .font(.scaled(size: 14))
                 .foregroundStyle(theme.ink)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -42,7 +42,7 @@ struct LifeFactCard: View {
             }
 
             if failed {
-                Text(L("fact.failed")).font(.system(size: 11)).foregroundStyle(.red)
+                Text(L("fact.failed")).font(.scaled(size: 11)).foregroundStyle(.red)
             }
         }
         .padding(12)
@@ -52,8 +52,8 @@ struct LifeFactCard: View {
 
     private func settled(_ label: String, _ symbol: String) -> some View {
         HStack(spacing: 5) {
-            Image(systemName: symbol).font(.system(size: 11))
-            Text(label).font(.system(size: 12))
+            Image(systemName: symbol).font(.scaled(size: 11))
+            Text(label).font(.scaled(size: 12))
         }
         .foregroundStyle(theme.inkMute)
     }
@@ -62,12 +62,12 @@ struct LifeFactCard: View {
     private var buttons: some View {
         HStack(spacing: 10) {
             Button { decide(keep: true) } label: {
-                Text(L("fact.keep")).font(.system(size: 13, weight: .medium))
+                Text(L("fact.keep")).font(.scaled(size: 13, weight: .medium))
             }
             .buttonStyle(.borderedProminent)
             .tint(accent)
             Button { decide(keep: false) } label: {
-                Text(L("fact.dismiss")).font(.system(size: 13))
+                Text(L("fact.dismiss")).font(.scaled(size: 13))
             }
             .buttonStyle(.bordered)
             .tint(theme.inkMute)

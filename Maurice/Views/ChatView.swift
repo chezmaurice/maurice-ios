@@ -524,7 +524,7 @@ struct ChatView: View {
                             scrollToBottom(proxy)
                         } label: {
                             Image(systemName: "arrow.down")
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.scaled(size: 14, weight: .semibold))
                                 .foregroundStyle(theme.inkSoft)
                                 .frame(width: 36, height: 36)
                                 .contentShape(Circle())
@@ -985,7 +985,7 @@ private struct EmptyConversationHeader: View {
         HStack(spacing: 11) {
             Button { onOpenSidebar() } label: {
                 Image(systemName: "sidebar.left")
-                    .font(.system(size: 17, weight: .medium))
+                    .font(.scaled(size: 17, weight: .medium))
                     .foregroundStyle(theme.inkSoft)
                     .frame(width: 44, height: 44)
                     .contentShape(Circle())
@@ -1020,7 +1020,7 @@ private struct ConversationHeaderView: View {
             HStack(spacing: 0) {
                 Button { onBack() } label: {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 17, weight: .medium))
+                        .font(.scaled(size: 17, weight: .medium))
                         .foregroundStyle(theme.inkSoft)
                         .frame(width: 44, height: 44)
                         .contentShape(Circle())
@@ -1047,7 +1047,7 @@ private struct ConversationHeaderView: View {
                     DocumentsButton()
                     Button { showAdd = true } label: {
                         Image(systemName: "person.badge.plus")
-                            .font(.system(size: 16, weight: .medium))
+                            .font(.scaled(size: 16, weight: .medium))
                             .foregroundStyle(theme.inkSoft)
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
@@ -1093,7 +1093,7 @@ private struct ConversationDetailsButton: View {
             } else {
                 Button { showDetails = true } label: {
                     Image(systemName: "ellipsis")
-                        .font(.system(size: 16, weight: .medium))
+                        .font(.scaled(size: 16, weight: .medium))
                         .foregroundStyle(theme.inkSoft)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
@@ -1291,7 +1291,7 @@ private struct ConversationDetailsSheet: View {
         Section(L("chat.details.usage")) {
             if u.turns == 0 {
                 Text(L("chat.details.usage.empty"))
-                    .font(.system(size: 13))
+                    .font(.scaled(size: 13))
                     .foregroundStyle(theme.inkMute)
             } else {
                 if let cost = u.cost {
@@ -1369,7 +1369,7 @@ private struct ConversationToolsSheet: View {
             HStack {
                 Button(L("common.cancel")) { dismiss() }.foregroundStyle(theme.inkSoft)
                 Spacer()
-                Text(L("chat.tools_title")).font(.system(size: 15, weight: .semibold)).foregroundStyle(theme.ink)
+                Text(L("chat.tools_title")).font(.scaled(size: 15, weight: .semibold)).foregroundStyle(theme.ink)
                 Spacer()
                 Button(L("common.save")) { save() }.fontWeight(.semibold).foregroundStyle(accent.legible(onDark: theme.isDark))
             }
@@ -1378,7 +1378,7 @@ private struct ConversationToolsSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     Text(L("chat.tools_hint"))
-                        .font(.system(size: 12)).foregroundStyle(theme.inkSoft)
+                        .font(.scaled(size: 12)).foregroundStyle(theme.inkSoft)
                     ToolFamilyPicker(families: store.families, selected: $selected, accent: accent)
                 }
                 .padding(18)
@@ -1500,7 +1500,7 @@ private struct EmptyState: View {
 
             if let user = session.activeDeviceUser {
                 Text(session.localized("chat.greeting", user.displayName))
-                    .font(.system(size: 32, design: .serif))
+                    .font(.scaled(size: 32, design: .serif))
                     .italic()
                     .foregroundStyle(theme.ink)
                     .multilineTextAlignment(.center)
@@ -1508,7 +1508,7 @@ private struct EmptyState: View {
             }
 
             Text("chat.new_conversation_hint")
-                .font(.system(size: 10.5, design: .monospaced))
+                .font(.scaled(size: 10.5, design: .monospaced))
                 .foregroundStyle(theme.inkMute)
                 .tracking(0.5)
 
@@ -1584,7 +1584,7 @@ private struct MessageRow: View {
     private var senderName: some View {
         if chat.isRoom, let name = userDisplayName {
             Text(name)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.scaled(size: 11, weight: .semibold))
                 .foregroundStyle((authorParticipant?.color ?? session.activeDeviceUser?.color ?? theme.inkMute).legible(onDark: theme.isDark))
         }
     }
@@ -1755,9 +1755,9 @@ private struct MessageRow: View {
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 12))
+                    .font(.scaled(size: 12))
                 Text(session.localized("chat.regenerate"))
-                    .font(.system(size: 12))
+                    .font(.scaled(size: 12))
             }
         }
         .buttonStyle(.plain)
@@ -1780,7 +1780,7 @@ private struct MessageRow: View {
                 }
             } label: {
                 Image(systemName: didCopy ? "checkmark" : "doc.on.doc")
-                    .font(.system(size: 12))
+                    .font(.scaled(size: 12))
             }
             .buttonStyle(.plain)
             .foregroundStyle(didCopy ? .green : theme.inkMute)
@@ -1791,7 +1791,7 @@ private struct MessageRow: View {
                     Task { await chat.regenerate() }
                 } label: {
                     Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 12))
+                        .font(.scaled(size: 12))
                 }
                 .buttonStyle(.plain)
                 .disabled(chat.isStreaming)
@@ -1802,7 +1802,7 @@ private struct MessageRow: View {
                 showAIReport = true
             } label: {
                 Image(systemName: "flag")
-                    .font(.system(size: 12))
+                    .font(.scaled(size: 12))
             }
             .buttonStyle(.plain)
             .help(L("report.ai.title"))
@@ -1849,14 +1849,14 @@ private struct MessageRow: View {
                 let p = authorParticipant
                 let name = p?.display_name ?? session.activeDeviceUser?.displayName ?? String(localized: "chat.fallback_name")
                 Text(name.uppercased())
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.scaled(size: 11, weight: .semibold))
                     .foregroundStyle((p?.color ?? session.activeDeviceUser?.color ?? Color.primary).legible(onDark: theme.isDark))
                     .tracking(0.5)
             }
             // Maurice is named by the hat in the gutter, not by a label.
 
             Text(formattedTime)
-                .font(.system(size: 11, design: .monospaced))
+                .font(.scaled(size: 11, design: .monospaced))
                 .foregroundStyle(theme.inkMute)
         }
     }
@@ -2073,11 +2073,11 @@ struct TurnUsageFooter: View {
             showDetails.toggle()
         } label: {
             HStack(spacing: 5) {
-                Image(systemName: "dollarsign.circle").font(.system(size: 12))
-                Text(headline).font(.system(size: 11, weight: .medium))
+                Image(systemName: "dollarsign.circle").font(.scaled(size: 12))
+                Text(headline).font(.scaled(size: 11, weight: .medium))
                 if let cacheLabel {
-                    Text("·").font(.system(size: 11))
-                    Text(cacheLabel).font(.system(size: 11))
+                    Text("·").font(.scaled(size: 11))
+                    Text(cacheLabel).font(.scaled(size: 11))
                 }
             }
         }
@@ -2111,11 +2111,11 @@ struct TurnUsageFooter: View {
     private func row(_ label: String, _ value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Text(label)
-                .font(.system(size: 11))
+                .font(.scaled(size: 11))
                 .foregroundStyle(theme.inkMute)
                 .frame(width: 92, alignment: .leading)
             Text(value)
-                .font(.system(size: 11))
+                .font(.scaled(size: 11))
                 .foregroundStyle(theme.inkSoft)
             Spacer(minLength: 0)
         }
@@ -2179,10 +2179,10 @@ private struct PageOfferCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(L("page_offer.why"))
-                .font(.system(size: 11, weight: .semibold))
+                .font(.scaled(size: 11, weight: .semibold))
                 .foregroundStyle(theme.inkMute)
             Text(url)
-                .font(.system(size: 12, design: .monospaced))
+                .font(.scaled(size: 12, design: .monospaced))
                 .foregroundStyle(theme.ink)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
@@ -2191,7 +2191,7 @@ private struct PageOfferCard: View {
                 Task { await chat.send(L("page_offer.prefill", url)) }
             } label: {
                 Label(L("page_offer.button"), systemImage: "safari")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.scaled(size: 13, weight: .medium))
             }
             .buttonStyle(.bordered)
             .disabled(sent || url.isEmpty)
@@ -2232,7 +2232,7 @@ private struct CandidatePickerCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(L("fiche.pick_title"))
-                .font(.system(size: 11, weight: .semibold))
+                .font(.scaled(size: 11, weight: .semibold))
                 .foregroundStyle(theme.inkMute)
             ForEach(Array(rows.prefix(8).enumerated()), id: \.offset) { _, row in
                 Button { pick(row) } label: { candidateRow(row) }
@@ -2250,21 +2250,21 @@ private struct CandidatePickerCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 5) {
                     Text(row.string("title"))
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.scaled(size: 13, weight: .medium))
                         .foregroundStyle(theme.ink)
                     if let year = row["year"]?.intValue {
                         Text(String(year))
-                            .font(.system(size: 12))
+                            .font(.scaled(size: 12))
                             .foregroundStyle(theme.inkMute)
                     }
                 }
                 let subtitle = row.string("subtitle")
                 if !subtitle.isEmpty {
-                    Text(subtitle).font(.system(size: 11)).foregroundStyle(theme.inkSoft)
+                    Text(subtitle).font(.scaled(size: 11)).foregroundStyle(theme.inkSoft)
                 }
                 let summary = row.string("summary")
                 if !summary.isEmpty {
-                    Text(summary).font(.system(size: 11)).foregroundStyle(theme.inkMute).lineLimit(2)
+                    Text(summary).font(.scaled(size: 11)).foregroundStyle(theme.inkMute).lineLimit(2)
                 }
             }
             Spacer(minLength: 0)
@@ -2343,24 +2343,24 @@ private struct MediaFicheCard: View {
             CardThumb(path: data.string("image"), width: 58)
             VStack(alignment: .leading, spacing: 4) {
                 Text(data.string("title"))
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.scaled(size: 15, weight: .semibold))
                     .foregroundStyle(theme.ink)
                 if !facts.isEmpty {
                     Text(facts.joined(separator: " · "))
-                        .font(.system(size: 12))
+                        .font(.scaled(size: 12))
                         .foregroundStyle(theme.inkSoft)
                 }
                 HStack(spacing: 5) {
-                    Image(systemName: stateSymbol).font(.system(size: 10))
-                    Text(stateLabel).font(.system(size: 11))
+                    Image(systemName: stateSymbol).font(.scaled(size: 10))
+                    Text(stateLabel).font(.scaled(size: 11))
                 }
                 .foregroundStyle(stateColor)
                 .padding(.top, 2)
                 Text(L("fiche.counts", data.int("recto_chars"), data.int("verso_chars")))
-                    .font(.system(size: 11, design: .monospaced))
+                    .font(.scaled(size: 11, design: .monospaced))
                     .foregroundStyle(theme.inkMute)
                 if data["fiche_created"] == .bool(true) {
-                    Text(L("fiche.created")).font(.system(size: 11)).foregroundStyle(theme.inkMute)
+                    Text(L("fiche.created")).font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
                 }
                 openRow
             }
@@ -2387,8 +2387,8 @@ private struct MediaFicheCard: View {
         if !path.isEmpty, let base = session.serverURL, let url = URL(string: base + path) {
             Link(destination: url) {
                 HStack(spacing: 4) {
-                    Image(systemName: "arrow.up.forward.square").font(.system(size: 10))
-                    Text(label).font(.system(size: 11, weight: .medium))
+                    Image(systemName: "arrow.up.forward.square").font(.scaled(size: 10))
+                    Text(label).font(.scaled(size: 11, weight: .medium))
                 }
             }
             .buttonStyle(.plain)
@@ -2447,7 +2447,7 @@ struct DataBlockBody: View {
             }
         default:
             Text(data.displayString)
-                .font(.system(size: 12, design: .monospaced))
+                .font(.scaled(size: 12, design: .monospaced))
                 .foregroundStyle(theme.ink)
         }
     }
@@ -2460,17 +2460,17 @@ struct DataBlockBody: View {
         case .array(let rows):
             VStack(alignment: .leading, spacing: 4) {
                 Text(key)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.scaled(size: 11, weight: .semibold))
                     .foregroundStyle(theme.inkMute)
                 rowList(rows)
             }
         default:
             HStack(alignment: .top, spacing: 6) {
                 Text(key)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.scaled(size: 11, weight: .semibold))
                     .foregroundStyle(theme.inkMute)
                 Text(value.displayString)
-                    .font(.system(size: 11))
+                    .font(.scaled(size: 11))
                     .foregroundStyle(theme.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -2486,7 +2486,7 @@ struct DataBlockBody: View {
             }
             if rows.count > 50 {
                 Text("+ \(rows.count - 50) more")
-                    .font(.system(size: 11))
+                    .font(.scaled(size: 11))
                     .foregroundStyle(theme.inkMute)
             }
         }
@@ -2501,10 +2501,10 @@ struct DataBlockBody: View {
                 ForEach(Array(pairs.enumerated()), id: \.offset) { _, pair in
                     HStack(alignment: .top, spacing: 6) {
                         Text(pair.key)
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.scaled(size: 11, weight: .semibold))
                             .foregroundStyle(theme.inkMute)
                         Text(pair.value.displayString)
-                            .font(.system(size: 11))
+                            .font(.scaled(size: 11))
                             .foregroundStyle(theme.ink)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -2515,7 +2515,7 @@ struct DataBlockBody: View {
             .background(RoundedRectangle(cornerRadius: 6).fill(theme.surface))
         default:
             Text(value.displayString)
-                .font(.system(size: 12))
+                .font(.scaled(size: 12))
                 .foregroundStyle(theme.ink)
         }
     }
@@ -2893,7 +2893,7 @@ private struct TurnActivityRow: View {
                     }
             } else if let now = currentText {
                 Text(now)
-                    .font(.system(size: 12.5))
+                    .font(.scaled(size: 12.5))
                     .foregroundStyle(theme.inkSoft)
                     .lineLimit(1)
             }
@@ -2902,7 +2902,7 @@ private struct TurnActivityRow: View {
             }
             elapsed
         }
-        .frame(minHeight: 22)
+        .frame(minHeight: TypeScale.scaled(22))
         .padding(.vertical, 4)
         .animation(.easeOut(duration: 0.18), value: activity.steps)
     }
@@ -2928,11 +2928,11 @@ private struct TurnActivityRow: View {
             // The way in, once there is a record to open.
             if !running {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(.scaled(size: 9, weight: .semibold))
                     .foregroundStyle(theme.inkMute)
             }
         }
-        .font(.system(size: 12.5))
+        .font(.scaled(size: 12.5))
         .contentShape(Rectangle())
     }
 
@@ -2960,7 +2960,7 @@ private struct TurnActivityRow: View {
 
     private var duration: some View {
         Text(Self.format(activity.elapsed))
-            .font(.system(size: 12, weight: .medium, design: .rounded).monospacedDigit())
+            .font(.scaled(size: 12, weight: .medium, design: .rounded).monospacedDigit())
             .foregroundStyle(theme.inkMute)
     }
 
@@ -2986,7 +2986,7 @@ private struct ImageGeneratingIndicator: View {
                     ProgressView()
                         .controlSize(.small)
                     Text(L("chat.generating_image"))
-                        .font(.system(size: 13))
+                        .font(.scaled(size: 13))
                         .foregroundStyle(theme.inkMute)
                 }
             }
@@ -3000,11 +3000,13 @@ private struct ImageGeneratingIndicator: View {
 // desktop window (which centers a narrower column). `ReplyText` sets the
 // messages in it.
 #if os(iOS)
-let kBodyFont: CGFloat = 16.5
-let kBodyLineSpacing: CGFloat = 4.5
+let kBodyFont: CGFloat = 18
+let kBodyLineSpacing: CGFloat = 5
+let kComposerFont: CGFloat = 18.5
 #else
 let kBodyFont: CGFloat = 14.5
 let kBodyLineSpacing: CGFloat = 3
+let kComposerFont: CGFloat = 16.5
 #endif
 
 /// Photos one message may carry — the server refuses more.
@@ -3274,11 +3276,11 @@ struct SelectableTextView: UIViewRepresentable {
         tv.textContainerInset = .zero
         tv.textContainer.lineFragmentPadding = 0
         tv.dataDetectorTypes = []
-        tv.font = .systemFont(ofSize: kBodyFont)
         return tv
     }
 
     func updateUIView(_ tv: UITextView, context: Context) {
+        tv.font = .systemFont(ofSize: TypeScale.scaled(kBodyFont, unbounded: true))
         tv.text = text
         tv.textColor = textColor
     }
@@ -3545,7 +3547,7 @@ private struct ComposerBar: View {
     private func removeButton(_ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: "xmark.circle.fill")
-                .font(.system(size: 16))
+                .font(.scaled(size: 16))
                 .symbolRenderingMode(.palette)
                 .foregroundStyle(.white, theme.inkMute)
         }
@@ -3701,7 +3703,7 @@ private struct ComposerBar: View {
             }
         } label: {
             Image(systemName: "plus")
-                .font(.system(size: 17, weight: .regular))
+                .font(.scaled(size: 17, weight: .regular))
                 .foregroundStyle(theme.inkSoft)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
@@ -3747,11 +3749,11 @@ private struct ComposerBar: View {
                 HStack(spacing: 5) {
                     Circle().fill(ProviderStyle.fill(provider)).frame(width: 7, height: 7)
                     Text(current?.name ?? "—")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.scaled(size: 11, weight: .semibold))
                         .foregroundStyle(theme.ink)
                         .lineLimit(1)
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 8, weight: .semibold))
+                        .font(.scaled(size: 8, weight: .semibold))
                         .foregroundStyle(theme.inkMute)
                 }
                 .padding(.horizontal, 10).padding(.vertical, 6)
@@ -3785,7 +3787,7 @@ private struct ComposerBar: View {
             .frame(width: 44, height: 44)
             .overlay(
                 Image(systemName: "arrow.up")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.scaled(size: 17, weight: .semibold))
                     .foregroundStyle(.white)
             )
             .opacity(sending ? 1 : 0.35)
@@ -3813,7 +3815,7 @@ private struct ComposerBar: View {
         return ZStack {
             Circle().fill(canSend ? accent : Color.clear)
             Image(systemName: canSend ? "bubble.left.fill" : "bubble.left")
-                .font(.system(size: 18, weight: .medium))
+                .font(.scaled(size: 18, weight: .medium))
                 .foregroundStyle(canSend ? Color.white : theme.inkMute)
         }
         .frame(width: 44, height: 44)
@@ -3884,7 +3886,7 @@ private struct ComposerBar: View {
                 TextField(session.localized("chat.composer.placeholder"),
                           text: $inputText, axis: .vertical)
                     .textFieldStyle(.plain)
-                .font(.system(size: kBodyFont + 2))
+                .font(.scaled(size: kComposerFont))
                 .lineLimit(2...10)
                 .focused($isFocused)
                 // A hardware keyboard's Return sends, as in every chat on a
@@ -3973,7 +3975,7 @@ private struct ComposerBar: View {
                     if hasContext {
                         Button(action: onToggleTray) {
                             Image(systemName: "suitcase")
-                                .font(.system(size: 16, weight: .regular))
+                                .font(.scaled(size: 16, weight: .regular))
                                 .foregroundStyle(trayOpen
                                                  ? (session.activeDeviceUser?.color ?? .blue).legible(onDark: theme.isDark)
                                                  : theme.inkSoft)
@@ -3991,7 +3993,7 @@ private struct ComposerBar: View {
                     if isFocused && softKeyboardShown {
                         Button { isFocused = false } label: {
                             Image(systemName: "keyboard.chevron.compact.down")
-                                .font(.system(size: 16))
+                                .font(.scaled(size: 16))
                                 .foregroundStyle(theme.inkSoft)
                                 .frame(width: 34, height: 34)
                         }
@@ -4017,7 +4019,7 @@ private struct ComposerBar: View {
                         // The first dictation in a language can wait minutes
                         // on Apple's model; a spinner alone reads as broken.
                         Text(session.localized("dictation.downloading_model", Int((progress * 100).rounded())))
-                            .font(.system(size: 11))
+                            .font(.scaled(size: 11))
                             .foregroundStyle(theme.inkMute)
                             .lineLimit(2)
                             .minimumScaleFactor(0.8)
@@ -4034,7 +4036,7 @@ private struct ComposerBar: View {
                     if inputText.isEmpty {
                         Text(session.localized(chat.isRoom ? "chat.composer.hint_room"
                                                            : "chat.composer.hint"))
-                            .font(.system(size: 9.5, design: .monospaced))
+                            .font(.scaled(size: 9.5, design: .monospaced))
                             .foregroundStyle(theme.inkMute)
                             .tracking(0.5)
                             .lineLimit(1)
@@ -4066,7 +4068,7 @@ private struct ComposerBar: View {
                         }
                     } label: {
                         Image(systemName: dictation.isListening ? "mic.fill" : "mic")
-                            .font(.system(size: 17))
+                            .font(.scaled(size: 17))
                             // The text is on its way (or the engine coming up):
                             // the mic gives way to progress, so a recording that
                             // stopped doesn't look like one that did nothing.
@@ -4085,14 +4087,14 @@ private struct ComposerBar: View {
                             .overlay(alignment: .topTrailing) {
                                 if dictation.isListening && dictation.usingServer {
                                     Image(systemName: "cloud.fill")
-                                        .font(.system(size: 8))
+                                        .font(.scaled(size: 8))
                                         .foregroundStyle(theme.inkMute)
                                         .offset(x: -9, y: 10)
                                 } else if dictation.isListening && dictation.usingHousehold {
                                     // A house while the household's server
                                     // will do the hearing.
                                     Image(systemName: "house.fill")
-                                        .font(.system(size: 8))
+                                        .font(.scaled(size: 8))
                                         .foregroundStyle(theme.inkMute)
                                         .offset(x: -9, y: 10)
                                 }
@@ -4838,11 +4840,11 @@ private struct ReceivedConversationBand: View {
             } icon: {
                 Image(systemName: "tray.and.arrow.down")
             }
-            .font(.system(size: 13))
+            .font(.scaled(size: 13))
             .foregroundStyle(theme.ink)
             Button(action: onContinue) {
                 Label(L("chat.received.continue"), systemImage: "bubble.left.and.text.bubble.right")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.scaled(size: 13, weight: .semibold))
             }
             .buttonStyle(.plain)
             .foregroundStyle(accent.legible(onDark: theme.isDark))
@@ -4910,8 +4912,8 @@ struct RoomEventLine: View {
         if !text.isEmpty {
             Button(action: onTap) {
                 HStack(spacing: 6) {
-                    Image(systemName: symbol).font(.system(size: 10))
-                    Text(text).font(.system(size: 11.5)).multilineTextAlignment(.center)
+                    Image(systemName: symbol).font(.scaled(size: 10))
+                    Text(text).font(.scaled(size: 11.5)).multilineTextAlignment(.center)
                 }
                 .foregroundStyle(theme.inkMute)
                 .padding(.horizontal, 10).padding(.vertical, 5)
@@ -4977,24 +4979,24 @@ struct DictationChoiceSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text(session.localized("dictation.choice.title"))
-                    .font(.system(size: 22, weight: .semibold))
+                    .font(.scaled(size: 22, weight: .semibold))
                     .padding(.top, 24)
                 ForEach(modes) { mode in
                     Button { onChoose(mode) } label: {
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
                                 Text(session.localized("dictation.choice.\(mode.rawValue).title"))
-                                    .font(.system(size: 17, weight: .semibold))
+                                    .font(.scaled(size: 17, weight: .semibold))
                                 Spacer(minLength: 8)
-                                if mode == chosen { Image(systemName: "checkmark").font(.system(size: 14, weight: .semibold)) }
+                                if mode == chosen { Image(systemName: "checkmark").font(.scaled(size: 14, weight: .semibold)) }
                             }
                             Text(session.localized("dictation.choice.\(mode.rawValue).body"))
-                                .font(.system(size: 14))
+                                .font(.scaled(size: 14))
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                             if let place = place(mode) {
                                 Text(place)
-                                    .font(.system(size: 13).italic())
+                                    .font(.scaled(size: 13).italic())
                                     .foregroundStyle(.secondary)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
@@ -5008,7 +5010,7 @@ struct DictationChoiceSheet: View {
                 }
                 if !asked { ProgressView().frame(maxWidth: .infinity) }
                 Text(session.localized("dictation.choice.footer"))
-                    .font(.system(size: 13))
+                    .font(.scaled(size: 13))
                     .foregroundStyle(.secondary)
                     .padding(.top, 4)
             }

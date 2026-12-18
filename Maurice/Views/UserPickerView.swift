@@ -534,12 +534,12 @@ private struct UserAvatarButton: View {
 
                 VStack(spacing: 2) {
                     Text(user.display_name)
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.scaled(size: 14, weight: .medium))
                         .foregroundStyle(.primary)
 
                     if user.has_pin {
                         Image(systemName: "lock.fill")
-                            .font(.system(size: 9))
+                            .font(.scaled(size: 9))
                             .foregroundStyle(.secondary)
                     }
                 }

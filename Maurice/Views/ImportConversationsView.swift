@@ -63,14 +63,14 @@ struct ImportConversationsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text(session.localized("settings.import.caption"))
-                .font(.system(size: 12.5)).foregroundStyle(theme.inkSoft).lineSpacing(2)
+                .font(.scaled(size: 12.5)).foregroundStyle(theme.inkSoft).lineSpacing(2)
             ForEach(ImportProvider.allCases) { provider in
                 ImportProviderCard(provider: provider, accent: accent,
                                    history: summary.histories[provider],
                                    reload: { await load(provider) })
             }
             Text(session.localized("settings.import.night"))
-                .font(.system(size: 11.5)).foregroundStyle(theme.inkMute).lineSpacing(1)
+                .font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute).lineSpacing(1)
         }
         .task { for p in ImportProvider.allCases { await load(p) } }
     }
@@ -123,12 +123,12 @@ private struct ImportProviderCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                Text(provider.label).font(.system(size: 13.5, weight: .medium)).foregroundStyle(theme.ink)
+                Text(provider.label).font(.scaled(size: 13.5, weight: .medium)).foregroundStyle(theme.ink)
                 Spacer(minLength: 8)
-                Text(statusLine).font(.system(size: 10, design: .monospaced)).foregroundStyle(theme.inkMute)
+                Text(statusLine).font(.scaled(size: 10, design: .monospaced)).foregroundStyle(theme.inkMute)
             }
             Text(session.localized("settings.import.intro", provider.label, session.localized("settings.import.source.\(provider.rawValue)")))
-                .font(.system(size: 11.5)).foregroundStyle(theme.inkSoft).lineSpacing(1)
+                .font(.scaled(size: 11.5)).foregroundStyle(theme.inkSoft).lineSpacing(1)
 
             if let h = history, !h.history.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
@@ -137,9 +137,9 @@ private struct ImportProviderCard: View {
                             Circle().fill(run.status == "done" ? Color.green.opacity(0.7) : run.status == "failed" ? Color.red.opacity(0.7) : Color.orange.opacity(0.7))
                                 .frame(width: 6, height: 6)
                             Text(session.localized("settings.import.run", run.conversations, run.messages))
-                                .font(.system(size: 10.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+                                .font(.scaled(size: 10.5, design: .monospaced)).foregroundStyle(theme.inkMute)
                             Spacer(minLength: 4)
-                            Text(day(run.ran_at)).font(.system(size: 10.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+                            Text(day(run.ran_at)).font(.scaled(size: 10.5, design: .monospaced)).foregroundStyle(theme.inkMute)
                         }
                     }
                 }
@@ -152,20 +152,20 @@ private struct ImportProviderCard: View {
             Text(aiConsent.providers.isEmpty
                  ? session.localized("settings.import.ai_local")
                  : session.localized("settings.import.ai", aiConsent.providerNames))
-                .font(.system(size: 11.5)).foregroundStyle(theme.inkSoft).lineSpacing(1)
+                .font(.scaled(size: 11.5)).foregroundStyle(theme.inkSoft).lineSpacing(1)
                 .fixedSize(horizontal: false, vertical: true)
             if !aiConsent.mayUseAI {
                 Text(session.localized("ai.consent.needed"))
-                    .font(.system(size: 11.5, weight: .medium)).foregroundStyle(theme.ink)
+                    .font(.scaled(size: 11.5, weight: .medium)).foregroundStyle(theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             Button { if aiConsent.providers.isEmpty { showPicker = true } else { confirmSend = true } } label: {
                 HStack(spacing: 6) {
                     if busy { ProgressView().controlSize(.small) }
-                    Image(systemName: "square.and.arrow.down").font(.system(size: 12))
+                    Image(systemName: "square.and.arrow.down").font(.scaled(size: 12))
                     Text(session.localized(history?.watermark == nil ? "settings.import.choose" : "settings.import.choose_more"))
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.scaled(size: 12, weight: .medium))
                 }
                 .foregroundStyle(accent.legible(onDark: theme.isDark))
                 .padding(.horizontal, 12).padding(.vertical, 6)
@@ -201,7 +201,7 @@ private struct ImportProviderCard: View {
     }
 
     private func line(_ text: String, ok: Bool = false, bad: Bool = false) -> some View {
-        Text(text).font(.system(size: 11.5)).foregroundStyle(bad ? .red : ok ? .green : theme.inkSoft)
+        Text(text).font(.scaled(size: 11.5)).foregroundStyle(bad ? .red : ok ? .green : theme.inkSoft)
     }
 
     private var statusLine: String {

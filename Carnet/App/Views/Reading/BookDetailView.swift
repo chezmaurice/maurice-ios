@@ -230,7 +230,7 @@ struct BookDetailView: View {
     /// chrome there); `on` fills the accent circle on both.
     private func toolGlyph(_ symbol: String, on: Bool = false, dim: Bool = false) -> some View {
         Image(systemName: symbol)
-            .font(.system(size: 16))
+            .font(.scaled(size: 16))
             .opacity(dim ? 0.4 : 1)
             .gridControlChrome(size: 44, on: on, round: true)
     }
@@ -333,7 +333,7 @@ struct BookDetailView: View {
 
             Button(role: .destructive) { confirmReset = true } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: "arrow.counterclockwise").font(.system(size: 13))
+                    Image(systemName: "arrow.counterclockwise").font(.scaled(size: 13))
                     Text(L("book.reset_progress")).font(CarnetTheme.sans(14, weight: .medium))
                     Spacer()
                 }
@@ -491,7 +491,7 @@ struct BookDetailView: View {
 
     @ViewBuilder private var offlineRow: some View {
         HStack(spacing: 10) {
-            Image(systemName: "arrow.down.circle").font(.system(size: 15)).foregroundStyle(CarnetTheme.inkSoft)
+            Image(systemName: "arrow.down.circle").font(.scaled(size: 15)).foregroundStyle(CarnetTheme.inkSoft)
             VStack(alignment: .leading, spacing: 2) {
                 Text(L("book.available_offline")).font(CarnetTheme.sans(14, weight: .medium)).foregroundStyle(CarnetTheme.ink)
                 Text(offlineSubtitle).font(CarnetTheme.mono(9.5)).foregroundStyle(CarnetTheme.inkMute)
@@ -591,7 +591,7 @@ struct BookDetailView: View {
     /// domain — so the book's page is where the companion begins.
     @ViewBuilder private var companionRow: some View {
         HStack(spacing: 10) {
-            Image(systemName: "book.pages").font(.system(size: 15)).foregroundStyle(CarnetTheme.inkSoft)
+            Image(systemName: "book.pages").font(.scaled(size: 15)).foregroundStyle(CarnetTheme.inkSoft)
             VStack(alignment: .leading, spacing: 2) {
                 Text(companion == nil ? L("book.read_with_maurice") : L("book.followed_by_maurice"))
                     .font(CarnetTheme.sans(14, weight: .medium)).foregroundStyle(CarnetTheme.ink)
@@ -770,13 +770,13 @@ struct ChapterRow: View {
             Spacer(minLength: 8)
             if isCached {
                 // On device — readable offline.
-                Image(systemName: "arrow.down.circle.fill").font(.system(size: 12)).foregroundStyle(CarnetTheme.inkMute)
+                Image(systemName: "arrow.down.circle.fill").font(.scaled(size: 12)).foregroundStyle(CarnetTheme.inkMute)
             }
             if chapter.hasSummary {
-                Image(systemName: "sparkle").font(.system(size: 13)).foregroundStyle(CarnetTheme.accent)
+                Image(systemName: "sparkle").font(.scaled(size: 13)).foregroundStyle(CarnetTheme.accent)
             }
             if isRead {
-                Image(systemName: "checkmark").font(.system(size: 12)).foregroundStyle(CarnetTheme.inkMute)
+                Image(systemName: "checkmark").font(.scaled(size: 12)).foregroundStyle(CarnetTheme.inkMute)
             }
             if isCurrent {
                 GridLabel(L("book.now"), size: 9, color: CarnetTheme.ink)

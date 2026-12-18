@@ -86,7 +86,7 @@ struct AIConsentView: View {
             ForEach(consent.providers) { p in
                 HStack(spacing: 10) {
                     Image(systemName: "server.rack")
-                        .font(.system(size: 13))
+                        .font(.scaled(size: 13))
                         .foregroundStyle(CarnetTheme.inkSoft)
                         .frame(width: 22)
                     VStack(alignment: .leading, spacing: 1) {
@@ -126,7 +126,7 @@ struct AIConsentView: View {
             ForEach(Self.dataRows, id: \.1) { icon, key in
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Image(systemName: icon)
-                        .font(.system(size: 12.5))
+                        .font(.scaled(size: 12.5))
                         .foregroundStyle(CarnetTheme.inkSoft)
                         .frame(width: 22)
                     Text(L(key))

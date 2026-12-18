@@ -81,7 +81,7 @@ struct GlassBar<Content: View>: View {
     var body: some View {
         let row = HStack(spacing: spacing) { content() }
             .padding(.horizontal, 4)
-            .frame(minHeight: 44)
+            .frame(minHeight: TypeScale.scaled(44))
         if #available(iOS 26.0, *) {
             row.glassEffect(.regular, in: Capsule())
                 .environment(\.glassChrome, true)

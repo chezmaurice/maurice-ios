@@ -142,7 +142,7 @@ struct ReaderView: View {
             ReaderFontButton(raw: $fontRaw)
             Button { toggleBookmark() } label: {
                 Image(systemName: isBookmarked ? "bookmark.fill" : "bookmark")
-                    .font(.system(size: 16))
+                    .font(.scaled(size: 16))
                     .gridControlChrome(size: 40)
             }
             .buttonStyle(.plain)
@@ -296,7 +296,7 @@ struct ReaderView: View {
                 // of the book's entry, with this chapter's name; Maurice opens
                 // on this chapter, with the fiche and the book up to here.
                 panelIcon(label: L("share.note")) {
-                    Image(systemName: "pencil").font(.system(size: 15, weight: .medium))
+                    Image(systemName: "pencil").font(.scaled(size: 15, weight: .medium))
                         .foregroundStyle(CarnetTheme.accentInk)
                         .frame(width: 44, height: 36)
                         .background(Capsule().fill(CarnetTheme.accent))
@@ -323,7 +323,7 @@ struct ReaderView: View {
 
     private func navButton(system: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: system).font(.system(size: 15, weight: .medium))
+            Image(systemName: system).font(.scaled(size: 15, weight: .medium))
                 .foregroundStyle(enabled ? CarnetTheme.ink : CarnetTheme.inkHint)
                 .frame(width: 32, height: 40)
                 .contentShape(Rectangle())
@@ -591,9 +591,9 @@ enum ReaderFontSize: Int, CaseIterable {
     case small = 0, medium = 1, large = 2
     var body: CGFloat {
         switch self {
-        case .small: return 15
-        case .medium: return 17
-        case .large: return 19.5
+        case .small: return TypeScale.scaled(15, unbounded: true)
+        case .medium: return TypeScale.scaled(17, unbounded: true)
+        case .large: return TypeScale.scaled(19.5, unbounded: true)
         }
     }
     var next: ReaderFontSize { ReaderFontSize(rawValue: (rawValue + 1) % ReaderFontSize.allCases.count) ?? .medium }

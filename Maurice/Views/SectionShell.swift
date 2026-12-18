@@ -178,7 +178,7 @@ struct SectionBar: View {
                                     Image(mark).resizable().aspectRatio(contentMode: .fit).frame(width: 30)
                                 } else {
                                     Image(systemName: section.symbol ?? "circle")
-                                        .font(.system(size: 19, weight: .semibold))
+                                        .font(.scaled(size: 19, weight: .semibold))
                                 }
                             }
                                 .foregroundStyle(on ? Color.primary : Color.secondary.opacity(0.7))

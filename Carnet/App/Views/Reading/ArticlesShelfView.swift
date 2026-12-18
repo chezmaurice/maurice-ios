@@ -204,7 +204,7 @@ private struct ArticleRow: View {
                         .lineLimit(2)
                     if cached {
                         Image(systemName: "arrow.down.circle.fill")
-                            .font(.system(size: 12)).foregroundStyle(CarnetTheme.inkMute)
+                            .font(.scaled(size: 12)).foregroundStyle(CarnetTheme.inkMute)
                     }
                 }
                 Text(article.bylineShort)

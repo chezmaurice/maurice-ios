@@ -154,10 +154,10 @@ struct AskMauriceView: View {
                 GridLabel(L("suggest.section_kept"), size: 9.5)
                 ForEach(kept) { s in
                     HStack(spacing: 7) {
-                        Image(systemName: "checkmark").font(.system(size: 9, weight: .semibold))
+                        Image(systemName: "checkmark").font(.scaled(size: 9, weight: .semibold))
                         Text(s.bound ? L("entry.share.on_entry") : s.title).font(CarnetTheme.sans(13))
                         if s.links && !s.bound {
-                            Image(systemName: "link").font(.system(size: 9))
+                            Image(systemName: "link").font(.scaled(size: 9))
                         }
                     }
                     .foregroundStyle(CarnetTheme.inkSoft)
@@ -184,7 +184,7 @@ struct AskMauriceView: View {
             DictationMic(text: $draft, locale: locale, size: 44)
             Button { Task { await send() } } label: {
                 Image(systemName: "arrow.up")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.scaled(size: 17, weight: .semibold))
                     .foregroundStyle(CarnetTheme.accentInk)
                     .frame(width: 44, height: 44)
                     .background(Circle().fill(CarnetTheme.accent.opacity(canSend ? 1 : 0.3)))
@@ -391,13 +391,13 @@ struct SuggestionCard: View {
                         Text(identity).font(CarnetTheme.sans(12)).foregroundStyle(CarnetTheme.inkSoft)
                     }
                     Text(state)
-                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .font(.scaled(size: 11, weight: .medium, design: .monospaced))
                         .foregroundStyle(CarnetTheme.inkMute)
                         .padding(.top, 1)
                 }
                 Spacer(minLength: 4)
                 Button(action: onDismiss) {
-                    Image(systemName: "xmark").font(.system(size: 11, weight: .semibold))
+                    Image(systemName: "xmark").font(.scaled(size: 11, weight: .semibold))
                         .foregroundStyle(CarnetTheme.inkMute)
                         .frame(width: 30, height: 30).contentShape(Rectangle())
                 }
@@ -421,7 +421,7 @@ struct SuggestionCard: View {
                         Button { picked = c.id } label: {
                             HStack(spacing: 10) {
                                 Image(systemName: picked == c.id ? "largecircle.fill.circle" : "circle")
-                                    .font(.system(size: 15))
+                                    .font(.scaled(size: 15))
                                     .foregroundStyle(picked == c.id ? CarnetTheme.ink : CarnetTheme.inkMute)
                                 SuggestionCover(image: c.image, kind: suggestion.kind, width: 28)
                                 VStack(alignment: .leading, spacing: 1) {
@@ -609,7 +609,7 @@ private struct EpisodePicker: View {
         } label: {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: on ? "checkmark.square.fill" : "square")
-                    .font(.system(size: 14))
+                    .font(.scaled(size: 14))
                     .foregroundStyle(on ? CarnetTheme.ink : CarnetTheme.inkMute)
                     .padding(.top, 1)
                 VStack(alignment: .leading, spacing: 3) {
@@ -657,7 +657,7 @@ private struct EpisodePicker: View {
             } else {
                 ZStack {
                     CarnetTheme.rule
-                    Image(systemName: "mic").font(.system(size: 18)).foregroundStyle(CarnetTheme.inkMute)
+                    Image(systemName: "mic").font(.scaled(size: 18)).foregroundStyle(CarnetTheme.inkMute)
                 }
             }
         }

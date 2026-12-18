@@ -145,7 +145,7 @@ struct LinkTargetPicker: View {
         var body: some View {
             HStack(spacing: 12) {
                 Image(systemName: collection?.symbol ?? "leaf")
-                    .font(.system(size: 14))
+                    .font(.scaled(size: 14))
                     .frame(width: 20)
                     .foregroundStyle(CarnetTheme.inkSoft)
                 VStack(alignment: .leading, spacing: 2) {
@@ -205,7 +205,7 @@ struct ResonanceSheet: View {
             // Target — the fiche this feeds.
             Button { picking = true } label: {
                 HStack(spacing: 10) {
-                    Image(systemName: "leaf").font(.system(size: 14))
+                    Image(systemName: "leaf").font(.scaled(size: 14))
                     if let target {
                         Text(target.title).font(CarnetTheme.sans(14, weight: .semibold))
                         GridLabel("[[\(target.linkBasename)]]", size: 9, color: CarnetTheme.inkMute)
@@ -214,7 +214,7 @@ struct ResonanceSheet: View {
                             .foregroundStyle(CarnetTheme.inkSoft)
                     }
                     Spacer()
-                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                    Image(systemName: "chevron.right").font(.scaled(size: 12, weight: .semibold))
                         .foregroundStyle(CarnetTheme.inkMute)
                 }
                 .foregroundStyle(CarnetTheme.ink)

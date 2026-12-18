@@ -146,7 +146,7 @@ struct GridHeader<Right: View>: View {
                 if let menu {
                     Button(action: menu) {
                         Image(systemName: "line.3.horizontal")
-                            .font(.system(size: 18, weight: .regular))
+                            .font(.scaled(size: 18, weight: .regular))
                             .foregroundStyle(CarnetTheme.inkSoft)
                     }
                     .buttonStyle(.plain)
@@ -154,7 +154,7 @@ struct GridHeader<Right: View>: View {
                 if let back {
                     Button(action: back) {
                         Image(systemName: "chevron.left")
-                            .font(.system(size: 18, weight: .regular))
+                            .font(.scaled(size: 18, weight: .regular))
                             .foregroundStyle(CarnetTheme.inkSoft)
                     }
                     .buttonStyle(.plain)
@@ -330,7 +330,7 @@ struct HideKeyboardButton: View {
     var body: some View {
         Button { focus.wrappedValue = false } label: {
             Image(systemName: "keyboard.chevron.compact.down")
-                .font(.system(size: 15))
+                .font(.scaled(size: 15))
                 .foregroundStyle(CarnetTheme.inkMute)
                 .frame(width: 28, height: 28)
                 .contentShape(Rectangle())
@@ -366,7 +366,7 @@ struct GridSearchBar: View {
                     Button {
                         withAnimation(.easeOut(duration: 0.25)) { searching = true }
                     } label: {
-                        Image(systemName: "magnifyingglass").font(.system(size: 16))
+                        Image(systemName: "magnifyingglass").font(.scaled(size: 16))
                     }
                     .buttonStyle(.plain)
                     .glassControl(size: 44, morph: "search", namespace: ns)
@@ -382,7 +382,7 @@ struct GridSearchBar: View {
 
     @ViewBuilder private var fieldState: some View {
         let field = HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").font(.system(size: 14)).foregroundStyle(CarnetTheme.inkMute)
+            Image(systemName: "magnifyingglass").font(.scaled(size: 14)).foregroundStyle(CarnetTheme.inkMute)
             TextField(placeholder, text: $query)
                 .font(CarnetTheme.sans(15))
                 .textInputAutocapitalization(.never)
@@ -395,7 +395,7 @@ struct GridSearchBar: View {
             Button {
                 withAnimation(.easeOut(duration: 0.25)) { searching = false }
             } label: {
-                Image(systemName: "xmark.circle.fill").font(.system(size: 16)).foregroundStyle(CarnetTheme.inkMute)
+                Image(systemName: "xmark.circle.fill").font(.scaled(size: 16)).foregroundStyle(CarnetTheme.inkMute)
                     .frame(width: 40, height: 44)
                     .contentShape(Rectangle())
             }
@@ -441,7 +441,7 @@ struct GridButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 7) {
-                if let systemImage { Image(systemName: systemImage).font(.system(size: small ? 12 : 14)) }
+                if let systemImage { Image(systemName: systemImage).font(.scaled(size: small ? 12 : 14)) }
                 Text(title).font(CarnetTheme.sans(small ? 12.5 : 14, weight: .semibold))
             }
             .frame(maxWidth: full ? .infinity : nil)
@@ -476,7 +476,7 @@ struct GridMessage: View {
     var body: some View {
         VStack(spacing: 12) {
             Image(systemName: systemImage)
-                .font(.system(size: 26, weight: .light))
+                .font(.scaled(size: 26, weight: .light))
                 .foregroundStyle(CarnetTheme.inkMute)
             Text(text)
                 .font(CarnetTheme.subheadline)

@@ -125,7 +125,7 @@ struct AddEntrySheet: View {
                     .lineLimit(1...4)
                     // As tall as the button at least: one line sits centred
                     // on it; more lines grow upward, the button at the bottom.
-                    .frame(minHeight: 34)
+                    .frame(minHeight: TypeScale.scaled(34))
                     .focused($focused)
                     .submitLabel(.search)
                     .onSubmit { Task { await ask() } }
@@ -258,7 +258,7 @@ struct AddEntryButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "plus")
-                .font(.system(size: 22, weight: .semibold))
+                .font(.scaled(size: 22, weight: .semibold))
                 .foregroundStyle(CarnetTheme.bg)
                 .frame(width: 56, height: 56)
                 .background(CarnetTheme.ink, in: Circle())

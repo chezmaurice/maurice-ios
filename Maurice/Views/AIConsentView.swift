@@ -43,11 +43,11 @@ struct AIConsentView: View {
                 .foregroundStyle(theme.ink)
             if !consent.newProviders.isEmpty, consent.record?.status == "accepted" {
                 Text(L("ai.consent.new_provider"))
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.scaled(size: 14, weight: .medium))
                     .foregroundStyle(accent.legible(onDark: theme.isDark))
             }
             Text(L("ai.consent.intro"))
-                .font(.system(size: 15))
+                .font(.scaled(size: 15))
                 .foregroundStyle(theme.inkSoft)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
@@ -57,14 +57,14 @@ struct AIConsentView: View {
     private var notes: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label(L("ai.consent.accuracy"), systemImage: "exclamationmark.bubble")
-                .font(.system(size: 13.5, weight: .medium))
+                .font(.scaled(size: 13.5, weight: .medium))
                 .foregroundStyle(theme.ink)
             Text(L("ai.consent.local"))
-                .font(.system(size: 12.5)).foregroundStyle(theme.inkMute)
+                .font(.scaled(size: 12.5)).foregroundStyle(theme.inkMute)
             Text(L("ai.consent.footer"))
-                .font(.system(size: 12.5)).foregroundStyle(theme.inkMute)
+                .font(.scaled(size: 12.5)).foregroundStyle(theme.inkMute)
             Link(L("ai.consent.privacy"), destination: SafetyLinks.privacy)
-                .font(.system(size: 12.5, weight: .medium))
+                .font(.scaled(size: 12.5, weight: .medium))
                 .tint(accent.legible(onDark: theme.isDark))
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -76,7 +76,7 @@ struct AIConsentView: View {
                 decide(true)
             } label: {
                 Text(L("ai.consent.accept"))
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.scaled(size: 15, weight: .semibold))
                     .frame(maxWidth: 400)
                     .padding(.vertical, 10)
             }
@@ -86,7 +86,7 @@ struct AIConsentView: View {
                 decide(false)
             } label: {
                 Text(L("ai.consent.decline"))
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.scaled(size: 15, weight: .medium))
                     .frame(maxWidth: 400)
                     .padding(.vertical, 10)
             }
@@ -118,30 +118,30 @@ struct AIProviderList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(L("ai.consent.providers.header").uppercased())
-                .font(.system(size: 11, weight: .semibold)).tracking(0.8)
+                .font(.scaled(size: 11, weight: .semibold)).tracking(0.8)
                 .foregroundStyle(theme.inkMute)
             if providers.isEmpty {
                 Text(L("ai.consent.providers.none"))
-                    .font(.system(size: 14)).foregroundStyle(theme.inkSoft)
+                    .font(.scaled(size: 14)).foregroundStyle(theme.inkSoft)
             }
             ForEach(providers) { p in
                 HStack(spacing: 10) {
                     ProviderBadge(provider: p.id, size: 26)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(p.name).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(theme.ink)
+                        Text(p.name).font(.scaled(size: 14.5, weight: .semibold)).foregroundStyle(theme.ink)
                         if let place = p.place {
-                            Text(place).font(.system(size: 12.5)).foregroundStyle(theme.inkMute)
+                            Text(place).font(.scaled(size: 12.5)).foregroundStyle(theme.inkMute)
                         }
                         // What it receives, so a member who chose one provider
                         // sees why another is listed.
                         if let uses = p.uses, !uses.isEmpty {
                             Text(uses.map { L("ai.consent.use.\($0)") }.joined(separator: " · "))
-                                .font(.system(size: 12.5)).foregroundStyle(theme.inkSoft)
+                                .font(.scaled(size: 12.5)).foregroundStyle(theme.inkSoft)
                         }
                     }
                     Spacer(minLength: 0)
                     if highlighted.contains(p.id) {
-                        Text(L("ai.consent.new")).font(.system(size: 11, weight: .semibold))
+                        Text(L("ai.consent.new")).font(.scaled(size: 11, weight: .semibold))
                             .padding(.horizontal, 7).padding(.vertical, 2)
                             .background(Capsule().fill(theme.codeBg))
                             .foregroundStyle(theme.ink)
@@ -172,16 +172,16 @@ struct AIDataList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(L("ai.consent.data.header").uppercased())
-                .font(.system(size: 11, weight: .semibold)).tracking(0.8)
+                .font(.scaled(size: 11, weight: .semibold)).tracking(0.8)
                 .foregroundStyle(theme.inkMute)
             ForEach(rows, id: \.1) { icon, key in
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Image(systemName: icon)
-                        .font(.system(size: 12.5))
+                        .font(.scaled(size: 12.5))
                         .foregroundStyle(theme.inkSoft)
                         .frame(width: 22)
                     Text(L(key))
-                        .font(.system(size: 14))
+                        .font(.scaled(size: 14))
                         .foregroundStyle(theme.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -200,15 +200,15 @@ struct AIDeclinedBanner: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "hand.raised")
-                .font(.system(size: 14))
+                .font(.scaled(size: 14))
                 .foregroundStyle(theme.inkSoft)
             VStack(alignment: .leading, spacing: 6) {
                 Text(L("ai.consent.declined.banner"))
-                    .font(.system(size: 13))
+                    .font(.scaled(size: 13))
                     .foregroundStyle(theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Button(L("ai.consent.declined.review"), action: onReview)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.scaled(size: 13, weight: .semibold))
                     .buttonStyle(.plain)
                     .foregroundStyle(accent.legible(onDark: theme.isDark))
             }
@@ -235,15 +235,15 @@ struct AIProviderAskSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(L("ai.consent.ask.title"))
-                .font(.system(size: 19, weight: .semibold))
+                .font(.scaled(size: 19, weight: .semibold))
                 .foregroundStyle(theme.ink)
             AIProviderList(providers: [provider])
             Text(L("ai.consent.ask.text", provider.name))
-                .font(.system(size: 14))
+                .font(.scaled(size: 14))
                 .foregroundStyle(theme.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
             Text(L("ai.consent.accuracy"))
-                .font(.system(size: 12.5)).foregroundStyle(theme.inkMute)
+                .font(.scaled(size: 12.5)).foregroundStyle(theme.inkMute)
             HStack(spacing: 10) {
                 Button(L("ai.consent.ask.cancel")) {
                     onDone(false); dismiss()

@@ -26,7 +26,7 @@ struct UploadSection: View {
                 Spacer()
 
                 Image(systemName: "arrow.up.doc")
-                    .font(.system(size: 40, weight: .light))
+                    .font(.scaled(size: 40, weight: .light))
                     .foregroundStyle(CarnetTheme.inkHint)
 
                 Text(L("upload.prompt"))

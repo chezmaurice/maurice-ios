@@ -193,26 +193,26 @@ struct TurnDrawer: View {
             ForEach(activity.steps) { step in
                 HStack(spacing: 6) {
                     Image(systemName: step.running ? "arrow.right" : "checkmark")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.scaled(size: 9, weight: .semibold))
                         .frame(width: 12)
                     Text(step.name + (step.running ? "…" : ""))
                 }
                 .foregroundStyle(step.running ? theme.inkSoft : theme.inkMute)
             }
         }
-        .font(.system(size: 13))
+        .font(.scaled(size: 13))
     }
 
     /// Each call's rows under the name of the tool that returned them.
     private var tools: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(L("chat.tally.toolsHeader"))
-                .font(.system(size: 13, weight: .semibold))
+                .font(.scaled(size: 13, weight: .semibold))
                 .foregroundStyle(theme.ink)
             ForEach(Array(toolBlocks.enumerated()), id: \.offset) { _, block in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(blockTitle(block))
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.scaled(size: 11, weight: .semibold))
                         .foregroundStyle(theme.inkMute)
                     DataBlockBody(data: block.data)
                 }
@@ -257,13 +257,13 @@ private struct SourcesSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(headline)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.scaled(size: 13, weight: .semibold))
                 .foregroundStyle(theme.ink)
             if !queries.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(queries, id: \.self) { query in
                         Text("« \(query) »")
-                            .font(.system(size: 13))
+                            .font(.scaled(size: 13))
                             .foregroundStyle(theme.inkMute)
                     }
                 }
@@ -302,7 +302,7 @@ private struct SourceRow: View {
             SourceThumb(item: item, isWeb: isWeb, side: 44)
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.string("title"))
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.scaled(size: 14, weight: .semibold))
                     .foregroundStyle(theme.ink)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
@@ -310,15 +310,15 @@ private struct SourceRow: View {
                     HStack(spacing: 4) {
                         Text(subtitle)
                         if url != nil {
-                            Image(systemName: "arrow.up.forward.square").font(.system(size: 9))
+                            Image(systemName: "arrow.up.forward.square").font(.scaled(size: 9))
                         }
                     }
-                    .font(.system(size: 11))
+                    .font(.scaled(size: 11))
                     .foregroundStyle(theme.inkMute)
                 }
                 if !item.string("snippet").isEmpty {
                     Text(item.string("snippet"))
-                        .font(.system(size: 12))
+                        .font(.scaled(size: 12))
                         .foregroundStyle(theme.inkSoft)
                         .lineLimit(4)
                         .multilineTextAlignment(.leading)

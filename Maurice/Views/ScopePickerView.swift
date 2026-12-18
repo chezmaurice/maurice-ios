@@ -135,7 +135,7 @@ struct SidebarView: View {
                         if chat.searchResults.isEmpty {
                             Text(chat.isSearching ? session.localized("sidebar.search_searching")
                                                   : session.localized("sidebar.search_none"))
-                                .font(.system(size: 13)).foregroundStyle(theme.inkMute)
+                                .font(.scaled(size: 13)).foregroundStyle(theme.inkMute)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(.horizontal, 12).padding(.top, 6)
                         }
@@ -319,7 +319,7 @@ struct SidebarView: View {
             }
         } label: {
             Image(systemName: "arrow.clockwise")
-                .font(.system(size: 11, weight: .medium))
+                .font(.scaled(size: 11, weight: .medium))
                 .foregroundStyle(theme.inkMute)
                 .rotationEffect(.degrees(refreshing ? 360 : 0))
                 .animation(refreshing ? .linear(duration: 0.7).repeatForever(autoreverses: false) : .default, value: refreshing)
@@ -334,7 +334,7 @@ struct SidebarView: View {
     private var domainsButton: some View {
         Button { domains.openList() } label: {
             Image(systemName: "books.vertical")
-                .font(.system(size: 13, weight: .medium))
+                .font(.scaled(size: 13, weight: .medium))
                 .foregroundStyle(theme.inkSoft)
                 .frame(width: searchControlSize, height: searchControlSize)
                 .contentShape(Circle())
@@ -346,7 +346,7 @@ struct SidebarView: View {
         .overlay(alignment: .topTrailing) {
             if chat.proposalsUnseen > 0 {
                 Text("\(chat.proposalsUnseen)")
-                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .font(.scaled(size: 10, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 5).frame(minWidth: 17, minHeight: 17)
                     .background(accent, in: Capsule())
@@ -366,9 +366,9 @@ struct SidebarView: View {
     private var searchField: some View {
         HStack(spacing: 7) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 13, weight: .medium)).foregroundStyle(theme.inkMute)
+                .font(.scaled(size: 13, weight: .medium)).foregroundStyle(theme.inkMute)
             TextField(session.localized("sidebar.search_placeholder"), text: searchBinding)
-                .textFieldStyle(.plain).font(.system(size: 14))
+                .textFieldStyle(.plain).font(.scaled(size: 14))
                 .focused($searchFocused)
                 .autocorrectionDisabled()
                 #if os(iOS)
@@ -390,7 +390,7 @@ struct SidebarView: View {
             if !chat.searchQuery.isEmpty {
                 Button { closeSearch() } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 15)).foregroundStyle(theme.inkMute)
+                        .font(.scaled(size: 15)).foregroundStyle(theme.inkMute)
                         .frame(width: 40, height: searchControlSize)
                         .contentShape(Rectangle())
                 }
@@ -479,7 +479,7 @@ private struct SearchHitRow: View {
             guard let close = rest.range(of: "⟧") else { break }
             var hot = AttributedString(String(rest[rest.startIndex..<close.lowerBound]))
             hot.foregroundColor = accent
-            hot.font = .system(size: 12, weight: .semibold)
+            hot.font = .scaled(size: 12, weight: .semibold)
             out += hot
             rest = rest[close.upperBound...]
         }
@@ -498,17 +498,17 @@ private struct SearchHitRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(hit.conversation.title ?? session.localized("chat.new_conversation"))
-                        .font(.system(size: 15)).foregroundStyle(theme.ink).lineLimit(1)
+                        .font(.scaled(size: 15)).foregroundStyle(theme.ink).lineLimit(1)
                     if hit.hits > 1 {
                         Text("\(hit.hits)")
-                            .font(.system(size: 10, weight: .medium, design: .monospaced))
+                            .font(.scaled(size: 10, weight: .medium, design: .monospaced))
                             .foregroundStyle(theme.inkMute)
                             .padding(.horizontal, 5).padding(.vertical, 1)
                             .background(theme.surfaceAlt, in: Capsule())
                     }
                 }
                 Text(styledSnippet(accent: accentColor.legible(onDark: theme.isDark)))
-                    .font(.system(size: 12)).lineLimit(2)
+                    .font(.scaled(size: 12)).lineLimit(2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -549,7 +549,7 @@ private struct ConversationRow: View {
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(conversation.title ?? session.localized("chat.new_conversation"))
-                    .font(.system(size: 16))
+                    .font(.scaled(size: 17))
                     .foregroundStyle(theme.ink)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -557,7 +557,7 @@ private struct ConversationRow: View {
                 // its first author, not by a colour: one quiet caption.
                 if conversation.openedByMaurice {
                     Text(session.localized("sidebar.opened_by_maurice"))
-                        .font(.system(size: 12))
+                        .font(.scaled(size: 12))
                         .foregroundStyle(theme.inkMute)
                         .lineLimit(1)
                 }
@@ -574,7 +574,7 @@ private struct ConversationRow: View {
         }
         // Uniform height regardless of badge/avatars: no vertical padding (the
         // badge at 30 and the text both center within the 40pt min height).
-        .frame(minHeight: 40)
+        .frame(minHeight: TypeScale.scaled(40))
         .padding(.horizontal, 10)
         // Borderless: only the open row gets a subtle tint + a palette tick.
         .background(isSelected ? accentColor.opacity(0.12) : Color.clear)
@@ -905,15 +905,15 @@ struct SidebarSectionHead: View {
         Button { onToggle?() } label: {
             HStack(spacing: 6) {
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 8, weight: .semibold))
+                    .font(.scaled(size: 8, weight: .semibold))
                     .rotationEffect(.degrees(expanded ? 0 : -90))
                 Text(label)
-                    .font(.system(size: 10, design: .monospaced))
+                    .font(.scaled(size: 10, design: .monospaced))
                     .tracking(1.1)
                     .textCase(.uppercase)
                 if let count {
                     Text("· \(count)")
-                        .font(.system(size: 10, design: .monospaced))
+                        .font(.scaled(size: 10, design: .monospaced))
                 }
                 Spacer(minLength: 0)
             }
@@ -972,7 +972,7 @@ private struct GardenRow: View {
                                 size: leadSize, ring: theme.surfaceAlt, max: 2)
                 }
                 Text(gardens.label(for: garden))
-                    .font(.system(size: labelSize, weight: active ? .medium : .regular))
+                    .font(.scaled(size: labelSize, weight: active ? .medium : .regular))
                     .foregroundStyle(active ? theme.ink : theme.inkSoft)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -995,7 +995,7 @@ private struct GardenRow: View {
             .padding(.vertical, 2)
             .padding(.leading, 10)
             .padding(.trailing, 7)
-            .frame(minHeight: 28)
+            .frame(minHeight: TypeScale.scaled(28))
             .background(active ? accent.opacity(0.12) : Color.clear)
             .clipShape(RoundedRectangle(cornerRadius: 10))
             .overlay(alignment: .leading) {
@@ -1121,7 +1121,7 @@ struct GardenPageView: View {
                     }
                     .padding(.top, 10)
                     Text(session.localized("gardens.webtheme_hint"))
-                        .font(.system(size: 11.5))
+                        .font(.scaled(size: 11.5))
                         .foregroundStyle(theme.inkMute)
                         .padding(.top, 8)
                     HStack(spacing: 6) {
@@ -1195,16 +1195,16 @@ struct GardenPageView: View {
                                     serverBase: session.serverURL, size: 22, ring: theme.bg)
                     }
                     Text(gardens.label(for: garden))
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.scaled(size: 14, weight: .medium))
                         .foregroundStyle(theme.ink)
                         .lineLimit(1)
                     // "My notes" reads alone; a shared set gets "/ notes".
                     if !garden.mine {
                         Text("/")
-                            .font(.system(size: 12, design: .monospaced))
+                            .font(.scaled(size: 12, design: .monospaced))
                             .foregroundStyle(theme.inkMute)
                         Text(session.localized("gardens.garden"))
-                            .font(.system(size: 15, design: .serif).italic())
+                            .font(.scaled(size: 15, design: .serif).italic())
                             .foregroundStyle(theme.inkSoft)
                             .lineLimit(1)
                     }
@@ -1215,9 +1215,9 @@ struct GardenPageView: View {
                 Button { gardens.browseGarden(garden) } label: {
                     HStack(spacing: 6) {
                         Text(session.localized("gardens.browse"))
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.scaled(size: 12, weight: .medium))
                         Image(systemName: "arrow.up.forward")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.scaled(size: 10, weight: .semibold))
                     }
                     .foregroundStyle(.white)
                     .padding(.horizontal, 11).padding(.vertical, 5)
@@ -1237,7 +1237,7 @@ struct GardenPageView: View {
             #if os(iOS)
             Button(action: onOpenSidebar) {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.scaled(size: 16, weight: .semibold))
                     .foregroundStyle(theme.inkSoft)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
@@ -1250,17 +1250,17 @@ struct GardenPageView: View {
                             serverBase: session.serverURL, size: 22, ring: theme.bg)
             }
             Text(gardens.label(for: garden))
-                .font(.system(size: 13, weight: .medium))
+                .font(.scaled(size: 13, weight: .medium))
                 .foregroundStyle(theme.ink)
                 .lineLimit(1)
                 .truncationMode(.tail)
             // "My notes" reads alone; a shared set gets "/ notes".
             if !garden.mine {
                 Text("/")
-                    .font(.system(size: 11, design: .monospaced))
+                    .font(.scaled(size: 11, design: .monospaced))
                     .foregroundStyle(theme.inkMute)
                 Text(session.localized("gardens.garden"))
-                    .font(.system(size: 15, design: .serif).italic())
+                    .font(.scaled(size: 15, design: .serif).italic())
                     .foregroundStyle(theme.inkSoft)
                     .lineLimit(1)
             }
@@ -1268,9 +1268,9 @@ struct GardenPageView: View {
             Button { gardens.browseGarden(garden) } label: {
                 HStack(spacing: 6) {
                     Text(session.localized("gardens.browse"))
-                        .font(.system(size: 11.5, weight: .medium))
+                        .font(.scaled(size: 11.5, weight: .medium))
                     Image(systemName: "arrow.up.forward")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.scaled(size: 10, weight: .semibold))
                 }
                 .foregroundStyle(.white)
                 .padding(.horizontal, 11)
@@ -1287,7 +1287,7 @@ struct GardenPageView: View {
         #else
         .padding(.horizontal, 22)
         #endif
-        .frame(height: 52)
+        .frame(minHeight: 52)
         .trafficLightInset()
         .overlay(alignment: .bottom) { Rectangle().fill(theme.rule).frame(height: 0.5) }
     }
@@ -1296,7 +1296,7 @@ struct GardenPageView: View {
         HStack(spacing: 14) {
             if garden.mine {
                 Circle().fill(accent.opacity(0.14)).frame(width: 30, height: 30)
-                    .overlay(Image(systemName: "leaf").font(.system(size: 16)).foregroundStyle(accent.legible(onDark: theme.isDark)))
+                    .overlay(Image(systemName: "leaf").font(.scaled(size: 16)).foregroundStyle(accent.legible(onDark: theme.isDark)))
             } else {
                 AvatarStack(participants: garden.members.map(\.participant),
                             serverBase: session.serverURL, size: 30, ring: theme.bg, max: 4)
@@ -1305,12 +1305,12 @@ struct GardenPageView: View {
                 Text(gardens.label(for: garden))
                     // Display serif at regular weight (Young Serif stays
                     // reserved for the wordmark), with the design's -0.01em.
-                    .font(.system(size: 27, weight: .regular, design: .serif))
+                    .font(.scaled(size: 27, weight: .regular, design: .serif))
                     .tracking(-0.3)
                     .foregroundStyle(theme.ink)
                     .lineLimit(1)
                 Text("\(garden.notes.count) \(session.localized("gardens.notes")) · \(gardens.hostLine(for: garden))")
-                    .font(.system(size: 10, design: .monospaced))
+                    .font(.scaled(size: 10, design: .monospaced))
                     .foregroundStyle(theme.inkMute)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -1321,11 +1321,11 @@ struct GardenPageView: View {
     private var searchField: some View {
         HStack(spacing: 9) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 13))
+                .font(.scaled(size: 13))
                 .foregroundStyle(theme.inkMute)
             TextField(session.localized("gardens.search"), text: $query)
                 .textFieldStyle(.plain)
-                .font(.system(size: 13.5))
+                .font(.scaled(size: 13.5))
                 .foregroundStyle(theme.ink)
                 .focused($queryFocused)
             #if os(iOS)
@@ -1358,7 +1358,7 @@ struct GardenPageView: View {
             }
             if filteredNotes.isEmpty {
                 Text(session.localized(query.isEmpty ? "gardens.empty" : "gardens.no_match"))
-                    .font(.system(size: 12.5))
+                    .font(.scaled(size: 12.5))
                     .foregroundStyle(theme.inkMute)
                     .frame(maxWidth: .infinity, minHeight: 56)
             }
@@ -1398,7 +1398,7 @@ private struct SetKickerLine: View {
     init(_ text: String) { self.text = text }
     var body: some View {
         Text(text)
-            .font(.system(size: 9.5, design: .monospaced))
+            .font(.scaled(size: 9.5, design: .monospaced))
             .tracking(1.0)
             .textCase(.uppercase)
             .foregroundStyle(theme.inkMute)
@@ -1421,10 +1421,10 @@ private struct GardenThemeChips: View {
                     HStack(spacing: 6) {
                         if on {
                             Image(systemName: "checkmark")
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.scaled(size: 11, weight: .semibold))
                         }
                         Text(t.label)
-                            .font(.system(size: 12, weight: on ? .medium : .regular))
+                            .font(.scaled(size: 12, weight: on ? .medium : .regular))
                     }
                     .foregroundStyle(on ? .white : theme.inkSoft)
                     .padding(.horizontal, 12)
@@ -1504,11 +1504,11 @@ private struct GardenNoteRow: View {
     let onAccess: () -> Void
 
     #if os(macOS)
-    private let rowMinHeight: CGFloat = 42
+    private var rowMinHeight: CGFloat { TypeScale.scaled(42) }
     private let hitSize: CGFloat = 20
     private let trailSpacing: CGFloat = 11
     #else
-    private let rowMinHeight: CGFloat = 44
+    private var rowMinHeight: CGFloat { TypeScale.scaled(44) }
     private let hitSize: CGFloat = 44
     private let trailSpacing: CGFloat = 2
     #endif
@@ -1524,13 +1524,13 @@ private struct GardenNoteRow: View {
                             .stroke(theme.inkMute, style: StrokeStyle(lineWidth: 1.3, lineCap: .round, lineJoin: .round))
                     } else {
                         Image(systemName: note.kind == "fiche" ? "text.page" : "rectangle.portrait")
-                            .font(.system(size: 11))
+                            .font(.scaled(size: 11))
                             .foregroundStyle(theme.inkMute)
                     }
                 }
                 .frame(width: 13, height: 13)
                 Text(note.title)
-                    .font(.system(size: 13.5))
+                    .font(.scaled(size: 13.5))
                     .foregroundStyle(theme.ink)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -1539,24 +1539,24 @@ private struct GardenNoteRow: View {
                     // night's work and the word, until the reader keeps it.
                     if note.isUnreviewed {
                         HStack(spacing: 3) {
-                            Image(systemName: "moon.stars").font(.system(size: 9))
+                            Image(systemName: "moon.stars").font(.scaled(size: 9))
                             Text(session.localized("gardens.unreviewed"))
                         }
-                        .font(.system(size: 10, design: .monospaced))
+                        .font(.scaled(size: 10, design: .monospaced))
                         .foregroundStyle(theme.inkMute)
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .overlay(Capsule().strokeBorder(theme.ruleHard, style: StrokeStyle(lineWidth: 0.5, dash: [2, 2])))
                         .help(session.localized("gardens.unreviewed.help"))
                     }
                     Text(gardenAge(note.updated_at, session: session))
-                        .font(.system(size: 10, design: .monospaced))
+                        .font(.scaled(size: 10, design: .monospaced))
                         .foregroundStyle(theme.inkMute)
                     Button { gardens.browseNote(note) } label: {
                         RoundedRectangle(cornerRadius: 6, style: .continuous)
                             .strokeBorder(theme.ruleHard, lineWidth: 0.5)
                             .frame(width: 20, height: 20)
                             .overlay(Image(systemName: "arrow.up.forward")
-                                .font(.system(size: 9, weight: .medium))
+                                .font(.scaled(size: 9, weight: .medium))
                                 .foregroundStyle(theme.inkSoft))
                             .frame(width: hitSize, height: hitSize)
                             .contentShape(Rectangle())
@@ -1564,7 +1564,7 @@ private struct GardenNoteRow: View {
                     .buttonStyle(.plain)
                     .help(session.localized("gardens.browse_note"))
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.scaled(size: 10, weight: .semibold))
                         .foregroundStyle(theme.inkMute)
                 }
             }
@@ -1626,20 +1626,20 @@ private struct NoteAccessSheet: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(session.localized("gardens.note_access"))
-                        .font(.system(size: 9.5, design: .monospaced))
+                        .font(.scaled(size: 9.5, design: .monospaced))
                         .tracking(1.4)
                         .textCase(.uppercase)
                         .foregroundStyle(theme.inkMute)
                     Text(note.title)
-                        .font(.system(size: 21, design: .serif))
+                        .font(.scaled(size: 21, design: .serif))
                         .foregroundStyle(theme.ink)
                     Text(contextLine)
-                        .font(.system(size: 9.5, design: .monospaced))
+                        .font(.scaled(size: 9.5, design: .monospaced))
                         .foregroundStyle(theme.inkMute)
                 }
                 Spacer()
                 Button { dismiss() } label: {
-                    Text("OK").font(.system(size: 14, weight: .semibold)).foregroundStyle(accent.legible(onDark: theme.isDark))
+                    Text("OK").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(accent.legible(onDark: theme.isDark))
                 }
                 .buttonStyle(.plain)
             }
@@ -1662,7 +1662,7 @@ private struct NoteAccessSheet: View {
 
                 Text(iOwnIt ? session.localized("gardens.share_hint")
                             : session.localized("gardens.owner_shares_hint", ownerName))
-                    .font(.system(size: 11.5))
+                    .font(.scaled(size: 11.5))
                     .lineSpacing(3)
                     .foregroundStyle(theme.inkMute)
 
@@ -1670,12 +1670,12 @@ private struct NoteAccessSheet: View {
                     HStack(spacing: 12) {
                         Button { confirmLeave = true } label: {
                             Text(session.localized("gardens.remove_self"))
-                                .font(.system(size: 12.5, weight: .medium))
+                                .font(.scaled(size: 12.5, weight: .medium))
                                 .foregroundStyle(Color(hex: "b3382c").legible(onDark: theme.isDark))
                         }
                         .buttonStyle(.plain)
                         Text(session.localized("gardens.remove_hint"))
-                            .font(.system(size: 11))
+                            .font(.scaled(size: 11))
                             .foregroundStyle(theme.inkMute)
                     }
                     .padding(.top, 2)
@@ -1721,18 +1721,18 @@ private struct NoteAccessSheet: View {
                        color: Color(hex: m.avatar_color), size: 26)
             VStack(alignment: .leading, spacing: 1) {
                 Text(m.display_name)
-                    .font(.system(size: 13))
+                    .font(.scaled(size: 13))
                     .foregroundStyle(theme.ink)
                 if m.is_self {
                     Text(session.localized("gardens.you_tag"))
-                        .font(.system(size: 9, design: .monospaced))
+                        .font(.scaled(size: 9, design: .monospaced))
                         .foregroundStyle(theme.inkMute)
                 }
             }
             Spacer(minLength: 8)
             if m.tends {
                 Text(session.localized("gardens.tends"))
-                    .font(.system(size: 8.5, design: .monospaced))
+                    .font(.scaled(size: 8.5, design: .monospaced))
                     .tracking(0.8)
                     .textCase(.uppercase)
                     .foregroundStyle(theme.inkSoft)
@@ -1742,10 +1742,10 @@ private struct NoteAccessSheet: View {
                 if iOwnIt, !m.is_owner {
                     Button { removing = m } label: {
                         Text(session.localized("gardens.remove_member"))
-                            .font(.system(size: 11.5, weight: .medium))
+                            .font(.scaled(size: 11.5, weight: .medium))
                             .foregroundStyle(Color(hex: "b3382c").legible(onDark: theme.isDark))
                             .padding(.leading, 4)
-                            .frame(minHeight: 44)
+                            .frame(minHeight: TypeScale.scaled(44))
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -1759,9 +1759,9 @@ private struct NoteAccessSheet: View {
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "plus")
-                            .font(.system(size: 9, weight: .bold))
+                            .font(.scaled(size: 9, weight: .bold))
                         Text(session.localized("gardens.share"))
-                            .font(.system(size: 11.5, weight: .medium))
+                            .font(.scaled(size: 11.5, weight: .medium))
                     }
                     .foregroundStyle(accent.legible(onDark: theme.isDark))
                     .padding(.horizontal, 11)
@@ -1773,7 +1773,7 @@ private struct NoteAccessSheet: View {
             }
         }
         .padding(.horizontal, 13)
-        .frame(minHeight: 44)
+        .frame(minHeight: TypeScale.scaled(44))
         .overlay(alignment: .bottom) {
             if !last {
                 Rectangle().fill(theme.rule).frame(height: 0.5).padding(.leading, 13)

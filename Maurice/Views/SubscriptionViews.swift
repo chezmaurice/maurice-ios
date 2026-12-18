@@ -29,10 +29,10 @@ struct SubscriptionPane: View {
                         ProgressView().controlSize(.small)
                     } else {
                         Text(statusText)
-                            .font(.system(size: 14.5, weight: .medium)).foregroundStyle(theme.ink)
+                            .font(.scaled(size: 14.5, weight: .medium)).foregroundStyle(theme.ink)
                         if store.state?.via == "apple", store.state?.isSubscribed == true {
                             Text(session.localized("store.via_app_store"))
-                                .font(.system(size: 12.5)).foregroundStyle(theme.inkSoft)
+                                .font(.scaled(size: 12.5)).foregroundStyle(theme.inkSoft)
                         }
                     }
                 }
@@ -81,10 +81,10 @@ struct SubscriptionPane: View {
 
             if store.pending {
                 Label(session.localized("store.pending"), systemImage: "hourglass")
-                    .font(.system(size: 13)).foregroundStyle(theme.inkSoft)
+                    .font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
             }
             if let error = store.error {
-                Text(error).font(.system(size: 13)).foregroundStyle(.red)
+                Text(error).font(.scaled(size: 13)).foregroundStyle(.red)
             }
 
             SetCard {
@@ -98,7 +98,7 @@ struct SubscriptionPane: View {
                 Link(session.localized("store.terms"), destination: Self.eula)
                 Link(session.localized("store.privacy"), destination: SafetyLinks.privacy)
             }
-            .font(.system(size: 12))
+            .font(.scaled(size: 12))
             .tint(accent.legible(onDark: theme.isDark))
         }
         #if os(iOS)
@@ -140,23 +140,23 @@ struct SubscriptionPane: View {
     private func buyRow(label: String, price: String, current: Bool, busy: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 11) {
-                Text(label).font(.system(size: 13.5)).foregroundStyle(theme.ink)
+                Text(label).font(.scaled(size: 13.5)).foregroundStyle(theme.ink)
                 Spacer(minLength: 8)
                 if busy {
                     ProgressView().controlSize(.small)
                 } else if current {
                     Label(session.localized("store.plan.current"), systemImage: "checkmark")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.scaled(size: 12, weight: .medium))
                         .foregroundStyle(accent.legible(onDark: theme.isDark))
                 } else {
                     Text(price)
-                        .font(.system(size: 12.5, weight: .medium)).monospacedDigit()
+                        .font(.scaled(size: 12.5, weight: .medium)).monospacedDigit()
                         .foregroundStyle(accent.legible(onDark: theme.isDark))
                         .padding(.horizontal, 10).padding(.vertical, 5)
                         .overlay(Capsule().strokeBorder(accent.opacity(0.5), lineWidth: 0.8))
                 }
             }
-            .padding(.horizontal, 13).frame(minHeight: 46).contentShape(Rectangle())
+            .padding(.horizontal, 13).frame(minHeight: TypeScale.scaled(46)).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(current || store.busy != nil)

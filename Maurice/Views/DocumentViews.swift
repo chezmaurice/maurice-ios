@@ -48,7 +48,7 @@ struct DocumentsButton: View {
             Image(systemName: chat.shownDocumentId == nil ? "doc.text" : "doc.text.fill")
         } else {
             Image(systemName: chat.shownDocumentId == nil ? "doc.text" : "doc.text.fill")
-                .font(.system(size: 16, weight: .medium))
+                .font(.scaled(size: 16, weight: .medium))
                 .foregroundStyle(theme.inkSoft)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
@@ -83,24 +83,24 @@ struct DocumentCard: View {
         Button { if !gone { chat.shownDocumentId = id } } label: {
             HStack(spacing: 12) {
                 Image(systemName: "doc.text")
-                    .font(.system(size: 20))
+                    .font(.scaled(size: 20))
                     .foregroundStyle(theme.inkSoft)
                     .frame(width: 36, height: 44)
                     .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(theme.surfaceAlt))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title.isEmpty ? L("document.untitled") : title)
-                        .font(.system(size: 14.5, weight: .semibold))
+                        .font(.scaled(size: 14.5, weight: .semibold))
                         .foregroundStyle(theme.ink)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                     Text(gone ? L("document.card.gone") : "\(what) · " + L("document.version", version))
-                        .font(.system(size: 12))
+                        .font(.scaled(size: 12))
                         .foregroundStyle(theme.inkMute)
                 }
                 Spacer(minLength: 8)
                 if !gone {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.scaled(size: 12, weight: .semibold))
                         .foregroundStyle(theme.inkMute)
                 }
             }
@@ -207,7 +207,7 @@ struct DocumentPanel: View {
             if editing {
                 TextField(L("document.title_field"), text: $draftTitle)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.scaled(size: 16, weight: .semibold))
                     .foregroundStyle(theme.ink)
                 Button(L("common.cancel")) { Task { await cancelEditing() } }
                     .disabled(saving)
@@ -217,10 +217,10 @@ struct DocumentPanel: View {
             } else {
                 VStack(alignment: .leading, spacing: 2) {
                     Text((doc?.title ?? listed?.title).flatMap { $0.isEmpty ? nil : $0 } ?? L("document.untitled"))
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.scaled(size: 16, weight: .semibold))
                         .foregroundStyle(theme.ink)
                         .lineLimit(2)
-                    if let doc { Text(byline(doc)).font(.system(size: 11.5)).foregroundStyle(theme.inkMute).lineLimit(1) }
+                    if let doc { Text(byline(doc)).font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute).lineLimit(1) }
                 }
                 Spacer(minLength: 8)
                 if busy { ProgressView().controlSize(.small) }
@@ -242,7 +242,7 @@ struct DocumentPanel: View {
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle")
-                        .font(.system(size: 17))
+                        .font(.scaled(size: 17))
                         .foregroundStyle(theme.inkSoft)
                         .frame(width: 36, height: 36)
                         .contentShape(Rectangle())
@@ -253,7 +253,7 @@ struct DocumentPanel: View {
                 .disabled(doc == nil)
                 Button { chat.shownDocumentId = nil } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.scaled(size: 13, weight: .semibold))
                         .foregroundStyle(theme.inkSoft)
                         .frame(width: 36, height: 36)
                         .contentShape(Rectangle())
@@ -268,7 +268,7 @@ struct DocumentPanel: View {
     @ViewBuilder private var content: some View {
         if editing {
             TextEditor(text: $draft)
-                .font(.system(size: kBodyFont - 1, design: .monospaced))
+                .font(.scaled(size: kBodyFont - 1, design: .monospaced))
                 .foregroundStyle(theme.ink)
                 .scrollContentBackground(.hidden)
                 .padding(.horizontal, 14).padding(.vertical, 8)
@@ -282,7 +282,7 @@ struct DocumentPanel: View {
             }
         } else if let loadError {
             VStack(spacing: 10) {
-                Text(loadError).font(.system(size: 13)).foregroundStyle(theme.inkMute).multilineTextAlignment(.center)
+                Text(loadError).font(.scaled(size: 13)).foregroundStyle(theme.inkMute).multilineTextAlignment(.center)
                 Button(L("document.retry")) { Task { await load() } }
             }
             .padding(24)
@@ -294,8 +294,8 @@ struct DocumentPanel: View {
 
     private func banner(_ text: String, symbol: String) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: symbol).font(.system(size: 12))
-            Text(text).font(.system(size: 12.5))
+            Image(systemName: symbol).font(.scaled(size: 12))
+            Text(text).font(.scaled(size: 12.5))
             Spacer(minLength: 0)
         }
         .foregroundStyle(theme.inkSoft)
@@ -439,12 +439,12 @@ private struct DocumentVersionsSheet: View {
                         Button { Task { await open(v.version) } } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(L("document.version", v.version)).font(.system(size: 14, weight: .medium)).foregroundStyle(theme.ink)
-                                    Text(author(v)).font(.system(size: 12)).foregroundStyle(theme.inkMute)
+                                    Text(L("document.version", v.version)).font(.scaled(size: 14, weight: .medium)).foregroundStyle(theme.ink)
+                                    Text(author(v)).font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
                                 }
                                 Spacer()
                                 if v.version == document.version {
-                                    Text(L("document.versions.current")).font(.system(size: 11.5)).foregroundStyle(theme.inkMute)
+                                    Text(L("document.versions.current")).font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute)
                                 }
                             }
                             .contentShape(Rectangle())

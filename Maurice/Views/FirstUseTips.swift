@@ -30,15 +30,15 @@ private struct FirstUseTipModifier: ViewModifier {
             .popover(isPresented: $shown, attachmentAnchor: .rect(.bounds)) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(session.localized("tips.\(tip.rawValue).title"))
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.scaled(size: 15, weight: .semibold))
                     Text(session.localized("tips.\(tip.rawValue).body"))
-                        .font(.system(size: 14))
+                        .font(.scaled(size: 14))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack {
                         Spacer(minLength: 0)
                         Button(session.localized("tips.got_it")) { shown = false }
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.scaled(size: 14, weight: .semibold))
                     }
                     .padding(.top, 2)
                 }

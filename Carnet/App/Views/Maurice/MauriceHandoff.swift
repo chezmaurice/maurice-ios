@@ -135,7 +135,7 @@ private struct ConversationLine: View {
                 Spacer(minLength: 0)
                 if MauriceApp.installed {
                     Button { MauriceApp.open(conversation: conversation.id) } label: {
-                        Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold))
+                        Image(systemName: "arrow.up.right").font(.scaled(size: 12, weight: .semibold))
                             .foregroundStyle(CarnetTheme.inkSoft)
                             .frame(width: 32, height: 32)
                             .contentShape(Rectangle())

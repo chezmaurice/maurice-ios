@@ -53,19 +53,19 @@ struct DomainBriefSheet: View {
                         ProgressView().frame(maxWidth: .infinity).padding(.top, 24)
                     } else if !found {
                         Text(session.localized("brief.unreachable"))
-                            .font(.system(size: 13)).foregroundStyle(theme.inkSoft)
+                            .font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
                     } else {
                         status
                         editor
                         if let notice {
-                            Text(notice).font(.system(size: 12)).foregroundStyle(theme.inkSoft)
+                            Text(notice).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         actions
                         gardenNotes
                         conversations
                         Text(session.localized("brief.explainer"))
-                            .font(.system(size: 12)).foregroundStyle(theme.inkMute)
+                            .font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 6)
                     }
@@ -102,14 +102,14 @@ struct DomainBriefSheet: View {
             DomainMark(maurice: maurice, size: 52)
             VStack(alignment: .leading, spacing: 3) {
                 Text(session.localized("brief.kicker"))
-                    .font(.system(size: 9, design: .monospaced)).tracking(0.8)
+                    .font(.scaled(size: 9, design: .monospaced)).tracking(0.8)
                     .foregroundStyle(theme.inkMute)
                 Text(maurice.name)
-                    .font(.system(size: 22, design: .serif))
+                    .font(.scaled(size: 22, design: .serif))
                     .foregroundStyle(theme.ink)
                     .lineLimit(2)
                 if !maurice.tagline.isEmpty {
-                    Text(maurice.tagline).font(.system(size: 12)).foregroundStyle(theme.inkSoft).lineLimit(2)
+                    Text(maurice.tagline).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft).lineLimit(2)
                 }
             }
             Spacer(minLength: 0)
@@ -122,7 +122,7 @@ struct DomainBriefSheet: View {
     private var status: some View {
         if let brief {
             HStack(spacing: 6) {
-                Image(systemName: brief.byMember ? "person" : "moon.stars").font(.system(size: 11))
+                Image(systemName: brief.byMember ? "person" : "moon.stars").font(.scaled(size: 11))
                 Text(brief.byMember
                      ? String(format: session.localized("brief.by_you"), stamp(brief.updatedAt))
                      : String(format: session.localized("brief.by_maurice"), stamp(brief.updatedAt)))
@@ -133,11 +133,11 @@ struct DomainBriefSheet: View {
                                 : session.localized("brief.sources_other"), brief.sources.count))
                 }
             }
-            .font(.system(size: 11, design: .monospaced))
+            .font(.scaled(size: 11, design: .monospaced))
             .foregroundStyle(theme.inkMute)
         } else {
             Text(session.localized("brief.none"))
-                .font(.system(size: 13)).foregroundStyle(theme.inkSoft)
+                .font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -151,7 +151,7 @@ struct DomainBriefSheet: View {
     private var gardenNotes: some View {
         if let notes {
             HStack(spacing: 6) {
-                Image(systemName: "leaf").font(.system(size: 11))
+                Image(systemName: "leaf").font(.scaled(size: 11))
                 Text(String(format: notes.total == 1 ? session.localized("brief.notes_one") : session.localized("brief.notes_other"), notes.total))
                 if notes.unreviewed > 0 {
                     Text("·")
@@ -163,7 +163,7 @@ struct DomainBriefSheet: View {
                     } label: {
                         HStack(spacing: 3) {
                             Text(session.localized("brief.notes.open"))
-                            Image(systemName: "arrow.up.forward").font(.system(size: 8, weight: .medium))
+                            Image(systemName: "arrow.up.forward").font(.scaled(size: 8, weight: .medium))
                         }
                     }
                     .buttonStyle(.plain)
@@ -171,7 +171,7 @@ struct DomainBriefSheet: View {
                     .help(session.localized("gardens.browse_note"))
                 }
             }
-            .font(.system(size: 11, design: .monospaced))
+            .font(.scaled(size: 11, design: .monospaced))
             .foregroundStyle(theme.inkMute)
         }
     }
@@ -186,14 +186,14 @@ struct DomainBriefSheet: View {
         if let bound, let id = maurice.rawId {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 6) {
-                    Image(systemName: "bubble.left.and.bubble.right").font(.system(size: 11))
+                    Image(systemName: "bubble.left.and.bubble.right").font(.scaled(size: 11))
                     Text(String(format: session.localized(bound.total == 1 ? "proposals.conversations.one" : "proposals.conversations.other"), bound.total))
                     if bound.auto > 0 {
                         Text("·")
                         Text(String(format: session.localized("brief.conversations.auto"), bound.auto))
                     }
                 }
-                .font(.system(size: 11, design: .monospaced))
+                .font(.scaled(size: 11, design: .monospaced))
                 .foregroundStyle(theme.inkMute)
 
                 if let active = chat.activeConversation, chat.participants.count <= 1 {
@@ -211,7 +211,7 @@ struct DomainBriefSheet: View {
                 let auto = bound.conversations.filter(\.isAuto)
                 if !auto.isEmpty {
                     Text(session.localized("brief.conversations.auto.hint"))
-                        .font(.system(size: 12)).foregroundStyle(theme.inkMute)
+                        .font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
                         .fixedSize(horizontal: false, vertical: true)
                     ForEach(auto) { row in
                         HStack(spacing: 8) {
@@ -223,7 +223,7 @@ struct DomainBriefSheet: View {
                                 }
                             } label: {
                                 Text((row.title ?? "").isEmpty ? session.localized("chat.new_conversation") : (row.title ?? ""))
-                                    .font(.system(size: 13)).foregroundStyle(theme.inkSoft).lineLimit(1)
+                                    .font(.scaled(size: 13)).foregroundStyle(theme.inkSoft).lineLimit(1)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .contentShape(Rectangle())
                             }
@@ -234,7 +234,7 @@ struct DomainBriefSheet: View {
                                     await loadBound()
                                 }
                             }
-                            .font(.system(size: 11.5)).buttonStyle(.plain).foregroundStyle(theme.inkMute)
+                            .font(.scaled(size: 11.5)).buttonStyle(.plain).foregroundStyle(theme.inkMute)
                         }
                         .padding(.horizontal, 10).padding(.vertical, 7)
                         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(theme.ruleHard, lineWidth: 0.5))
@@ -261,7 +261,7 @@ struct DomainBriefSheet: View {
 
     private var editor: some View {
         TextEditor(text: $text)
-            .font(.system(size: 13.5))
+            .font(.scaled(size: 13.5))
             .foregroundStyle(theme.ink)
             .focused($editing)
             .scrollContentBackground(.hidden)
@@ -272,7 +272,7 @@ struct DomainBriefSheet: View {
             .overlay(alignment: .topLeading) {
                 if text.isEmpty {
                     Text(session.localized("brief.placeholder"))
-                        .font(.system(size: 13.5)).foregroundStyle(theme.inkMute)
+                        .font(.scaled(size: 13.5)).foregroundStyle(theme.inkMute)
                         .padding(.horizontal, 15).padding(.vertical, 18)
                         .allowsHitTesting(false)
                 }
@@ -287,7 +287,7 @@ struct DomainBriefSheet: View {
             // Save: the member's words replace the brief. Empty = erase.
             Button { Task { await save() } } label: {
                 Text(session.localized("common.save"))
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.scaled(size: 13, weight: .semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 16).padding(.vertical, 7)
                     .background(changed && !saving ? accent : theme.inkMute.opacity(0.4))
@@ -326,8 +326,8 @@ struct DomainBriefSheet: View {
     private func pill(_ icon: String, _ label: String, tint: Color? = nil, disabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 11))
-                Text(label).font(.system(size: 11, design: .monospaced))
+                Image(systemName: icon).font(.scaled(size: 11))
+                Text(label).font(.scaled(size: 11, design: .monospaced))
             }
             .foregroundStyle(tint ?? theme.inkSoft)
             .padding(.horizontal, 12).padding(.vertical, 7)

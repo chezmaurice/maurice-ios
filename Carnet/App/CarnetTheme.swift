@@ -151,47 +151,47 @@ enum CarnetTheme {
     /// Display — titles and other moments. Young Serif has one weight, so
     /// `weight` is accepted for the call sites and ignored.
     static func display(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        .custom(displayFamily, size: size)
+        .custom(displayFamily, fixedSize: TypeScale.scaled(size))
     }
     /// Text and labels — the system font.
     static func sans(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight)
+        .scaled(size: size, weight: weight)
     }
     /// Eyebrows, codes, timestamps, tabular numerals — system mono.
     static func mono(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight, design: .monospaced)
+        .scaled(size: size, weight: weight, design: .monospaced)
     }
 
     /// Large metric value
-    static let metricLarge: Font = sans(28, weight: .semibold)
+    static var metricLarge: Font { sans(28, weight: .semibold) }
     /// Medium metric value
-    static let metricMedium: Font = sans(24, weight: .semibold)
+    static var metricMedium: Font { sans(24, weight: .semibold) }
     /// Small metric / donut center
-    static let metricSmall: Font = sans(13, weight: .semibold)
+    static var metricSmall: Font { sans(13, weight: .semibold) }
     /// Unit label beside a metric — mono
-    static let unitLabel: Font = mono(11, weight: .regular)
+    static var unitLabel: Font { mono(11, weight: .regular) }
     /// Body caption
-    static let caption: Font = sans(11.5, weight: .regular)
+    static var caption: Font { sans(11.5, weight: .regular) }
     /// Mono-spaced numerals
-    static let monoCaption: Font = mono(10.5).monospacedDigit()
+    static var monoCaption: Font { mono(10.5).monospacedDigit() }
     /// Mono-spaced numerals small
-    static let monoCaptionSmall: Font = mono(10).monospacedDigit()
+    static var monoCaptionSmall: Font { mono(10).monospacedDigit() }
     /// Mono meta (timestamps, eyebrows)
-    static let monoMeta: Font = mono(10)
+    static var monoMeta: Font { mono(10) }
     /// Headline (percentage, emphasis)
-    static let headline: Font = sans(16, weight: .semibold)
+    static var headline: Font { sans(16, weight: .semibold) }
     /// Subheadline
-    static let subheadline: Font = sans(14, weight: .regular)
+    static var subheadline: Font { sans(14, weight: .regular) }
     /// Section header bold caption
-    static let captionBold: Font = sans(12.5, weight: .semibold)
+    static var captionBold: Font { sans(12.5, weight: .semibold) }
     /// Section label eyebrow — mono, uppercase
-    static let sectionLabel: Font = mono(9.5, weight: .medium)
+    static var sectionLabel: Font { mono(9.5, weight: .medium) }
     /// Section label letter spacing (0.14em at 9.5pt)
     static let sectionLabelTracking: CGFloat = 1.33
     /// Screen header date eyebrow
-    static let headerEyebrow: Font = mono(10, weight: .medium)
+    static var headerEyebrow: Font { mono(10, weight: .medium) }
     /// Screen header title — serif display
-    static let headerTitle: Font = display(32)
+    static var headerTitle: Font { display(32) }
     /// Header title tracking
     static let headerTitleTracking: CGFloat = -0.16
 

@@ -116,7 +116,7 @@ struct LinkBookSheet: View {
                 if linking == book.id {
                     ProgressView().tint(CarnetTheme.inkMute)
                 } else if book.id == current {
-                    Image(systemName: "checkmark").font(.system(size: 13, weight: .semibold))
+                    Image(systemName: "checkmark").font(.scaled(size: 13, weight: .semibold))
                         .foregroundStyle(CarnetTheme.ink)
                         .accessibilityLabel(L("link_book.current"))
                 }

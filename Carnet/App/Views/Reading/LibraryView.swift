@@ -417,7 +417,7 @@ private struct BookRow: View {
                         .lineLimit(2)
                     if downloaded {
                         Image(systemName: "arrow.down.circle.fill")
-                            .font(.system(size: 12)).foregroundStyle(CarnetTheme.inkMute)
+                            .font(.scaled(size: 12)).foregroundStyle(CarnetTheme.inkMute)
                     }
                 }
                 Text(book.author)

@@ -43,8 +43,13 @@ struct ReplyStyle: Hashable {
     let rule: Color
     let codeBg: Color
     let codeInk: Color
-    var bodySize: CGFloat = kBodyFont
-    var lineSpacing: CGFloat = kBodyLineSpacing
+    // The body at the member's text size: a reply follows the largest
+    // accessibility sizes too.
+    var bodySize: CGFloat = TypeScale.scaled(kBodyFont, unbounded: true)
+    var lineSpacing: CGFloat = TypeScale.scaled(kBodyLineSpacing, unbounded: true)
+    /// Bold Text is on: the system draws the same fonts heavier, so a body
+    /// laid out before the member turned it on is not reused.
+    var boldText = TypeScale.boldText
 
     init(_ t: MauriceTheme) {
         ink = t.ink; inkSoft = t.inkSoft; inkMute = t.inkMute
@@ -63,7 +68,7 @@ struct ReplyStyle: Hashable {
     var codePadH: CGFloat { 10 }
     var codePadBottom: CGFloat { 10 }
     /// The code block's top band: its language and its copy button.
-    var codeHeader: CGFloat { 26 }
+    var codeHeader: CGFloat { TypeScale.scaled(26).rounded() }
     var cellPadH: CGFloat { 8 }
     var cellPadV: CGFloat { 5 }
 
@@ -1135,8 +1140,9 @@ struct ReplyText: View {
     @Environment(\.linkCardURLs) private var linkCardURLs
 
     var body: some View {
-        let doc = ReplyDocument.make(markdown, style: ReplyStyle(theme))
-        VStack(alignment: .leading, spacing: (kBodyFont * 0.75).rounded()) {
+        let style = ReplyStyle(theme)
+        let doc = ReplyDocument.make(markdown, style: style)
+        VStack(alignment: .leading, spacing: style.gap) {
             ForEach(Array(doc.pieces.enumerated()), id: \.offset) { _, piece in
                 switch piece {
                 case .text(let body):
@@ -1419,7 +1425,7 @@ private final class CodeCopyButton: UIButton {
         config.imagePadding = 4
         config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4)
         var title = AttributedString(copied ? L("chat.copied") : L("chat.copy"))
-        title.font = .systemFont(ofSize: 11)
+        title.font = .systemFont(ofSize: TypeScale.scaled(11))
         config.attributedTitle = title
         config.baseForegroundColor = color
         configuration = config

@@ -100,7 +100,7 @@ struct SuggestionKindPill: View {
     var body: some View {
         Label(SuggestionKind.label(kind), systemImage: SuggestionKind.symbol(kind))
             .labelStyle(.titleAndIcon)
-            .font(.system(size: 11, weight: .semibold))
+            .font(.scaled(size: 11, weight: .semibold))
             .foregroundStyle(CarnetTheme.inkSoft)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)

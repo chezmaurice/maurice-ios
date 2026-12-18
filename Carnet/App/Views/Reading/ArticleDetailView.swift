@@ -105,7 +105,7 @@ struct ArticleDetailView: View {
         VStack(alignment: .leading, spacing: 8) {
             if current.isBookmarkOnly && !cachedOnDevice {
                 HStack(spacing: 8) {
-                    Image(systemName: "bookmark").font(.system(size: 13))
+                    Image(systemName: "bookmark").font(.scaled(size: 13))
                     GridLabel(L("articlepage.not_captured"), size: 10)
                 }
                 .foregroundStyle(CarnetTheme.inkSoft)
@@ -120,7 +120,7 @@ struct ArticleDetailView: View {
             } else {
                 HStack(spacing: 8) {
                     Image(systemName: cachedOnDevice ? "arrow.down.circle.fill" : "doc.text")
-                        .font(.system(size: 13))
+                        .font(.scaled(size: 13))
                     GridLabel(cachedOnDevice ? L("articlepage.full_text_offline") : L("articlepage.full_text"),
                               size: 10)
                 }
@@ -140,7 +140,7 @@ struct ArticleDetailView: View {
     private var readCard: some View {
         Button { reading = true } label: {
             HStack(spacing: 7) {
-                Image(systemName: "book").font(.system(size: 15))
+                Image(systemName: "book").font(.scaled(size: 15))
                 Text(L("articlepage.read")).font(CarnetTheme.sans(14, weight: .semibold))
             }
             .frame(maxWidth: .infinity).padding(.vertical, 13)
@@ -201,13 +201,13 @@ struct ArticleDetailView: View {
         let has = highlightCount > 0
         Button { showHighlights = true } label: {
             HStack(spacing: 10) {
-                Image(systemName: "highlighter").font(.system(size: 14))
+                Image(systemName: "highlighter").font(.scaled(size: 14))
                 Text(L("reading.highlights")).font(CarnetTheme.sans(14, weight: .medium))
                 Spacer()
                 if has {
                     Text("\(highlightCount)").font(CarnetTheme.mono(12)).foregroundStyle(CarnetTheme.inkSoft)
                 }
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                Image(systemName: "chevron.right").font(.scaled(size: 12, weight: .semibold))
                     .foregroundStyle(CarnetTheme.inkMute)
             }
             .foregroundStyle(has ? CarnetTheme.ink : CarnetTheme.inkMute)
@@ -225,10 +225,10 @@ struct ArticleDetailView: View {
     private var resonanceButton: some View {
         Button { showResonance = true } label: {
             HStack(spacing: 10) {
-                Image(systemName: "leaf").font(.system(size: 14))
+                Image(systemName: "leaf").font(.scaled(size: 14))
                 Text(L("reading.resonance")).font(CarnetTheme.sans(14, weight: .medium))
                 Spacer()
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                Image(systemName: "chevron.right").font(.scaled(size: 12, weight: .semibold))
                     .foregroundStyle(CarnetTheme.inkMute)
             }
             .foregroundStyle(CarnetTheme.ink)
@@ -308,10 +308,10 @@ struct ArticleDetailView: View {
     private func linkRow(_ title: String, system: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                Image(systemName: system).font(.system(size: 14))
+                Image(systemName: system).font(.scaled(size: 14))
                 Text(title).font(CarnetTheme.sans(14, weight: .medium))
                 Spacer()
-                Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold))
+                Image(systemName: "arrow.up.right").font(.scaled(size: 12, weight: .semibold))
                     .foregroundStyle(CarnetTheme.inkMute)
             }
             .foregroundStyle(CarnetTheme.ink)

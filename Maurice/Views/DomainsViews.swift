@@ -89,8 +89,8 @@ struct InfoPill: View {
 
     var body: some View {
         HStack(spacing: 5) {
-            Image(systemName: icon).font(.system(size: 9))
-            Text(text).font(.system(size: 10, design: .monospaced))
+            Image(systemName: icon).font(.scaled(size: 9))
+            Text(text).font(.scaled(size: 10, design: .monospaced))
         }
         .foregroundStyle(tint ?? theme.inkSoft)
         .padding(.horizontal, 9).padding(.vertical, 5)
@@ -257,7 +257,7 @@ struct DomainPastilles: View {
             }
             .animation(.easeOut(duration: 0.2), value: all)
             if glass {
-                row.padding(.horizontal, 7).frame(height: 44)
+                row.padding(.horizontal, 7).frame(minHeight: TypeScale.scaled(44))
                     .glassControl(theme, in: Capsule())
             } else {
                 row
@@ -349,7 +349,7 @@ struct DomainsListSheet: View {
                 VStack(alignment: .leading, spacing: 8) {
                     if store.domains.isEmpty && store.companions.isEmpty && chat.openProposals.isEmpty {
                         Text(session.localized("domains.empty"))
-                            .font(.system(size: 13)).foregroundStyle(theme.inkSoft)
+                            .font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.bottom, 6)
                     }
@@ -359,7 +359,7 @@ struct DomainsListSheet: View {
                     if !chat.openProposals.isEmpty {
                         sectionHead(String(format: session.localized("proposals.section"), chat.openProposals.count))
                         Text(session.localized("proposals.rule"))
-                            .font(.system(size: 12)).foregroundStyle(theme.inkMute)
+                            .font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 4).padding(.bottom, 2)
                         let rows = showAllProposals ? chat.openProposals : Array(chat.openProposals.prefix(proposalsShown))
@@ -404,8 +404,8 @@ struct DomainsListSheet: View {
                     if session.activeDeviceUser?.role != "guest" {
                         Button { domains.openEditor(nil, isEdit: false) } label: {
                             HStack(spacing: 10) {
-                                Image(systemName: "plus").font(.system(size: 13))
-                                Text(session.localized("domains.new")).font(.system(size: 14))
+                                Image(systemName: "plus").font(.scaled(size: 13))
+                                Text(session.localized("domains.new")).font(.scaled(size: 14))
                                 Spacer()
                             }
                             .foregroundStyle(theme.inkSoft)
@@ -420,7 +420,7 @@ struct DomainsListSheet: View {
                     }
 
                     Text(session.localized("domains.explainer"))
-                        .font(.system(size: 12)).foregroundStyle(theme.inkMute)
+                        .font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 10)
 
@@ -433,13 +433,13 @@ struct DomainsListSheet: View {
                             ForEach(putAway) { p in
                                 HStack(spacing: 10) {
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text(p.name).font(.system(size: 14)).foregroundStyle(theme.inkSoft).lineLimit(1)
+                                        Text(p.name).font(.scaled(size: 14)).foregroundStyle(theme.inkSoft).lineLimit(1)
                                         Text(proposalNumbers(p, session: session))
-                                            .font(.system(size: 10.5, design: .monospaced)).foregroundStyle(theme.inkMute).lineLimit(1)
+                                            .font(.scaled(size: 10.5, design: .monospaced)).foregroundStyle(theme.inkMute).lineLimit(1)
                                     }
                                     Spacer(minLength: 6)
                                     Button(session.localized("proposals.restore")) { Task { _ = await chat.restoreProposal(p.id) } }
-                                        .font(.system(size: 12)).tint(accent)
+                                        .font(.scaled(size: 12)).tint(accent)
                                 }
                                 .padding(.horizontal, 12).padding(.vertical, 8)
                                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(theme.ruleHard, lineWidth: 0.5))
@@ -487,8 +487,8 @@ struct DomainsListSheet: View {
     private func foldButton(_ label: String, open: Bool, action: @escaping () -> Void) -> some View {
         Button { withAnimation(.easeInOut(duration: 0.18)) { action() } } label: {
             HStack(spacing: 6) {
-                Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .semibold))
-                Text(label).font(.system(size: 12))
+                Image(systemName: open ? "chevron.down" : "chevron.right").font(.scaled(size: 9, weight: .semibold))
+                Text(label).font(.scaled(size: 12))
                 Spacer()
             }
             .foregroundStyle(theme.inkSoft)
@@ -500,7 +500,7 @@ struct DomainsListSheet: View {
 
     private func sectionHead(_ label: String) -> some View {
         Text(label)
-            .font(.system(size: 10, design: .monospaced)).tracking(1.1).textCase(.uppercase)
+            .font(.scaled(size: 10, design: .monospaced)).tracking(1.1).textCase(.uppercase)
             .foregroundStyle(theme.inkMute)
             .padding(.horizontal, 4).padding(.bottom, 2)
     }
@@ -547,12 +547,12 @@ private struct DomainListRow: View {
                 DomainMark(maurice: maurice, size: 36)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(maurice.name)
-                        .font(.system(size: 15, weight: .medium)).foregroundStyle(theme.ink).lineLimit(1)
+                        .font(.scaled(size: 15, weight: .medium)).foregroundStyle(theme.ink).lineLimit(1)
                     Text(subtitle.isEmpty ? maurice.tagline : subtitle)
-                        .font(.system(size: 11.5)).foregroundStyle(theme.inkSoft).lineLimit(2)
+                        .font(.scaled(size: 11.5)).foregroundStyle(theme.inkSoft).lineLimit(2)
                 }
                 Spacer(minLength: 6)
-                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(theme.inkMute)
+                Image(systemName: "chevron.right").font(.scaled(size: 11, weight: .semibold)).foregroundStyle(theme.inkMute)
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
             .background(RoundedRectangle(cornerRadius: 12).fill(theme.bg))
@@ -583,17 +583,17 @@ struct DomainGreeting: View {
 
             VStack(spacing: 6) {
                 Text(session.localized(maurice.isCompanion ? "domains.kicker.companion" : "domains.kicker.domain"))
-                    .font(.system(size: 9, design: .monospaced)).tracking(0.8)
+                    .font(.scaled(size: 9, design: .monospaced)).tracking(0.8)
                     .foregroundStyle(theme.inkMute)
                 Text(maurice.name)
-                    .font(.system(size: 30, design: .serif))
+                    .font(.scaled(size: 30, design: .serif))
                     .foregroundStyle(theme.ink)
                     .multilineTextAlignment(.center)
             }
 
             if !maurice.tagline.isEmpty {
                 Text(maurice.tagline)
-                    .font(.system(size: 14))
+                    .font(.scaled(size: 14))
                     .foregroundStyle(theme.inkSoft)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 48)
@@ -634,8 +634,8 @@ struct DomainGreeting: View {
     private func greetingButton(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 11))
-                Text(label).font(.system(size: 11, design: .monospaced))
+                Image(systemName: icon).font(.scaled(size: 11))
+                Text(label).font(.scaled(size: 11, design: .monospaced))
             }
             .foregroundStyle(theme.inkMute)
             .padding(.horizontal, 12).padding(.vertical, 6)
@@ -682,7 +682,7 @@ private struct ProposalListRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Text(dots(proposal.weight))
-                .font(.system(size: 9, design: .monospaced))
+                .font(.scaled(size: 9, design: .monospaced))
                 .foregroundStyle(proposal.isAlive ? accent.legible(onDark: theme.isDark) : theme.inkMute)
                 .frame(width: 36, height: 36)
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(theme.ruleHard, style: StrokeStyle(lineWidth: 0.5, dash: [3, 2.5])))
@@ -690,20 +690,20 @@ private struct ProposalListRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(proposal.name)
-                        .font(.system(size: 15, weight: .medium)).foregroundStyle(theme.ink).lineLimit(1)
+                        .font(.scaled(size: 15, weight: .medium)).foregroundStyle(theme.ink).lineLimit(1)
                     if proposal.is_new == true {
                         Circle().fill(accent).frame(width: 6, height: 6)
                             .accessibilityLabel(session.localized("proposals.new"))
                     }
                 }
                 if let line = proposal.one_line, !line.isEmpty {
-                    Text(line).font(.system(size: 11.5)).foregroundStyle(theme.inkSoft).lineLimit(2)
+                    Text(line).font(.scaled(size: 11.5)).foregroundStyle(theme.inkSoft).lineLimit(2)
                 }
                 Text(proposalNumbers(proposal, session: session))
-                    .font(.system(size: 10.5, design: .monospaced)).foregroundStyle(theme.inkMute).lineLimit(1)
+                    .font(.scaled(size: 10.5, design: .monospaced)).foregroundStyle(theme.inkMute).lineLimit(1)
             }
             Spacer(minLength: 6)
-            Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(theme.inkMute)
+            Image(systemName: "chevron.right").font(.scaled(size: 11, weight: .semibold)).foregroundStyle(theme.inkMute)
                 .padding(.top, 12)
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
@@ -757,7 +757,7 @@ private struct ProposalPage: View {
                 }
                 if failed {
                     Text(session.localized("proposals.failed"))
-                        .font(.system(size: 12)).foregroundStyle(Color(hex: "a6452e"))
+                        .font(.scaled(size: 12)).foregroundStyle(Color(hex: "a6452e"))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -781,26 +781,26 @@ private struct ProposalPage: View {
     @ViewBuilder
     private var decide: some View {
         Text(proposalNumbers(proposal, session: session))
-            .font(.system(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
+            .font(.scaled(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
         TextField(session.localized("proposals.name"), text: $name)
             .textFieldStyle(.plain)
-            .font(.system(size: 22, design: .serif)).foregroundStyle(theme.ink)
+            .font(.scaled(size: 22, design: .serif)).foregroundStyle(theme.ink)
         TextField(session.localized("proposals.summary"), text: $summary, axis: .vertical)
             .textFieldStyle(.plain).lineLimit(2...10)
-            .font(.system(size: 14)).foregroundStyle(theme.inkSoft)
+            .font(.scaled(size: 14)).foregroundStyle(theme.inkSoft)
         if let hint = proposal.split_hint, !hint.isEmpty {
             Text(String(format: session.localized("proposals.split_hint"), hint))
-                .font(.system(size: 12)).italic().foregroundStyle(theme.inkMute)
+                .font(.scaled(size: 12)).italic().foregroundStyle(theme.inkMute)
                 .fixedSize(horizontal: false, vertical: true)
         }
 
         Toggle(isOn: $seed) {
-            Text(session.localized("proposals.seed")).font(.system(size: 13)).foregroundStyle(theme.inkSoft)
+            Text(session.localized("proposals.seed")).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
         }
         .toggleStyle(.switch).tint(accent)
 
         Button { Task { await apply("adopt") } } label: {
-            Text(session.localized("proposals.adopt")).font(.system(size: 15, weight: .medium))
+            Text(session.localized("proposals.adopt")).font(.scaled(size: 15, weight: .medium))
                 .frame(maxWidth: .infinity).padding(.vertical, 8)
         }
         .glassProminentButton().tint(accent)
@@ -818,7 +818,7 @@ private struct ProposalPage: View {
             chip("xmark", session.localized("proposals.dismiss"), tint: Color(hex: "a6452e")) { Task { await apply("dismiss") } }
         }
         Text(session.localized("proposals.dismiss.hint"))
-            .font(.system(size: 11)).foregroundStyle(theme.inkMute)
+            .font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
             .fixedSize(horizontal: false, vertical: true)
 
         holdings(selectable: false)
@@ -829,7 +829,7 @@ private struct ProposalPage: View {
     @ViewBuilder
     private var merge: some View {
         Text(String(format: session.localized("proposals.merge.explainer"), proposal.name))
-            .font(.system(size: 13)).foregroundStyle(theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+            .font(.scaled(size: 13)).foregroundStyle(theme.inkSoft).fixedSize(horizontal: false, vertical: true)
         ForEach(others) { o in
             pickRow(id: o.id, title: o.name, sub: proposalNumbers(o, session: session))
         }
@@ -850,10 +850,10 @@ private struct ProposalPage: View {
     @ViewBuilder
     private var cut: some View {
         Text(session.localized("proposals.cut.explainer"))
-            .font(.system(size: 13)).foregroundStyle(theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+            .font(.scaled(size: 13)).foregroundStyle(theme.inkSoft).fixedSize(horizontal: false, vertical: true)
         TextField(session.localized("proposals.cut.name"), text: $partName)
             .textFieldStyle(.plain)
-            .font(.system(size: 16, weight: .medium)).foregroundStyle(theme.ink)
+            .font(.scaled(size: 16, weight: .medium)).foregroundStyle(theme.ink)
             .padding(.horizontal, 12).padding(.vertical, 9)
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(theme.ruleHard, lineWidth: 0.5))
         holdings(selectable: true)
@@ -899,7 +899,7 @@ private struct ProposalPage: View {
 
     private func head(_ label: String) -> some View {
         Text(label)
-            .font(.system(size: 10, design: .monospaced)).tracking(1.1).textCase(.uppercase)
+            .font(.scaled(size: 10, design: .monospaced)).tracking(1.1).textCase(.uppercase)
             .foregroundStyle(theme.inkMute).padding(.top, 8)
     }
 
@@ -909,8 +909,8 @@ private struct ProposalPage: View {
             pickRow(id: id, title: title.isEmpty ? "—" : title, sub: date ?? "")
         } else {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(String((date ?? "").prefix(7))).font(.system(size: 10.5, design: .monospaced)).foregroundStyle(theme.inkMute)
-                Text(title.isEmpty ? "—" : title).font(.system(size: 13)).foregroundStyle(theme.inkSoft).lineLimit(1)
+                Text(String((date ?? "").prefix(7))).font(.scaled(size: 10.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+                Text(title.isEmpty ? "—" : title).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft).lineLimit(1)
                 Spacer(minLength: 0)
             }
         }
@@ -922,11 +922,11 @@ private struct ProposalPage: View {
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: picked.contains(id) ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 18)).foregroundStyle(picked.contains(id) ? accent : theme.inkMute)
+                    .font(.scaled(size: 18)).foregroundStyle(picked.contains(id) ? accent : theme.inkMute)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.system(size: 13.5)).foregroundStyle(theme.ink).lineLimit(1)
+                    Text(title).font(.scaled(size: 13.5)).foregroundStyle(theme.ink).lineLimit(1)
                     if !sub.isEmpty {
-                        Text(sub).font(.system(size: 10.5, design: .monospaced)).foregroundStyle(theme.inkMute).lineLimit(1)
+                        Text(sub).font(.scaled(size: 10.5, design: .monospaced)).foregroundStyle(theme.inkMute).lineLimit(1)
                     }
                 }
                 Spacer(minLength: 0)
@@ -940,8 +940,8 @@ private struct ProposalPage: View {
     private func chip(_ icon: String, _ label: String, tint: Color? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 5) {
-                Image(systemName: icon).font(.system(size: 10))
-                Text(label).font(.system(size: 12))
+                Image(systemName: icon).font(.scaled(size: 10))
+                Text(label).font(.scaled(size: 12))
             }
             .foregroundStyle(tint ?? theme.inkSoft)
             .padding(.horizontal, 11).padding(.vertical, 6)

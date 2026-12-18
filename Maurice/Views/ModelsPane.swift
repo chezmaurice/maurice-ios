@@ -63,7 +63,7 @@ struct ModelsPane: View {
                 ProgressView().frame(maxWidth: .infinity)
             }
             if failed, data != nil {
-                Text(session.localized("models.error")).font(.system(size: 13)).foregroundStyle(.red)
+                Text(session.localized("models.error")).font(.scaled(size: 13)).foregroundStyle(.red)
             }
         }
         .task { await load() }
@@ -88,9 +88,9 @@ struct ModelsPane: View {
                     ProviderBadge(provider: current?.provider ?? "scaleway", size: 26)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(current?.name ?? data.default_model)
-                            .font(.system(size: 13.5)).foregroundStyle(theme.ink).lineLimit(1)
+                            .font(.scaled(size: 13.5)).foregroundStyle(theme.ink).lineLimit(1)
                         if let sub = current?.sub, !sub.isEmpty {
-                            Text(sub).font(.system(size: 11.5)).foregroundStyle(theme.inkMute).lineLimit(1)
+                            Text(sub).font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute).lineLimit(1)
                         }
                     }
                     Spacer(minLength: 0)
@@ -105,7 +105,7 @@ struct ModelsPane: View {
                             }
                         } label: {
                             Text(session.localized("models.default.change"))
-                                .font(.system(size: 12.5)).foregroundStyle(accent.legible(onDark: theme.isDark))
+                                .font(.scaled(size: 12.5)).foregroundStyle(accent.legible(onDark: theme.isDark))
                         }
                         .disabled(busy)
                     }
@@ -119,7 +119,7 @@ struct ModelsPane: View {
                 Button(session.localized("models.default.use_recommended", recommended.name)) {
                     Task { await setDefault(recommended.id) }
                 }
-                .font(.system(size: 12.5)).buttonStyle(.plain)
+                .font(.scaled(size: 12.5)).buttonStyle(.plain)
                 .foregroundStyle(accent.legible(onDark: theme.isDark))
                 .disabled(busy)
             } else {
@@ -138,9 +138,9 @@ struct ModelsPane: View {
                     HStack(spacing: 11) {
                         ProviderBadge(provider: m.provider, size: 26)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(m.name).font(.system(size: 13.5)).foregroundStyle(theme.ink).lineLimit(1)
+                            Text(m.name).font(.scaled(size: 13.5)).foregroundStyle(theme.ink).lineLimit(1)
                             if let desc = m.desc, !desc.isEmpty {
-                                Text(desc).font(.system(size: 11.5)).foregroundStyle(theme.inkMute)
+                                Text(desc).font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute)
                                     .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                             }
                         }
@@ -176,9 +176,9 @@ struct ModelsPane: View {
         } label: {
             HStack(spacing: 4) {
                 Text(summary).lineLimit(1)
-                Image(systemName: "chevron.up.chevron.down").font(.system(size: 10))
+                Image(systemName: "chevron.up.chevron.down").font(.scaled(size: 10))
             }
-            .font(.system(size: 12.5))
+            .font(.scaled(size: 12.5))
             .foregroundStyle(m.offered || !names.isEmpty ? accent.legible(onDark: theme.isDark) : theme.inkMute)
         }
         .disabled(busy)
@@ -298,7 +298,7 @@ private struct ProviderGroup: View {
             if data?.pending != nil {
                 SetCaption(session.localized("models.provider.pending"))
             } else if let problem {
-                Text(problem).font(.system(size: 13)).foregroundStyle(.red)
+                Text(problem).font(.scaled(size: 13)).foregroundStyle(.red)
             } else {
                 SetCaption(session.localized("models.provider.caption"))
             }
@@ -328,16 +328,16 @@ private struct ProviderGroup: View {
             HStack(spacing: 11) {
                 ProviderBadge(provider: id, size: 26)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(Self.name(id)).font(.system(size: 13.5)).foregroundStyle(theme.ink)
+                    Text(Self.name(id)).font(.scaled(size: 13.5)).foregroundStyle(theme.ink)
                     Text(session.localized("signup.provider.\(id)"))
-                        .font(.system(size: 11.5)).foregroundStyle(theme.inkMute)
+                        .font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
                 if data.pending == id {
                     ProgressView().controlSize(.small)
                 } else if data.current == id {
-                    Image(systemName: "checkmark").font(.system(size: 13, weight: .semibold))
+                    Image(systemName: "checkmark").font(.scaled(size: 13, weight: .semibold))
                         .foregroundStyle(accent.legible(onDark: theme.isDark))
                 }
             }

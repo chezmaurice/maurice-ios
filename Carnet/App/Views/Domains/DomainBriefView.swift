@@ -130,7 +130,7 @@ struct DomainBriefView: View {
         if let brief {
             HStack(spacing: 8) {
                 Image(systemName: brief.byMember ? "person" : "moon.stars")
-                    .font(.system(size: 12)).foregroundStyle(CarnetTheme.inkSoft)
+                    .font(.scaled(size: 12)).foregroundStyle(CarnetTheme.inkSoft)
                 VStack(alignment: .leading, spacing: 3) {
                     GridLabel(brief.byMember ? L("domain.by_member") : L("domain.by_maurice"), size: 9.5, color: CarnetTheme.inkSoft)
                     HStack(spacing: 6) {
@@ -147,7 +147,7 @@ struct DomainBriefView: View {
             }
         } else {
             HStack(spacing: 8) {
-                Image(systemName: "moon.zzz").font(.system(size: 12)).foregroundStyle(CarnetTheme.inkMute)
+                Image(systemName: "moon.zzz").font(.scaled(size: 12)).foregroundStyle(CarnetTheme.inkMute)
                 Text(L("domain.no_brief"))
                     .font(CarnetTheme.sans(12.5))
                     .foregroundStyle(CarnetTheme.inkSoft)
@@ -214,7 +214,7 @@ struct DomainBriefView: View {
             if brief != nil {
                 Button { confirmErase = true } label: {
                     HStack(spacing: 7) {
-                        Image(systemName: "trash").font(.system(size: 12))
+                        Image(systemName: "trash").font(.scaled(size: 12))
                         Text(L("domain.erase")).font(CarnetTheme.sans(12.5, weight: .semibold))
                     }
                     .foregroundStyle(CarnetTheme.accent)

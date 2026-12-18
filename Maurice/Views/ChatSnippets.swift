@@ -188,7 +188,7 @@ private struct CopyButton: View {
         } label: {
             Label(copied ? L("chat.copied") : L("chat.copy"),
                   systemImage: copied ? "checkmark" : "doc.on.doc")
-                .font(.system(size: 11))
+                .font(.scaled(size: 11))
                 .padding(.horizontal, 6)
                 .padding(.vertical, 6)
                 .contentShape(Rectangle())
@@ -212,7 +212,7 @@ struct PastedTextTile: View {
             switch snippet {
             case .paste(let text):
                 Text(text.trimmingCharacters(in: .whitespacesAndNewlines))
-                    .font(.system(size: 9))
+                    .font(.scaled(size: 9))
                     .foregroundStyle(theme.inkSoft)
                     .lineLimit(3)
                     .multilineTextAlignment(.leading)
@@ -220,11 +220,11 @@ struct PastedTextTile: View {
                 caption(PastedText.caption(text))
             case .article(let article):
                 Text(article.source)
-                    .font(.system(size: 8, weight: .medium))
+                    .font(.scaled(size: 8, weight: .medium))
                     .foregroundStyle(theme.inkMute)
                     .lineLimit(1)
                 Text(article.title.isEmpty ? article.url : article.title)
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(.scaled(size: 9, weight: .semibold))
                     .foregroundStyle(theme.ink)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
@@ -240,7 +240,7 @@ struct PastedTextTile: View {
 
     private func caption(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 9, weight: .medium))
+            .font(.scaled(size: 9, weight: .medium))
             .foregroundStyle(theme.inkMute)
             .lineLimit(1)
     }
@@ -254,14 +254,14 @@ struct ReadingArticleTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
-                .font(.system(size: 9, weight: .semibold))
+                .font(.scaled(size: 9, weight: .semibold))
                 .foregroundStyle(theme.inkSoft)
                 .lineLimit(2)
             Spacer(minLength: 0)
             HStack(spacing: 4) {
                 ProgressView().controlSize(.mini)
                 Text(L("article.reading"))
-                    .font(.system(size: 9, weight: .medium))
+                    .font(.scaled(size: 9, weight: .medium))
                     .foregroundStyle(theme.inkMute)
                     .lineLimit(1)
             }
@@ -286,25 +286,25 @@ struct PastedTextCard: View {
                 switch snippet {
                 case .paste(let text):
                     Text(text.trimmingCharacters(in: .whitespacesAndNewlines))
-                        .font(.system(size: 12))
+                        .font(.scaled(size: 12))
                         .foregroundStyle(theme.inkSoft)
                         .lineLimit(3)
                         .multilineTextAlignment(.leading)
                     Label(PastedText.caption(text), systemImage: "doc.plaintext")
-                        .font(.system(size: 11))
+                        .font(.scaled(size: 11))
                         .foregroundStyle(theme.inkMute)
                 case .article(let article):
                     Text(article.source)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.scaled(size: 11, weight: .medium))
                         .foregroundStyle(theme.inkMute)
                         .lineLimit(1)
                     Text(article.title.isEmpty ? article.url : article.title)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.scaled(size: 14, weight: .semibold))
                         .foregroundStyle(theme.ink)
                         .lineLimit(3)
                         .multilineTextAlignment(.leading)
                     Label(article.caption, systemImage: "newspaper")
-                        .font(.system(size: 11))
+                        .font(.scaled(size: 11))
                         .foregroundStyle(theme.inkMute)
                 }
             }
@@ -375,7 +375,7 @@ struct PastedTextSheet: View {
                 .safeAreaInset(edge: .bottom) {
                     HStack {
                         Text(caption)
-                            .font(.system(size: 12))
+                            .font(.scaled(size: 12))
                             .foregroundStyle(theme.inkMute)
                         Spacer()
                         if case .article(let a) = snippet, let url = URL(string: a.url) {
@@ -410,7 +410,7 @@ struct PastedTextSheet: View {
         #else
         ScrollView {
             Text(text)
-                .font(.system(size: 13))
+                .font(.scaled(size: 13))
                 .foregroundStyle(theme.ink)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
