@@ -38,6 +38,11 @@ struct MauriceApp: App {
                 #if DEBUG && os(macOS)
                 .task { await ReplyGallery.snapshotIfAsked() }
                 #endif
+                #if os(macOS)
+                // A link (maurice://…, a mail's link) goes to the window that
+                // is open, where the session is, and opens no second one.
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
+                #endif
                 // Inside the environment below: it reads the session.
                 .mailLinks()
                 .environment(session)
