@@ -884,6 +884,9 @@ private struct MembersPane: View {
     @State private var members: [ServerUser] = []
     @State private var invites: [OpenInvite] = []
     @State private var shown: ShownInvite?
+    /// The household lets its members in by a mailed link: invite by address.
+    @State private var byMail = false
+    @State private var invitingByMail = false
     /// A code for someone else's account: the admin says why first, and the
     /// member reads it in their register of interventions.
     @State private var askWhy: ServerUser?
@@ -928,15 +931,24 @@ private struct MembersPane: View {
             }
 
             VStack(alignment: .leading, spacing: 9) {
-                Button { Task { await inviteSomeone() } } label: {
-                    Label(session.localized("members.invite_someone"), systemImage: "qrcode")
+                Button { if byMail { invitingByMail = true } else { Task { await inviteSomeone() } } } label: {
+                    Label(session.localized("members.invite_someone"), systemImage: byMail ? "envelope" : "qrcode")
                         .font(.scaled(size: 14, weight: .medium))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
                 }
                 .glassProminentButton()
                 .disabled(busy)
-                SetCaption(session.localized("members.invite_someone.hint"))
+                SetCaption(session.localized(byMail ? "invitemail.hint" : "members.invite_someone.hint"))
+                if byMail {
+                    // The way from before, until every household mails its
+                    // invitations (one at home does not yet).
+                    Button(session.localized("invitemail.by_code")) { Task { await inviteSomeone() } }
+                        .font(.scaled(size: 12))
+                        .buttonStyle(.plain)
+                        .foregroundStyle(theme.inkMute)
+                        .disabled(busy)
+                }
             }
 
             if !invites.isEmpty {
@@ -963,6 +975,7 @@ private struct MembersPane: View {
                         if i > 0 { SetDivider() }
                         IndexRow(icon: member.role == "admin" ? "crown" : member.role == "guest" ? "person.crop.circle.badge.questionmark" : "person",
                                  label: member.display_name,
+                                 value: MailEntry.invitationLabel(member.invitation, session: session),
                                  accent: Color(hex: member.avatar_color)) {
                             editing = member
                         }
@@ -1003,6 +1016,10 @@ private struct MembersPane: View {
         .sheet(item: $shown) { item in
             InviteQRSheet(invitation: item.invitation, title: item.title, expiresAt: item.expiresAt,
                           onRevoke: { Task { await revoke(item) } })
+                .environment(session)
+        }
+        .sheet(isPresented: $invitingByMail) {
+            InviteByMailSheet(onInvited: { members.append($0) })
                 .environment(session)
         }
         .confirmationDialog(session.localized("members.code_why.title"),
@@ -1062,6 +1079,8 @@ private struct MembersPane: View {
         do {
             members = try await api.get("/api/users", token: token)
             invites = (try await api.get("/api/users/invites", token: token) as OpenInvitesResponse).invites
+            let health: HealthResponse? = try? await api.get("/api/health")
+            byMail = health?.entry?.mail == true
         } catch {
             self.error = error.localizedDescription
         }
@@ -1191,15 +1210,20 @@ private struct MemberSheet: View {
                 }
             }
 
-            VStack(spacing: 6) {
-                Button { onDeviceCode() } label: {
-                    Label(session.localized("members.new_device"), systemImage: "qrcode")
+            if let pending = member.invitation, pending != "opened" {
+                // Invited by mail and not in yet: the invitation, not a device code.
+                MemberInvitationBlock(member: member, onChanged: onSaved)
+            } else {
+                VStack(spacing: 6) {
+                    Button { onDeviceCode() } label: {
+                        Label(session.localized("members.new_device"), systemImage: "qrcode")
+                    }
+                    .glassBorderedButton()
+                    Text(session.localized("member.new_device.hint"))
+                        .font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .glassBorderedButton()
-                Text(session.localized("member.new_device.hint"))
-                    .font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
             }
 
             if let error {

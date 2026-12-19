@@ -1440,3 +1440,25 @@
 "signup.email_caption" = "Elle sert à entrer dans votre Maurice : c’est là que le lien arrive.";
 "mailentry.invite_title" = "Votre invitation";
 "mailentry.link_over" = "Ce lien a déjà servi ou a expiré. Demandez-en un autre depuis l’app.";
+
+/* Members invited by mail */
+"invitemail.email" = "Son adresse mail";
+"invitemail.intro" = "Elle recevra un mail avec un lien pour entrer dans ce Maurice. Le lien vaut 24 heures.";
+"invitemail.send" = "Envoyer l’invitation";
+"invitemail.hint" = "Un prénom et une adresse mail : la personne reçoit un lien pour entrer, valable 24 heures.";
+"invitemail.by_code" = "Inviter par un code";
+"invitemail.pin_title" = "Votre PIN d’abord";
+"invitemail.pin_why" = "Dès que vous êtes plusieurs, un PIN sépare vos conversations de celles des autres sur un appareil partagé. Choisissez le vôtre, de 4 à 6 chiffres, puis l’invitation de %@ part.";
+"invitemail.pin_then_send" = "Choisir ce PIN et inviter";
+"invitemail.sent" = "L’invitation de %@ est partie.";
+"invitemail.sent_detail" = "Envoyée à %@. Le lien vaut 24 heures : un petit mot pour prévenir, et le tour est joué.";
+"invitemail.resend" = "Renvoyer l’invitation";
+"invitemail.resent" = "Invitation renvoyée.";
+"invitemail.state.sent" = "Invitation envoyée";
+"invitemail.state.undeliverable" = "Adresse introuvable";
+"invitemail.state.expired" = "Invitation expirée";
+"invitemail.error.invalid" = "Cela ne ressemble pas à une adresse mail.";
+"invitemail.error.taken" = "Cette adresse est déjà celle d’un membre.";
+"invitemail.error.theirs" = "Cette personne est déjà entrée : son adresse est la sienne à changer.";
+"invitemail.error.limited" = "Trop d’invitations pour aujourd’hui. Réessayez demain.";
+"invitemail.error.unreachable" = "L’invitation n’a pas pu partir. Un Maurice installé chez vous n’invite pas encore par mail : utilisez un code.";

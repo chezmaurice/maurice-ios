@@ -800,6 +800,10 @@ struct ServerUser: Decodable, Identifiable {
     let username: String?
     let role: String?
     let profile_text: String?
+    /// The address they enter by, and what became of the invitation mailed
+    /// to it until they have come in (the administrator's list only).
+    var email: String? = nil
+    var invitation: String? = nil
 }
 
 struct ServerConversation: Decodable, Identifiable {
@@ -1281,6 +1285,13 @@ struct HealthResponse: Decodable {
     /// `?proof=`, its signature of the device's nonce (see HouseholdMove).
     var identity_key: String? = nil
     var proof: String? = nil
+    /// Present when the household lets its members in by a mailed link.
+    var entry: Entry? = nil
+    struct Entry: Decodable {
+        let mail: Bool?
+        let provider: String?
+        let members: Int?
+    }
 }
 
 struct UnreadResponse: Decodable {

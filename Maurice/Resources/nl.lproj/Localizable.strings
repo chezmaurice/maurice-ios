@@ -1441,3 +1441,25 @@
 "signup.email_caption" = "Hiermee ga je je Maurice binnen: daar komt de link aan.";
 "mailentry.invite_title" = "Je uitnodiging";
 "mailentry.link_over" = "Deze link is al gebruikt of verlopen. Vraag in de app een nieuwe aan.";
+
+/* Members invited by mail */
+"invitemail.email" = "Diens e-mailadres";
+"invitemail.intro" = "Die persoon krijgt een mail met een link om deze Maurice binnen te gaan. De link is 24 uur geldig.";
+"invitemail.send" = "Uitnodiging sturen";
+"invitemail.hint" = "Een voornaam en een e-mailadres: de persoon krijgt een link om binnen te gaan, 24 uur geldig.";
+"invitemail.by_code" = "Uitnodigen met een code";
+"invitemail.pin_title" = "Eerst je pincode";
+"invitemail.pin_why" = "Zodra jullie met meerderen zijn, houdt een pincode jouw gesprekken gescheiden van die van de anderen op een gedeeld apparaat. Kies de jouwe, 4 tot 6 cijfers, en de uitnodiging voor %@ vertrekt.";
+"invitemail.pin_then_send" = "Deze pincode kiezen en uitnodigen";
+"invitemail.sent" = "De uitnodiging voor %@ is onderweg.";
+"invitemail.sent_detail" = "Gestuurd naar %@. De link is 24 uur geldig: laat het even weten, en klaar.";
+"invitemail.resend" = "Uitnodiging opnieuw sturen";
+"invitemail.resent" = "Uitnodiging opnieuw gestuurd.";
+"invitemail.state.sent" = "Uitnodiging gestuurd";
+"invitemail.state.undeliverable" = "Adres niet gevonden";
+"invitemail.state.expired" = "Uitnodiging verlopen";
+"invitemail.error.invalid" = "Dit lijkt geen e-mailadres.";
+"invitemail.error.taken" = "Dit adres is al van een lid.";
+"invitemail.error.theirs" = "Deze persoon is al binnen: het adres wijzigt die zelf.";
+"invitemail.error.limited" = "Te veel uitnodigingen voor vandaag. Probeer het morgen opnieuw.";
+"invitemail.error.unreachable" = "De uitnodiging kon niet worden gestuurd. Een Maurice bij jou thuis nodigt nog niet per mail uit: gebruik een code.";

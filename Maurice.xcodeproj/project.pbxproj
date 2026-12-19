@@ -115,6 +115,7 @@
 		755858B1A69980525E481C53 /* GardenEntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47D80223978F76D2CA0673C1 /* GardenEntryView.swift */; };
 		76937E76FB1F626342EE6642 /* ResonanceViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A836F32A3EFB022CB3C3CAC /* ResonanceViews.swift */; };
 		76F5A3E479E78CF38F358EE3 /* SharedPageLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2E6BA859F6B8FDD533D6143 /* SharedPageLoader.swift */; };
+		7714123A66551E31FCB21A5B /* MailMembersViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 296B89407BF1B0213C4FAA6D /* MailMembersViews.swift */; };
 		773B899803CBAAF839CDE0C1 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E0D0DF979284275260F31D2 /* SettingsView.swift */; };
 		775815BED73706273BEE92F3 /* MauriceTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1ABC13222ECFAD2CFC3180B /* MauriceTheme.swift */; };
 		7885F8F6D0283D1708F36200 /* SharedPairings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06C56ED7D952E232A31E88F0 /* SharedPairings.swift */; };
@@ -172,6 +173,7 @@
 		AE476FD86F5124FDD239F5AB /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 51780E1D57A085038F7AB3A4 /* OFL.txt */; };
 		AF3DE3F5A58AC486DD4036F1 /* ComposerViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A157516CA9C98CE6FB4E293 /* ComposerViews.swift */; };
 		B124B0C5C8B1A67C94E9A4FE /* BoaterHat.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE3170FDE5751A81E295CF2E /* BoaterHat.swift */; };
+		B18AD1841F2FF96FAA9C346D /* MailMembersViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 296B89407BF1B0213C4FAA6D /* MailMembersViews.swift */; };
 		B1ED9211E2F19D6C411ADE78 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 815355ED837E18AB9BEFDC83 /* APIClient.swift */; };
 		B3604B4282787372EBD11253 /* Invitation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68C90C5CE434057CBE3B1EFD /* Invitation.swift */; };
 		B371188F639B36A52965BDBE /* Dictation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08D257CCC15585C5DBB7B06B /* Dictation.swift */; };
@@ -377,6 +379,7 @@
 		24B06B5ED61DFAA692C069DB /* ReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderView.swift; sourceTree = "<group>"; };
 		279A61258A094C58FDDC8698 /* background.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = background.js; sourceTree = "<group>"; };
 		28009B236372E17AC4F89458 /* L10n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = L10n.swift; sourceTree = "<group>"; };
+		296B89407BF1B0213C4FAA6D /* MailMembersViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailMembersViews.swift; sourceTree = "<group>"; };
 		2990566704A68CFE0B0AC979 /* ShareDictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareDictation.swift; sourceTree = "<group>"; };
 		2A836F32A3EFB022CB3C3CAC /* ResonanceViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResonanceViews.swift; sourceTree = "<group>"; };
 		2C29516B97FBB9A7192F3C3C /* MailEntryViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailEntryViews.swift; sourceTree = "<group>"; };
@@ -771,6 +774,7 @@
 				3B5F6F2E3C5F7D8FFDE02630 /* ImportConversationsView.swift */,
 				FD148722F24F06001FE66540 /* LifeFactCard.swift */,
 				2C29516B97FBB9A7192F3C3C /* MailEntryViews.swift */,
+				296B89407BF1B0213C4FAA6D /* MailMembersViews.swift */,
 				4E267E2FE3DFBB12F850E721 /* ModelsPane.swift */,
 				20D9492CD169800719A16C6D /* MyDataView.swift */,
 				00B700626149A3D1C0D6D5CB /* PairingView.swift */,
@@ -1314,6 +1318,7 @@
 				5B7821ABC8358319D3368DF8 /* ImportConversationsView.swift in Sources */,
 				90686293A6D77F3679770294 /* LifeFactCard.swift in Sources */,
 				8AB3B2A50070F9F6284347B6 /* MailEntryViews.swift in Sources */,
+				7714123A66551E31FCB21A5B /* MailMembersViews.swift in Sources */,
 				7416ECF23A6705C449F95A51 /* MauriceApp.swift in Sources */,
 				72B46D7608456B22303FB423 /* MauriceStore.swift in Sources */,
 				5DF005A2A1E5A2B26E0DBCF4 /* MauriceTheme.swift in Sources */,
@@ -1410,6 +1415,7 @@
 				E0931CFF7A305AC88466021B /* ImportConversationsView.swift in Sources */,
 				1C9935AA1A0250C77FB2DD24 /* LifeFactCard.swift in Sources */,
 				B9C297A38FC1BA382055256F /* MailEntryViews.swift in Sources */,
+				B18AD1841F2FF96FAA9C346D /* MailMembersViews.swift in Sources */,
 				01BF41C8D7454D75BCFE569A /* MauriceApp.swift in Sources */,
 				EE60CB5C6953EB6207373CBA /* MauriceStore.swift in Sources */,
 				775815BED73706273BEE92F3 /* MauriceTheme.swift in Sources */,
