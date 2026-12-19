@@ -138,6 +138,9 @@ enum MailEntry {
         return parts[1]
     }
 
+    /// The link itself, for the browser.
+    static func page(for token: String) -> URL? { URL(string: Tower.baseURL + "/e/" + token) }
+
     /// POST /api/app/links/open: the link is this app's to open (`state`),
     /// another device's (`page`, shown in the browser) or an invitation.
     static func open(link token: String, poll: String?, session: SessionStore) async throws -> Opened {
@@ -383,7 +386,13 @@ struct MailWaitView: View {
         .task(id: session.pendingEntryLink) {
             guard let token = session.pendingEntryLink else { return }
             session.pendingEntryLink = nil
-            guard let opened = try? await MailEntry.open(link: token, poll: poll, session: session) else { return }
+            let opened: MailEntry.Opened
+            do { opened = try await MailEntry.open(link: token, poll: poll, session: session) }
+            catch let e as TowerError where e.status == 404 {
+                // Not a link of the entry by mail: the browser's to show.
+                if let url = MailEntry.page(for: token) { openURL(url) }
+                return
+            } catch { return }
             if let page = opened.page, let url = URL(string: page) { openURL(url) }
             else if opened.invite == true { session.pendingInviteLink = token }
         }
@@ -684,8 +693,12 @@ private struct MailLinks: ViewModifier {
             } else if let mine {
                 waiting = mine
             }
+        } catch let e as TowerError where e.status == 404 {
+            // A token the entry by mail does not know: another kind of link
+            // the tower mails under the same path. The browser shows it.
+            if let url = MailEntry.page(for: token) { openURL(url) }
         } catch let e as TowerError {
-            problem = e.message ?? session.localized(e.status == 410 || e.status == 404 ? "mailentry.link_over" : "signup.error.generic")
+            problem = e.message ?? session.localized(e.status == 410 ? "mailentry.link_over" : "signup.error.generic")
         } catch {
             problem = session.localized("signup.error.unreachable")
         }
