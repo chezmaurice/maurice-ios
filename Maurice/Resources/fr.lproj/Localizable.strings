@@ -1462,3 +1462,7 @@
 "invitemail.error.theirs" = "Cette personne est déjà entrée : son adresse est la sienne à changer.";
 "invitemail.error.limited" = "Trop d’invitations pour aujourd’hui. Réessayez demain.";
 "invitemail.error.unreachable" = "L’invitation n’a pas pu partir. Un Maurice installé chez vous n’invite pas encore par mail : utilisez un code.";
+"mailentry.pin_forgot" = "PIN oublié ?";
+"mailentry.review_word" = "Mot de passage";
+"mailentry.review_intro" = "Cette adresse est celle de l’instance de démonstration : donnez le mot qui vous a été communiqué.";
+"mailentry.review_wrong" = "Ce n’est pas le bon mot.";

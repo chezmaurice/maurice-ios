@@ -1463,3 +1463,7 @@
 "invitemail.error.theirs" = "Deze persoon is al binnen: het adres wijzigt die zelf.";
 "invitemail.error.limited" = "Te veel uitnodigingen voor vandaag. Probeer het morgen opnieuw.";
 "invitemail.error.unreachable" = "De uitnodiging kon niet worden gestuurd. Een Maurice bij jou thuis nodigt nog niet per mail uit: gebruik een code.";
+"mailentry.pin_forgot" = "Pincode vergeten?";
+"mailentry.review_word" = "Wachtwoord";
+"mailentry.review_intro" = "Dit adres hoort bij de demo-omgeving: geef het woord dat je hebt gekregen.";
+"mailentry.review_wrong" = "Dat is niet het juiste woord.";

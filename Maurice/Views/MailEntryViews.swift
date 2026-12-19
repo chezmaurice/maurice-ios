@@ -191,18 +191,26 @@ struct MailEntrySheet: View {
     @Environment(\.dismiss) private var dismiss
     var use = "enter"
     var prefill = ""
+    /// The household asked from, when there is one: chosen without asking
+    /// among those that know the address.
+    var preferred: String? = nil
     let onEntered: () -> Void
 
     @State private var email = ""
     @State private var waiting: (poll: String, email: String)?
+    /// The review instance's address was given: its word is asked, no mail leaves.
+    @State private var review: (server: String, email: String)?
+    @State private var word = ""
     @State private var busy = false
     @State private var error: String?
 
     var body: some View {
         NavigationStack {
             Group {
-                if let waiting {
-                    MailWaitView(poll: waiting.poll, email: waiting.email, use: use,
+                if let review {
+                    reviewForm(review)
+                } else if let waiting {
+                    MailWaitView(poll: waiting.poll, email: waiting.email, use: use, preferred: preferred,
                                  onEntered: { MailEntryPoll.saved = nil; onEntered() },
                                  startOver: { MailEntryPoll.saved = nil; self.waiting = nil },
                                  resend: { await send(waiting.email) })
@@ -258,6 +266,53 @@ struct MailEntrySheet: View {
         .formStyle(.grouped)
     }
 
+    // The people who test the app for a store cannot read a mailbox of
+    // ours: on the review instance alone, a word stands in for the mail.
+    private func reviewForm(_ review: (server: String, email: String)) -> some View {
+        Form {
+            Section {
+                SecureField(session.localized("mailentry.review_word"), text: $word)
+                    .textContentType(.password)
+                    .onSubmit { Task { await enterReview(review) } }
+            } header: {
+                Text(review.email)
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(session.localized("mailentry.review_intro"))
+                    if let error { Text(error).foregroundStyle(.red) }
+                }
+            }
+            Section {
+                Button { Task { await enterReview(review) } } label: {
+                    HStack {
+                        Spacer()
+                        if busy { ProgressView().controlSize(.small) } else { Text(session.localized("mailentry.enter")) }
+                        Spacer()
+                    }
+                }
+                .disabled(busy || word.isEmpty)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func enterReview(_ review: (server: String, email: String)) async {
+        guard !busy, !word.isEmpty else { return }
+        busy = true
+        error = nil
+        defer { busy = false }
+        do {
+            let entered: MailEntry.Entered = try await APIClient(baseURL: review.server)
+                .post("/api/auth/review", body: ["email": review.email, "word": word])
+            try await MailEntry.finish(entered, server: review.server, session: session)
+            onEntered()
+        } catch APIError.server(let status, _) {
+            error = session.localized(status == 429 ? "mailentry.error.limited" : "mailentry.review_wrong")
+        } catch {
+            self.error = session.localized("signup.error.unreachable")
+        }
+    }
+
     private func send(_ raw: String) async {
         let address = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard address.contains("@"), !busy else { return }
@@ -266,6 +321,10 @@ struct MailEntrySheet: View {
         defer { busy = false }
         do {
             let answer = try await MailEntry.ask(address, use: use, session: session)
+            if let instance = answer.review {
+                review = (instance.server, address)
+                return
+            }
             MailEntryPoll.saved = (answer.poll, address, use)
             waiting = (answer.poll, address)
         } catch let e as TowerError {
@@ -287,6 +346,8 @@ struct MailWaitView: View {
     let poll: String
     let email: String
     let use: String
+    /// The household asked from, chosen without asking when it knows the address.
+    var preferred: String? = nil
     let onEntered: () -> Void
     let startOver: () -> Void
     /// Sends the mail again; nil where there is nothing to send again.
@@ -481,9 +542,10 @@ struct MailWaitView: View {
                     let r = try await MailEntry.follow(poll, session: session)
                     state = r.state
                     households = r.households ?? []
-                    if r.state == "approved", chosen == nil, households.count == 1 {
-                        chosen = households[0]
-                        await enter(households[0])
+                    if r.state == "approved", chosen == nil,
+                       let one = households.count == 1 ? households[0] : households.first(where: { same($0.server, preferred) }) {
+                        chosen = one
+                        await enter(one)
                     }
                     if stopped { return }
                 } catch let e as TowerError where e.status == 404 {
@@ -498,6 +560,12 @@ struct MailWaitView: View {
             }
             try? await Task.sleep(for: .seconds(3))
         }
+    }
+
+    private func same(_ a: String, _ b: String?) -> Bool {
+        guard let b else { return false }
+        let bare = { (s: String) in (s.hasSuffix("/") ? String(s.dropLast()) : s).lowercased() }
+        return bare(a) == bare(b)
     }
 
     /// Present a fresh attestation to the household, with the PIN when there is one to give.

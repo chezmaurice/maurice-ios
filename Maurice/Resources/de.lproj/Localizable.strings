@@ -1462,3 +1462,7 @@
 "invitemail.error.theirs" = "Diese Person ist schon eingetreten: Ihre Adresse ändert sie selbst.";
 "invitemail.error.limited" = "Zu viele Einladungen für heute. Versuch es morgen wieder.";
 "invitemail.error.unreachable" = "Die Einladung konnte nicht gesendet werden. Ein Maurice bei dir zu Hause lädt noch nicht per Mail ein: Nimm einen Code.";
+"mailentry.pin_forgot" = "PIN vergessen?";
+"mailentry.review_word" = "Kennwort";
+"mailentry.review_intro" = "Diese Adresse gehört zur Demo-Instanz: Gib das Wort ein, das dir mitgeteilt wurde.";
+"mailentry.review_wrong" = "Das ist nicht das richtige Wort.";

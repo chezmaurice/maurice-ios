@@ -1450,3 +1450,7 @@
 "invitemail.error.theirs" = "Esta pessoa já entrou: o endereço é ela que o muda.";
 "invitemail.error.limited" = "Demasiados convites por hoje. Tente amanhã.";
 "invitemail.error.unreachable" = "Não foi possível enviar o convite. Um Maurice instalado em casa ainda não convida por e-mail: use um código.";
+"mailentry.pin_forgot" = "Esqueceu o PIN?";
+"mailentry.review_word" = "Palavra de passagem";
+"mailentry.review_intro" = "Este endereço é o da instância de demonstração: indique a palavra que lhe foi comunicada.";
+"mailentry.review_wrong" = "Não é a palavra certa.";

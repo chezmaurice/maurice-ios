@@ -1449,3 +1449,7 @@
 "invitemail.error.theirs" = "Questa persona è già entrata: il suo indirizzo lo cambia lei.";
 "invitemail.error.limited" = "Troppi inviti per oggi. Riprova domani.";
 "invitemail.error.unreachable" = "Non è stato possibile inviare l’invito. Un Maurice installato a casa non invita ancora per e-mail: usa un codice.";
+"mailentry.pin_forgot" = "PIN dimenticato?";
+"mailentry.review_word" = "Parola d’accesso";
+"mailentry.review_intro" = "Questo indirizzo è quello dell’istanza dimostrativa: indica la parola che ti è stata comunicata.";
+"mailentry.review_wrong" = "Non è la parola giusta.";

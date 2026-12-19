@@ -27,6 +27,9 @@ struct UserPickerView: View {
     @State private var users: [ServerUser] = []
     @State private var isLoading = true
     @State private var error: String?
+    /// The household gives a forgotten PIN back by mail (entry by mail).
+    @State private var entersByMail = false
+    @State private var showForgotPin = false
     @State private var pinTarget: ServerUser?
     @State private var pinText = ""
     @State private var pinError: String?
@@ -157,8 +160,22 @@ struct UserPickerView: View {
                 pinText: $pinText,
                 pinError: $pinError,
                 onSubmit: { submitPin(for: target) },
-                onCancel: { pinTarget = nil }
+                onCancel: { pinTarget = nil },
+                onForgot: entersByMail ? {
+                    // One sheet at a time: this one goes, the mail's comes.
+                    pinTarget = nil
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { showForgotPin = true }
+                } : nil
             )
+        }
+        .sheet(isPresented: $showForgotPin) {
+            MailEntrySheet(use: "pin", preferred: session.serverURL, onEntered: { showForgotPin = false })
+                .environment(session)
+        }
+        .task(id: session.serverURL) {
+            guard let url = session.serverURL else { return }
+            let health: HealthResponse? = try? await APIClient(baseURL: url).get("/api/health")
+            entersByMail = health?.entry?.mail == true
         }
         .sheet(isPresented: $showAdminLogin, onDismiss: {
             adminUsername = ""; adminPassword = ""; adminError = nil
@@ -611,6 +628,8 @@ private struct PinSheet: View {
     @Binding var pinError: String?
     let onSubmit: () -> Void
     let onCancel: () -> Void
+    /// « PIN oublié ? », where the household gives a PIN back by mail.
+    var onForgot: (() -> Void)? = nil
 
     var body: some View {
         StepSheet(title: user.display_name,
@@ -639,6 +658,12 @@ private struct PinSheet: View {
                 Text(L("picker.pin.title"))
             } footer: {
                 SheetError(text: pinError)
+            }
+            if let onForgot {
+                Section {
+                    Button(L("mailentry.pin_forgot"), action: onForgot)
+                        .font(.footnote)
+                }
             }
         }
     }

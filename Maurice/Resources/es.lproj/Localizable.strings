@@ -1449,3 +1449,7 @@
 "invitemail.error.theirs" = "Esta persona ya ha entrado: su dirección la cambia ella.";
 "invitemail.error.limited" = "Demasiadas invitaciones por hoy. Inténtalo mañana.";
 "invitemail.error.unreachable" = "La invitación no ha podido salir. Un Maurice instalado en casa aún no invita por correo: usa un código.";
+"mailentry.pin_forgot" = "¿PIN olvidado?";
+"mailentry.review_word" = "Palabra de paso";
+"mailentry.review_intro" = "Esta dirección es la de la instancia de demostración: indica la palabra que se te ha comunicado.";
+"mailentry.review_wrong" = "No es la palabra correcta.";

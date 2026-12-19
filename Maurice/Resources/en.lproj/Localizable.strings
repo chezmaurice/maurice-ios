@@ -1462,3 +1462,7 @@
 "invitemail.error.theirs" = "This person has already come in: their address is theirs to change.";
 "invitemail.error.limited" = "Too many invitations for today. Try again tomorrow.";
 "invitemail.error.unreachable" = "The invitation could not be sent. A Maurice installed at home does not invite by mail yet: use a code.";
+"mailentry.pin_forgot" = "Forgotten your PIN?";
+"mailentry.review_word" = "Pass word";
+"mailentry.review_intro" = "This address belongs to the demonstration instance: give the word you were sent.";
+"mailentry.review_wrong" = "That is not the right word.";
