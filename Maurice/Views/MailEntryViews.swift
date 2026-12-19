@@ -130,6 +130,29 @@ enum MailEntry {
                       retryAfter: http.value(forHTTPHeaderField: "Retry-After").flatMap(Int.init))
     }
 
+    /// The token of `https://account.<tower>/e/<token>`, when the URL is one.
+    static func linkToken(in url: URL) -> String? {
+        guard let host = url.host?.lowercased(), host == URL(string: Tower.baseURL)?.host?.lowercased() else { return nil }
+        let parts = url.pathComponents.filter { $0 != "/" }
+        guard parts.count == 2, parts[0] == "e", !parts[1].isEmpty else { return nil }
+        return parts[1]
+    }
+
+    /// POST /api/app/links/open: the link is this app's to open (`state`),
+    /// another device's (`page`, shown in the browser) or an invitation.
+    static func open(link token: String, poll: String?, session: SessionStore) async throws -> Opened {
+        struct Body: Encodable { let token: String; let poll: String? }
+        return try await tower(session).post("/api/app/links/open", body: Body(token: token, poll: poll))
+    }
+
+    /// POST /api/app/invitations/exchange: the invitation becomes a request
+    /// already approved for its one household.
+    static func exchange(invitation token: String, session: SessionStore) async throws -> String {
+        struct Body: Encodable { let token: String; let device: Device }
+        let answer: Poll = try await tower(session).post("/api/app/invitations/exchange", body: Body(token: token, device: .current))
+        return answer.poll
+    }
+
     /// The member is in: the household is this device's, and they are signed in on it.
     @MainActor static func finish(_ entered: Entered, server: String, session: SessionStore) async throws {
         let api = APIClient(baseURL: server)
@@ -260,6 +283,7 @@ struct MailEntrySheet: View {
 /// the attestation to the household. `use`: "signup", "enter", "pin" or "invite".
 struct MailWaitView: View {
     @Environment(SessionStore.self) private var session
+    @Environment(\.openURL) private var openURL
     let poll: String
     let email: String
     let use: String
@@ -291,6 +315,17 @@ struct MailWaitView: View {
             }
         }
         .task(id: poll) { await follow() }
+        .onAppear { session.entryWaits += 1 }
+        .onDisappear { session.entryWaits -= 1 }
+        // The link of the mail, opened on this very device: it is this
+        // request's when the tower says so, and the wait goes on by itself.
+        .task(id: session.pendingEntryLink) {
+            guard let token = session.pendingEntryLink else { return }
+            session.pendingEntryLink = nil
+            guard let opened = try? await MailEntry.open(link: token, poll: poll, session: session) else { return }
+            if let page = opened.page, let url = URL(string: page) { openURL(url) }
+            else if opened.invite == true { session.pendingInviteLink = token }
+        }
     }
 
     // The mail, the making, or why it stopped.
@@ -503,4 +538,93 @@ struct MailWaitView: View {
             problem = session.localized("signup.error.unreachable")
         }
     }
+}
+
+// MARK: - A link opened with no wait on screen
+
+/// At the root of the app: the link of a mail when no wait is there to take
+/// it — the app was quit meanwhile, or the link is an invitation.
+private struct MailLinks: ViewModifier {
+    @Environment(SessionStore.self) private var session
+    @Environment(\.openURL) private var openURL
+    @State private var waiting: Waiting?
+    @State private var problem: String?
+
+    struct Waiting: Identifiable {
+        let poll: String
+        let email: String
+        let use: String
+        var id: String { poll }
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .task(id: session.pendingEntryLink) {
+                guard session.pendingEntryLink != nil else { return }
+                // A wait on screen takes it first.
+                try? await Task.sleep(for: .milliseconds(400))
+                guard session.entryWaits <= 0, let token = session.pendingEntryLink else { return }
+                session.pendingEntryLink = nil
+                await open(token)
+            }
+            // An invitation met by a wait that was for something else.
+            .task(id: session.pendingInviteLink) {
+                guard let token = session.pendingInviteLink else { return }
+                session.pendingInviteLink = nil
+                await open(token)
+            }
+            .sheet(item: $waiting) { w in
+                NavigationStack {
+                    MailWaitView(poll: w.poll, email: w.email, use: w.use,
+                                 onEntered: { clear(w); waiting = nil },
+                                 startOver: { clear(w); waiting = nil })
+                        .navigationTitle(session.localized(w.use == "invite" ? "mailentry.invite_title" : "mailentry.title"))
+                        #if os(iOS)
+                        .navigationBarTitleDisplayMode(.inline)
+                        #endif
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button(session.localized("common.close")) { waiting = nil }
+                            }
+                        }
+                }
+                #if os(macOS)
+                .frame(minWidth: 440, minHeight: 480)
+                #endif
+                .environment(session)
+            }
+            .alert(problem ?? "", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+                Button(session.localized("common.close")) { problem = nil }
+            }
+    }
+
+    private func clear(_ w: Waiting) {
+        if w.use == "signup" { SignupPoll.saved = nil } else if w.use != "invite" { MailEntryPoll.saved = nil }
+    }
+
+    private func open(_ token: String) async {
+        // The request this install asked for, if one is under way.
+        let mine: Waiting? = MailEntryPoll.saved.map { Waiting(poll: $0.poll, email: $0.email, use: $0.use) }
+            ?? SignupPoll.saved.map { Waiting(poll: $0, email: SignupPoll.email ?? "", use: "signup") }
+        do {
+            let opened = try await MailEntry.open(link: token, poll: mine?.poll, session: session)
+            if opened.invite == true {
+                let poll = try await MailEntry.exchange(invitation: token, session: session)
+                waiting = Waiting(poll: poll, email: "", use: "invite")
+            } else if let page = opened.page, let url = URL(string: page) {
+                openURL(url)
+            } else if let mine {
+                waiting = mine
+            }
+        } catch let e as TowerError {
+            problem = e.message ?? session.localized(e.status == 410 || e.status == 404 ? "mailentry.link_over" : "signup.error.generic")
+        } catch {
+            problem = session.localized("signup.error.unreachable")
+        }
+    }
+}
+
+extension View {
+    /// Takes the links of Maurice's mails the app is opened with.
+    func mailLinks() -> some View { modifier(MailLinks()) }
 }

@@ -1439,3 +1439,5 @@
 "mailentry.error.unknown_member" = "Deze Maurice kent dit adres niet.";
 "mailentry.error.refused" = "Deze Maurice heeft de toegang niet aanvaard. Begin opnieuw.";
 "signup.email_caption" = "Hiermee ga je je Maurice binnen: daar komt de link aan.";
+"mailentry.invite_title" = "Je uitnodiging";
+"mailentry.link_over" = "Deze link is al gebruikt of verlopen. Vraag in de app een nieuwe aan.";

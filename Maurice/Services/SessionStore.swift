@@ -111,6 +111,15 @@ final class SessionStore {
     /// used: the welcome screen picks it up and opens the sign-up with it.
     var pendingAccessCode: String?
 
+    /// The token of a mailed link (`https://account.<tower>/e/<token>`) this
+    /// app was opened with, until a screen takes it: the wait that asked for
+    /// it, or the root (MailLinks).
+    var pendingEntryLink: String?
+    /// An invitation's link, which only the root takes.
+    var pendingInviteLink: String?
+    /// The waits on screen, which take a link before the root does.
+    @ObservationIgnored var entryWaits = 0
+
     /// Take an invitation from a scan or a link: select its household (pairing
     /// it if this device has never seen it), go to the user picker, and leave
     /// the code there to be used.

@@ -48,6 +48,7 @@ struct MauriceApp: App {
                 .environment(store)
                 .environment(aiConsent)
                 .environment(\.locale, session.resolvedLocale)
+                .mailLinks()
                 // maurice://join?server=…&code=… — from an invitation page's
                 // "Open" button, or the camera app reading one.
                 // maurice://signup?code=… or the tower's own link — an access
@@ -65,6 +66,10 @@ struct MauriceApp: App {
                         #if os(iOS)
                         ShareArrivals.shared.arrived()
                         #endif
+                    } else if let token = MailEntry.linkToken(in: url) {
+                        // The link of a mail: an entry, a new PIN, a sign-up
+                        // to confirm, an invitation.
+                        session.pendingEntryLink = token
                     } else if let invitation = Invitation(url.absoluteString) {
                         session.receive(invitation)
                     } else if let code = Tower.accessCode(in: url.absoluteString) {

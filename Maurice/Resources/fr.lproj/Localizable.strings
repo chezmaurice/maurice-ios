@@ -1438,3 +1438,5 @@
 "mailentry.error.unknown_member" = "Ce Maurice ne connaît pas cette adresse.";
 "mailentry.error.refused" = "Ce Maurice n’a pas accepté l’entrée. Recommencez.";
 "signup.email_caption" = "Elle sert à entrer dans votre Maurice : c’est là que le lien arrive.";
+"mailentry.invite_title" = "Votre invitation";
+"mailentry.link_over" = "Ce lien a déjà servi ou a expiré. Demandez-en un autre depuis l’app.";
