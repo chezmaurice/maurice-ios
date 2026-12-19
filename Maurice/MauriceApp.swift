@@ -38,6 +38,8 @@ struct MauriceApp: App {
                 #if DEBUG && os(macOS)
                 .task { await ReplyGallery.snapshotIfAsked() }
                 #endif
+                // Inside the environment below: it reads the session.
+                .mailLinks()
                 .environment(session)
                 .environment(resolvedChatService)
                 .environment(resolvedComposer)
@@ -48,7 +50,6 @@ struct MauriceApp: App {
                 .environment(store)
                 .environment(aiConsent)
                 .environment(\.locale, session.resolvedLocale)
-                .mailLinks()
                 // maurice://join?server=…&code=… — from an invitation page's
                 // "Open" button, or the camera app reading one.
                 // maurice://signup?code=… or the tower's own link — an access
