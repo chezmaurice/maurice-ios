@@ -1396,3 +1396,33 @@
 "settings.turncost.caption" = "Acrescenta sob cada resposta de Maurice uma pequena linha com o custo desse turno e a parte do pedido servida a partir da cache. Os modelos locais são gratuitos; os modelos online mostram um valor quando o seu preço é conhecido.";
 "settings.safety.report" = "Comunicar um problema";
 "mydevices.browser" = "Navegador";
+
+/* Entering by mail */
+"mailentry.title" = "Entrar com o meu endereço de e-mail";
+"mailentry.pin_title" = "PIN esquecido";
+"mailentry.intro" = "Indique o endereço de e-mail do seu Maurice: enviamos-lhe um link para entrar.";
+"mailentry.pin_intro" = "Indique o seu endereço de e-mail: enviamos-lhe um link para escolher um novo PIN.";
+"mailentry.send" = "Receber o link";
+"mailentry.error.limited" = "Demasiados pedidos por agora. Tente um pouco mais tarde.";
+"mailentry.look" = "Veja o seu e-mail em %@.";
+"mailentry.look_detail" = "Toque no link do e-mail, neste dispositivo ou noutro: o resto faz-se aqui sozinho.";
+"mailentry.look_detail_signup" = "Toque no link do e-mail para confirmar o seu endereço, neste dispositivo ou noutro: o resto faz-se aqui sozinho.";
+"mailentry.resend" = "Reenviar o e-mail";
+"mailentry.sent_again" = "E-mail reenviado";
+"mailentry.change_address" = "Mudar de endereço";
+"mailentry.undeliverable" = "Não foi possível entregar o e-mail a %@.";
+"mailentry.undeliverable_detail" = "Este endereço parece não existir. Verifique-o e recomece.";
+"mailentry.refused" = "A entrada foi recusada.";
+"mailentry.refused_detail" = "Alguém respondeu «Não sou eu» ao e-mail. Se foi um engano, recomece.";
+"mailentry.expired" = "Este link expirou.";
+"mailentry.expired_detail" = "Só serve alguns minutos, por segurança. Recomece: é um instante.";
+"mailentry.entering" = "A entrar…";
+"mailentry.which" = "Em que Maurice entrar?";
+"mailentry.pin_ask" = "O seu PIN neste Maurice.";
+"mailentry.pin_choose" = "São vários neste Maurice: escolha um PIN de 4 a 6 algarismos. Separa as suas conversas das dos outros num dispositivo partilhado.";
+"mailentry.pin_new" = "Escolha um novo PIN de 4 a 6 algarismos. Os seus outros dispositivos serão desligados.";
+"mailentry.pin_wrong" = "Não é o PIN certo.";
+"mailentry.enter" = "Entrar";
+"mailentry.error.unknown_member" = "Este Maurice não conhece este endereço.";
+"mailentry.error.refused" = "Este Maurice não aceitou a entrada. Recomece.";
+"signup.email_caption" = "Serve para entrar no seu Maurice: é aí que o link chega.";

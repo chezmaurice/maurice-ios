@@ -1408,3 +1408,33 @@
 "settings.turncost.caption" = "Ajoute sous chaque réponse de Maurice une petite ligne avec le coût de ce tour et la part de la demande servie depuis le cache. Les modèles locaux sont gratuits ; les modèles en ligne affichent un montant quand leur prix est connu.";
 "settings.safety.report" = "Signaler un problème";
 "mydevices.browser" = "Navigateur";
+
+/* Entering by mail */
+"mailentry.title" = "Entrer avec mon adresse mail";
+"mailentry.pin_title" = "PIN oublié";
+"mailentry.intro" = "Donnez l’adresse mail de votre Maurice : nous vous y envoyons un lien pour entrer.";
+"mailentry.pin_intro" = "Donnez votre adresse mail : nous vous y envoyons un lien pour choisir un nouveau PIN.";
+"mailentry.send" = "Recevoir le lien";
+"mailentry.error.limited" = "Trop de demandes pour l’instant. Réessayez un peu plus tard.";
+"mailentry.look" = "Regardez vos mails à %@.";
+"mailentry.look_detail" = "Touchez le lien du mail, sur cet appareil ou sur un autre : la suite se fait ici toute seule.";
+"mailentry.look_detail_signup" = "Touchez le lien du mail pour confirmer votre adresse, sur cet appareil ou sur un autre : la suite se fait ici toute seule.";
+"mailentry.resend" = "Renvoyer le mail";
+"mailentry.sent_again" = "Mail renvoyé";
+"mailentry.change_address" = "Changer d’adresse";
+"mailentry.undeliverable" = "Le mail n’a pas pu être remis à %@.";
+"mailentry.undeliverable_detail" = "Cette adresse ne semble pas exister. Vérifiez-la, puis recommencez.";
+"mailentry.refused" = "L’entrée a été refusée.";
+"mailentry.refused_detail" = "Quelqu’un a répondu « Ce n’est pas moi » au mail. Si c’était une erreur, recommencez.";
+"mailentry.expired" = "Ce lien a expiré.";
+"mailentry.expired_detail" = "Il ne sert que quelques minutes, par sécurité. Recommencez : c’est l’affaire d’un instant.";
+"mailentry.entering" = "Vous entrez…";
+"mailentry.which" = "Dans quel Maurice entrer ?";
+"mailentry.pin_ask" = "Votre PIN dans ce Maurice.";
+"mailentry.pin_choose" = "Vous êtes plusieurs dans ce Maurice : choisissez un PIN de 4 à 6 chiffres. Il sépare vos conversations de celles des autres sur un appareil partagé.";
+"mailentry.pin_new" = "Choisissez un nouveau PIN de 4 à 6 chiffres. Vos autres appareils seront déconnectés.";
+"mailentry.pin_wrong" = "Ce n’est pas le bon PIN.";
+"mailentry.enter" = "Entrer";
+"mailentry.error.unknown_member" = "Ce Maurice ne connaît pas cette adresse.";
+"mailentry.error.refused" = "Ce Maurice n’a pas accepté l’entrée. Recommencez.";
+"signup.email_caption" = "Elle sert à entrer dans votre Maurice : c’est là que le lien arrive.";

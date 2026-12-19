@@ -139,6 +139,7 @@
 		892C087259FE09D2B17D19E1 /* AddDeviceSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFE75DC67B54C7B8D901E5D2 /* AddDeviceSheet.swift */; };
 		8A2222E63BE34BE4F1DF490B /* HouseholdMove.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA83968710425729BB55ADC4 /* HouseholdMove.swift */; };
 		8A7260C6686668374F180779 /* GuestInvite.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DA84A76FE543F2FFA210287 /* GuestInvite.swift */; };
+		8AB3B2A50070F9F6284347B6 /* MailEntryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C29516B97FBB9A7192F3C3C /* MailEntryViews.swift */; };
 		8AC4A352D2BD341D68A027F6 /* UploadSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = C83CB1D3D5640972818E71BE /* UploadSection.swift */; };
 		8D85F19C2F440203BAFC484F /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E01BB325D88F4E74B3571BC /* ChatView.swift */; };
 		8ED1CEE075FB6C3A3F0F53D2 /* SubscriptionViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A902302DDAF91A3A5B2DB9A /* SubscriptionViews.swift */; };
@@ -180,6 +181,7 @@
 		B732DCB9E5F61EAEC2D7F191 /* CarnetSuggestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 128CD9E8B27DD3AD93E49524 /* CarnetSuggestions.swift */; };
 		B7B27FA57D3972C51780458C /* GuestInvite.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DA84A76FE543F2FFA210287 /* GuestInvite.swift */; };
 		B80161B44335BB6CEC01F7DA /* YoungSerif-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 723F14E6AB7B2EAB08CC94EF /* YoungSerif-Regular.ttf */; };
+		B9C297A38FC1BA382055256F /* MailEntryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C29516B97FBB9A7192F3C3C /* MailEntryViews.swift */; };
 		BA3A758A5BFEC6E054910E44 /* AIConsentStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66B15A7DAA63249B9A1B8CEF /* AIConsentStore.swift */; };
 		BA51E568256E682B32B4FD40 /* ThinkingPulse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60C505B6E7E7122F0D8C38C4 /* ThinkingPulse.swift */; };
 		BB63C30EA435B25B362B9348 /* CoverImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70B6AE4260BF3656B7BE94E3 /* CoverImage.swift */; };
@@ -377,6 +379,7 @@
 		28009B236372E17AC4F89458 /* L10n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = L10n.swift; sourceTree = "<group>"; };
 		2990566704A68CFE0B0AC979 /* ShareDictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareDictation.swift; sourceTree = "<group>"; };
 		2A836F32A3EFB022CB3C3CAC /* ResonanceViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResonanceViews.swift; sourceTree = "<group>"; };
+		2C29516B97FBB9A7192F3C3C /* MailEntryViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailEntryViews.swift; sourceTree = "<group>"; };
 		2CAFCB68E681C9F8D796C959 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/Localizable.strings; sourceTree = "<group>"; };
 		2CC8D2BFF0E0272015ADD74D /* DomainsShelfView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DomainsShelfView.swift; sourceTree = "<group>"; };
 		2E7F711E435D9FFD99DE18C8 /* DevicesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevicesView.swift; sourceTree = "<group>"; };
@@ -767,6 +770,7 @@
 				DCDEAA0E48CC14C7C18BE8FD /* Hats.swift */,
 				3B5F6F2E3C5F7D8FFDE02630 /* ImportConversationsView.swift */,
 				FD148722F24F06001FE66540 /* LifeFactCard.swift */,
+				2C29516B97FBB9A7192F3C3C /* MailEntryViews.swift */,
 				4E267E2FE3DFBB12F850E721 /* ModelsPane.swift */,
 				20D9492CD169800719A16C6D /* MyDataView.swift */,
 				00B700626149A3D1C0D6D5CB /* PairingView.swift */,
@@ -1309,6 +1313,7 @@
 				8A2222E63BE34BE4F1DF490B /* HouseholdMove.swift in Sources */,
 				5B7821ABC8358319D3368DF8 /* ImportConversationsView.swift in Sources */,
 				90686293A6D77F3679770294 /* LifeFactCard.swift in Sources */,
+				8AB3B2A50070F9F6284347B6 /* MailEntryViews.swift in Sources */,
 				7416ECF23A6705C449F95A51 /* MauriceApp.swift in Sources */,
 				72B46D7608456B22303FB423 /* MauriceStore.swift in Sources */,
 				5DF005A2A1E5A2B26E0DBCF4 /* MauriceTheme.swift in Sources */,
@@ -1404,6 +1409,7 @@
 				CBEC30F2178A81308041A1E0 /* HouseholdMove.swift in Sources */,
 				E0931CFF7A305AC88466021B /* ImportConversationsView.swift in Sources */,
 				1C9935AA1A0250C77FB2DD24 /* LifeFactCard.swift in Sources */,
+				B9C297A38FC1BA382055256F /* MailEntryViews.swift in Sources */,
 				01BF41C8D7454D75BCFE569A /* MauriceApp.swift in Sources */,
 				EE60CB5C6953EB6207373CBA /* MauriceStore.swift in Sources */,
 				775815BED73706273BEE92F3 /* MauriceTheme.swift in Sources */,

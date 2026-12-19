@@ -28,6 +28,8 @@ struct PairingView: View {
     @State private var signupName = ""
     /// The sign-up asked for from the entry sheet: opened once that one has closed.
     @State private var signupAfterEntry = false
+    /// « Entrer avec mon adresse mail », or one under way.
+    @State private var showMailEntry = false
 
     var body: some View {
         ZStack {
@@ -64,6 +66,14 @@ struct PairingView: View {
 
                         GlassGroup {
                             VStack(spacing: 12) {
+                                // The way in: a link received by mail.
+                                Button { error = nil; showMailEntry = true } label: {
+                                    Label(session.localized("mailentry.title"), systemImage: "envelope")
+                                        .foregroundStyle(Color.platformBackground)
+                                        .frame(maxWidth: .infinity)
+                                }
+                                .controlSize(.large)
+                                .glassProminentButton()
                                 primaryAction
                                 Button { entryPrefill = ""; showEntry = true } label: {
                                     Text(session.localized("welcome.enter_code"))
@@ -113,8 +123,18 @@ struct PairingView: View {
         #if os(macOS)
         .frame(width: onPaired != nil ? 480 : nil, height: onPaired != nil ? 640 : nil)
         #endif
+        .sheet(isPresented: $showMailEntry) {
+            MailEntrySheet(onEntered: { showMailEntry = false; onPaired?() })
+                .environment(session)
+        }
+        // Back after leaving to read the mail: straight to the wait.
+        .task {
+            guard onPaired == nil, MailEntryPoll.saved?.use == "enter" else { return }
+            try? await Task.sleep(for: .milliseconds(500))
+            showMailEntry = true
+        }
         .sheet(isPresented: $showSignup, onDismiss: { signupPending = SignupPoll.saved != nil }) {
-            SignupSheet(onJoined: { showSignup = false; onPaired?() }, code: signupCode, name: signupName)
+            SignupSheet(onJoined: { showSignup = false; onPaired?() }, name: signupName)
                 .environment(session)
         }
         // An access code that came by a link: the sign-up, with it filled in.
@@ -182,11 +202,10 @@ struct PairingView: View {
         if QRScannerView.isAvailable {
             Button { error = nil; showScanner = true } label: {
                 Label(session.localized("invite.scan"), systemImage: "qrcode.viewfinder")
-                    .foregroundStyle(Color.platformBackground)
                     .frame(maxWidth: .infinity)
             }
             .controlSize(.large)
-            .glassProminentButton()
+            .glassBorderedButton()
         } else {
             pasteButton
         }
@@ -198,11 +217,10 @@ struct PairingView: View {
     private var pasteButton: some View {
         Button { pasteInvitation() } label: {
             Label(session.localized("welcome.paste_link"), systemImage: "doc.on.clipboard")
-                .foregroundStyle(Color.platformBackground)
                 .frame(maxWidth: .infinity)
         }
         .controlSize(.large)
-        .glassProminentButton()
+        .glassBorderedButton()
     }
 
     /// The clipboard holds the invitation: use it. Anything else opens the

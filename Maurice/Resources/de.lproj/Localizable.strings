@@ -1408,3 +1408,33 @@
 "settings.turncost.caption" = "Fügt unter jeder Antwort von Maurice eine kleine Zeile mit den Kosten dieser Runde und dem aus dem Cache bedienten Anteil der Anfrage hinzu. Lokale Modelle sind kostenlos; Online-Modelle zeigen einen Betrag, wenn ihr Preis bekannt ist.";
 "settings.safety.report" = "Ein Problem melden";
 "mydevices.browser" = "Browser";
+
+/* Entering by mail */
+"mailentry.title" = "Mit meiner E-Mail-Adresse eintreten";
+"mailentry.pin_title" = "PIN vergessen";
+"mailentry.intro" = "Gib die E-Mail-Adresse deines Maurice an: Wir schicken dir einen Link zum Eintreten.";
+"mailentry.pin_intro" = "Gib deine E-Mail-Adresse an: Wir schicken dir einen Link, um eine neue PIN zu wählen.";
+"mailentry.send" = "Link erhalten";
+"mailentry.error.limited" = "Im Moment zu viele Anfragen. Versuch es etwas später noch einmal.";
+"mailentry.look" = "Sieh in deinen Mails an %@ nach.";
+"mailentry.look_detail" = "Tippe auf den Link in der Mail, auf diesem Gerät oder einem anderen: Der Rest geschieht hier von selbst.";
+"mailentry.look_detail_signup" = "Tippe auf den Link in der Mail, um deine Adresse zu bestätigen, auf diesem Gerät oder einem anderen: Der Rest geschieht hier von selbst.";
+"mailentry.resend" = "Mail erneut senden";
+"mailentry.sent_again" = "Mail erneut gesendet";
+"mailentry.change_address" = "Adresse ändern";
+"mailentry.undeliverable" = "Die Mail konnte nicht an %@ zugestellt werden.";
+"mailentry.undeliverable_detail" = "Diese Adresse scheint es nicht zu geben. Prüfe sie und beginne von vorn.";
+"mailentry.refused" = "Der Eintritt wurde abgelehnt.";
+"mailentry.refused_detail" = "Jemand hat auf die Mail mit „Das bin ich nicht“ geantwortet. War das ein Versehen, beginne von vorn.";
+"mailentry.expired" = "Dieser Link ist abgelaufen.";
+"mailentry.expired_detail" = "Er gilt aus Sicherheitsgründen nur ein paar Minuten. Beginne von vorn: Es dauert nur einen Augenblick.";
+"mailentry.entering" = "Du trittst ein…";
+"mailentry.which" = "In welchen Maurice?";
+"mailentry.pin_ask" = "Deine PIN in diesem Maurice.";
+"mailentry.pin_choose" = "Ihr seid mehrere in diesem Maurice: Wähle eine PIN mit 4 bis 6 Ziffern. Sie trennt deine Gespräche von denen der anderen auf einem geteilten Gerät.";
+"mailentry.pin_new" = "Wähle eine neue PIN mit 4 bis 6 Ziffern. Deine anderen Geräte werden abgemeldet.";
+"mailentry.pin_wrong" = "Das ist nicht die richtige PIN.";
+"mailentry.enter" = "Eintreten";
+"mailentry.error.unknown_member" = "Dieser Maurice kennt diese Adresse nicht.";
+"mailentry.error.refused" = "Dieser Maurice hat den Eintritt nicht angenommen. Beginne von vorn.";
+"signup.email_caption" = "Damit trittst du in deinen Maurice ein: Dort kommt der Link an.";

@@ -18,8 +18,13 @@ enum SignupPoll {
         }
         set {
             UserDefaults.standard.removeObject(forKey: key)
-            if let newValue { TokenVault.set(newValue, key) } else { TokenVault.remove(key) }
+            if let newValue { TokenVault.set(newValue, key) } else { TokenVault.remove(key); email = nil }
         }
+    }
+    /// The address the confirmation went to, to name it on the wait.
+    static var email: String? {
+        get { UserDefaults.standard.string(forKey: key + ".email") }
+        set { UserDefaults.standard.set(newValue, forKey: key + ".email") }
     }
 }
 
@@ -40,12 +45,17 @@ struct SignupSheet: View {
         NavigationStack {
             Group {
                 if let poll {
-                    SignupWaitView(poll: poll, onJoined: onJoined, startOver: {
-                        SignupPoll.saved = nil
-                        self.poll = nil
-                    })
+                    // The same wait as every entry by mail: the click on the
+                    // link is enough, wherever it is made.
+                    MailWaitView(poll: poll, email: SignupPoll.email ?? "", use: "signup",
+                                 onEntered: { SignupPoll.saved = nil; onJoined() },
+                                 startOver: {
+                                     SignupPoll.saved = nil
+                                     self.poll = nil
+                                 })
                 } else {
-                    SignupForm(code: code, name: name) { secret in
+                    SignupForm(name: name) { secret, email in
+                        SignupPoll.email = email
                         SignupPoll.saved = secret
                         poll = secret
                     }
@@ -85,16 +95,12 @@ private struct SuggestResponse: Decodable {
 private struct SignupForm: View {
     @Environment(SessionStore.self) private var session
     @Environment(\.mauriceTheme) private var theme
-    let onSent: (String) -> Void
+    let onSent: (String, String) -> Void
 
     @State private var firstName = ""
     @State private var name: String
     @State private var email = ""
-    @State private var code: String
     @State private var terms = false
-    /// The household's AI provider. Nothing is chosen for the person: the
-    /// three are listed alike, in alphabetical order, and one must be picked.
-    @State private var provider: String?
 
     /// The address as the tower last judged it: nil while unasked.
     @State private var check: NameCheck?
@@ -103,9 +109,8 @@ private struct SignupForm: View {
     @State private var busy = false
     @State private var error: String?
 
-    init(code: String = "", name: String = "", onSent: @escaping (String) -> Void) {
+    init(name: String = "", onSent: @escaping (String, String) -> Void) {
         self.onSent = onSent
-        _code = State(initialValue: code)
         _name = State(initialValue: name)
     }
 
@@ -113,20 +118,10 @@ private struct SignupForm: View {
         TowerClient(baseURL: Tower.baseURL, language: session.localeIdentifier ?? Locale.preferredLanguages.first)
     }
 
-    /// The providers the tower can give a household, alphabetically.
-    private static let providers = ["lyceum", "mistral", "scaleway"]
-    private static func providerName(_ id: String) -> String {
-        switch id {
-        case "lyceum": return "Lyceum"
-        case "mistral": return "Mistral"
-        default: return "Scaleway"
-        }
-    }
-
     private var trimmedName: String { name.trimmingCharacters(in: .whitespaces).lowercased() }
 
     private var canSend: Bool {
-        !busy && terms && check?.ok == true && provider != nil
+        !busy && terms && check?.ok == true
             && !firstName.trimmingCharacters(in: .whitespaces).isEmpty
             && email.contains("@")
     }
@@ -176,39 +171,8 @@ private struct SignupForm: View {
                     .keyboardType(.emailAddress)
                     .textContentType(.emailAddress)
                     #endif
-                TextField(session.localized("signup.code"), text: $code)
-                    .autocorrectionDisabled()
-                    #if os(iOS)
-                    .textInputAutocapitalization(.characters)
-                    #endif
             } footer: {
-                Text(session.localized("signup.code_caption"))
-            }
-
-            Section {
-                ForEach(Self.providers, id: \.self) { id in
-                    Button { provider = id } label: {
-                        HStack(spacing: 12) {
-                            ProviderBadge(provider: id, size: 32)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(Self.providerName(id)).foregroundStyle(.primary)
-                                Text(session.localized("signup.provider.\(id)"))
-                                    .font(.footnote).foregroundStyle(.secondary)
-                            }
-                            Spacer(minLength: 0)
-                            if provider == id {
-                                Image(systemName: "checkmark").fontWeight(.semibold)
-                            }
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(provider == id ? .isSelected : [])
-                }
-            } header: {
-                Text(session.localized("signup.provider"))
-            } footer: {
-                Text(session.localized("signup.provider_caption"))
+                Text(session.localized("signup.email_caption"))
             }
 
             Section {
@@ -285,139 +249,27 @@ private struct SignupForm: View {
         error = nil
         busy = true
         defer { busy = false }
+        // The `device` is what tells the tower this app enters by mail: no
+        // code, no provider, and the terms shown above taken as accepted.
         struct Body: Encodable {
-            let name, owner_name, email, code, terms, via, provider: String
+            let first_name, name, email, lang: String
+            let device: MailEntry.Device
         }
         struct Answer: Decodable { let poll: String }
+        let address = email.trimmingCharacters(in: .whitespaces)
         do {
             let answer: Answer = try await tower.post("/api/app/signup", body: Body(
+                first_name: firstName.trimmingCharacters(in: .whitespaces),
                 name: check?.name ?? trimmedName,
-                owner_name: firstName.trimmingCharacters(in: .whitespaces),
-                email: email.trimmingCharacters(in: .whitespaces),
-                code: code.trimmingCharacters(in: .whitespaces),
-                terms: "yes", via: "app", provider: provider ?? ""))
-            onSent(answer.poll)
+                email: address,
+                lang: MailEntry.language(session),
+                device: .current))
+            onSent(answer.poll, address)
         } catch let e as TowerError {
             if ["taken", "reserved", "shape"].contains(e.code) { check = NameCheck(ok: false, name: nil, reason: e.code) }
             error = e.message ?? session.localized("signup.error.generic")
         } catch {
             self.error = session.localized("signup.error.unreachable")
         }
-    }
-}
-
-// MARK: - The wait
-
-/// GET /api/app/signup/<poll> on the tower.
-private struct SignupState: Decodable {
-    let state: String
-    let server: String?
-    let invite_code: String?
-}
-
-/// Asks the tower every few seconds how the new Maurice is doing: the mail to
-/// confirm first, then the making, then the household joined.
-private struct SignupWaitView: View {
-    @Environment(SessionStore.self) private var session
-    let poll: String
-    let onJoined: () -> Void
-    let startOver: () -> Void
-
-    @State private var state: String?
-    /// The tower no longer knows the sign-up, or gave up on it.
-    @State private var lost = false
-    /// Made, the tower says, but its address does not answer from here yet.
-    @State private var unanswered = false
-
-    var body: some View {
-        VStack(spacing: 22) {
-            Spacer()
-            Image(systemName: icon)
-                .font(.scaled(size: 46, weight: .light))
-                .foregroundStyle(.secondary)
-                .symbolEffect(.pulse, isActive: !lost && state != "unverified")
-            Text(session.localized(headline))
-                .font(.title3.weight(.medium))
-                .multilineTextAlignment(.center)
-            if let detail {
-                Text(session.localized(detail))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-            if !lost { ProgressView().controlSize(.small) }
-            Spacer()
-            Button(session.localized("signup.start_over"), role: lost ? nil : .destructive) { startOver() }
-                .font(.footnote)
-                .buttonStyle(.borderless)
-        }
-        .padding(28)
-        .frame(maxWidth: 460)
-        .frame(maxWidth: .infinity)
-        .task(id: poll) { await follow() }
-    }
-
-    private var icon: String {
-        if lost { return "exclamationmark.triangle" }
-        return state == "unverified" || state == nil ? "envelope.badge" : "sparkles"
-    }
-
-    private var headline: String {
-        if lost { return "signup.wait.lost" }
-        if unanswered { return "signup.wait.address" }
-        switch state {
-        case nil, "unverified": return "signup.wait.confirm"
-        case "waiting": return "signup.wait.queue"
-        default: return "signup.wait.making"
-        }
-    }
-
-    private var detail: String? {
-        if lost { return nil }
-        if unanswered { return "signup.wait.address_detail" }
-        switch state {
-        case nil, "unverified": return "signup.wait.confirm_detail"
-        case "waiting": return "signup.wait.queue_detail"
-        default: return "signup.wait.making_detail"
-        }
-    }
-
-    private func follow() async {
-        let tower = TowerClient(baseURL: Tower.baseURL)
-        let path = "/api/app/signup/" + (poll.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? poll)
-        while !Task.isCancelled {
-            do {
-                let s: SignupState = try await tower.get(path)
-                state = s.state
-                if s.state == "live", let server = s.server, let code = s.invite_code,
-                   let url = PairingView.normalizedURL(server) {
-                    // Made, the tower says. It is ready when it answers from
-                    // here: a network that was asked for the name before it
-                    // existed goes on saying "no such site" for a while, and
-                    // the next screen would open on that error (20 November 2026).
-                    let health: HealthResponse? = try? await APIClient(baseURL: url).get("/api/health")
-                    if health?.status == "ok" {
-                        SignupPoll.saved = nil
-                        session.receive(Invitation(server: url, code: code))
-                        onJoined()
-                        return
-                    }
-                    unanswered = true
-                }
-                if ["failed", "closed"].contains(s.state) { forget(); return }
-            } catch let e as TowerError where e.status == 404 {
-                forget()
-                return
-            } catch {
-                // Offline for a moment: ask again.
-            }
-            try? await Task.sleep(for: .seconds(4))
-        }
-    }
-
-    /// Nothing more will come of this sign-up: say so, and stop asking at launch.
-    private func forget() {
-        lost = true
-        SignupPoll.saved = nil
     }
 }

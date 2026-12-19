@@ -1409,3 +1409,33 @@
 "settings.turncost.caption" = "Voegt onder elk antwoord van Maurice een regeltje toe met de kosten van die beurt en het deel van de vraag dat uit de cache kwam. Lokale modellen zijn gratis; online modellen tonen een bedrag wanneer hun prijs bekend is.";
 "settings.safety.report" = "Een probleem melden";
 "mydevices.browser" = "Browser";
+
+/* Entering by mail */
+"mailentry.title" = "Binnengaan met mijn e-mailadres";
+"mailentry.pin_title" = "Pincode vergeten";
+"mailentry.intro" = "Geef het e-mailadres van je Maurice: we sturen je een link om binnen te gaan.";
+"mailentry.pin_intro" = "Geef je e-mailadres: we sturen je een link om een nieuwe pincode te kiezen.";
+"mailentry.send" = "Link ontvangen";
+"mailentry.error.limited" = "Te veel aanvragen op dit moment. Probeer het straks opnieuw.";
+"mailentry.look" = "Kijk in je mail op %@.";
+"mailentry.look_detail" = "Tik op de link in de mail, op dit apparaat of een ander: de rest gebeurt hier vanzelf.";
+"mailentry.look_detail_signup" = "Tik op de link in de mail om je adres te bevestigen, op dit apparaat of een ander: de rest gebeurt hier vanzelf.";
+"mailentry.resend" = "Mail opnieuw sturen";
+"mailentry.sent_again" = "Mail opnieuw gestuurd";
+"mailentry.change_address" = "Ander adres";
+"mailentry.undeliverable" = "De mail kon niet worden bezorgd op %@.";
+"mailentry.undeliverable_detail" = "Dit adres lijkt niet te bestaan. Controleer het en begin opnieuw.";
+"mailentry.refused" = "De toegang is geweigerd.";
+"mailentry.refused_detail" = "Iemand antwoordde ‘Dit ben ik niet’ op de mail. Was dat een vergissing, begin dan opnieuw.";
+"mailentry.expired" = "Deze link is verlopen.";
+"mailentry.expired_detail" = "Hij werkt maar een paar minuten, voor de veiligheid. Begin opnieuw: het is zo gebeurd.";
+"mailentry.entering" = "Je gaat binnen…";
+"mailentry.which" = "In welke Maurice?";
+"mailentry.pin_ask" = "Je pincode in deze Maurice.";
+"mailentry.pin_choose" = "Jullie zijn met meerderen in deze Maurice: kies een pincode van 4 tot 6 cijfers. Die houdt jouw gesprekken gescheiden van die van de anderen op een gedeeld apparaat.";
+"mailentry.pin_new" = "Kies een nieuwe pincode van 4 tot 6 cijfers. Je andere apparaten worden afgemeld.";
+"mailentry.pin_wrong" = "Dat is niet de juiste pincode.";
+"mailentry.enter" = "Binnengaan";
+"mailentry.error.unknown_member" = "Deze Maurice kent dit adres niet.";
+"mailentry.error.refused" = "Deze Maurice heeft de toegang niet aanvaard. Begin opnieuw.";
+"signup.email_caption" = "Hiermee ga je je Maurice binnen: daar komt de link aan.";

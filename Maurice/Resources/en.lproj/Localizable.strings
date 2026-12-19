@@ -1408,3 +1408,33 @@
 "settings.turncost.caption" = "Adds a small line under each of Maurice's replies with the cost of that turn and how much of the prompt was served from cache. Local models are free; cloud models show a figure when their price is on file.";
 "settings.safety.report" = "Report a concern";
 "mydevices.browser" = "Browser";
+
+/* Entering by mail */
+"mailentry.title" = "Enter with my email address";
+"mailentry.pin_title" = "Forgotten PIN";
+"mailentry.intro" = "Give your Maurice's email address: we send you a link to enter.";
+"mailentry.pin_intro" = "Give your email address: we send you a link to choose a new PIN.";
+"mailentry.send" = "Get the link";
+"mailentry.error.limited" = "Too many requests for now. Try again a little later.";
+"mailentry.look" = "Check your mail at %@.";
+"mailentry.look_detail" = "Tap the link in the mail, on this device or another: the rest happens here by itself.";
+"mailentry.look_detail_signup" = "Tap the link in the mail to confirm your address, on this device or another: the rest happens here by itself.";
+"mailentry.resend" = "Send the mail again";
+"mailentry.sent_again" = "Mail sent again";
+"mailentry.change_address" = "Change address";
+"mailentry.undeliverable" = "The mail could not be delivered to %@.";
+"mailentry.undeliverable_detail" = "This address does not seem to exist. Check it, then start again.";
+"mailentry.refused" = "The entry was refused.";
+"mailentry.refused_detail" = "Someone answered “This is not me” to the mail. If that was a mistake, start again.";
+"mailentry.expired" = "This link has expired.";
+"mailentry.expired_detail" = "It only works for a few minutes, for safety. Start again: it takes a moment.";
+"mailentry.entering" = "Entering…";
+"mailentry.which" = "Which Maurice?";
+"mailentry.pin_ask" = "Your PIN in this Maurice.";
+"mailentry.pin_choose" = "There are several of you in this Maurice: choose a PIN of 4 to 6 digits. It keeps your conversations apart from the others' on a shared device.";
+"mailentry.pin_new" = "Choose a new PIN of 4 to 6 digits. Your other devices will be signed out.";
+"mailentry.pin_wrong" = "That is not the right PIN.";
+"mailentry.enter" = "Enter";
+"mailentry.error.unknown_member" = "This Maurice does not know this address.";
+"mailentry.error.refused" = "This Maurice did not accept the entry. Start again.";
+"signup.email_caption" = "It is how you enter your Maurice: the link arrives there.";

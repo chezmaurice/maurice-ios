@@ -1,0 +1,506 @@
+import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
+
+// Entering a Maurice by mail (the server's docs/entry-by-mail.md).
+//
+// One mechanism: a link received by mail. The app asks the tower for one, the
+// person opens it — here or on another device —, the tower hands the app a
+// short attestation that the address answered, and the household it is for
+// decides who comes in: nothing more when its member is alone, a PIN asked or
+// chosen when there are several. The same wait serves a sign-up, an entry, a
+// forgotten PIN and an invitation.
+
+// MARK: - What is said to the tower and to the household
+
+enum MailEntry {
+    /// What this app runs on, as the tower shows it on the page "this device is waiting".
+    struct Device: Encodable {
+        let kind: String
+        let label: String
+        var install_id: String? = nil
+
+        static var current: Device {
+            #if os(macOS)
+            return Device(kind: "desktop", label: "Mac")
+            #else
+            let pad = UIDevice.current.userInterfaceIdiom == .pad
+            return Device(kind: pad ? "tablet" : "phone", label: UIDevice.current.model)
+            #endif
+        }
+
+        /// The same, with the install the household lists under "My devices".
+        static var named: Device {
+            var d = current
+            d.install_id = DeviceReport.current().install_id
+            return d
+        }
+    }
+
+    struct Poll: Decodable {
+        let poll: String
+        /// The review instance's own address: the word is asked instead of a mail.
+        let review: Review?
+        struct Review: Decodable { let server: String }
+    }
+
+    struct Household: Decodable, Identifiable, Hashable {
+        let server: String
+        let name: String?
+        let display_name: String?
+        var id: String { server }
+        var title: String { display_name?.isEmpty == false ? display_name! : (URL(string: server)?.host ?? server) }
+    }
+
+    /// GET /api/app/requests/<poll>.
+    struct Request: Decodable {
+        let state: String
+        let households: [Household]?
+    }
+
+    /// POST /api/app/links/open.
+    struct Opened: Decodable {
+        let state: String?
+        let page: String?
+        let invite: Bool?
+    }
+
+    struct Entered: Decodable {
+        let user_id: String
+        let token: String
+        let role: String?
+    }
+
+    /// A refusal of the household's, by its code.
+    struct Refused: Error {
+        let status: Int
+        let code: String
+        let wrong: Bool
+        let retryAfter: Int?
+    }
+
+    static func tower(_ session: SessionStore) -> TowerClient {
+        TowerClient(baseURL: Tower.baseURL, language: session.localeIdentifier ?? Locale.preferredLanguages.first)
+    }
+
+    static func language(_ session: SessionStore) -> String {
+        String((session.localeIdentifier ?? Locale.preferredLanguages.first ?? "en").prefix(2)).lowercased()
+    }
+
+    /// POST /api/app/enter: a link to enter, or to choose a new PIN.
+    static func ask(_ email: String, use: String, session: SessionStore) async throws -> Poll {
+        struct Body: Encodable { let email, lang, use: String; let device: Device }
+        return try await tower(session).post("/api/app/enter",
+            body: Body(email: email, lang: language(session), use: use, device: .current))
+    }
+
+    static func follow(_ poll: String, session: SessionStore) async throws -> Request {
+        try await tower(session).get("/api/app/requests/" + poll)
+    }
+
+    /// The attestation for one household: its nonce first, then the tower's signature over it.
+    static func attestation(poll: String, server: String, session: SessionStore) async throws -> String {
+        struct Nonce: Decodable { let nonce: String }
+        struct Body: Encodable { let server, nonce: String }
+        struct Answer: Decodable { let attestation: String }
+        let nonce: Nonce = try await APIClient(baseURL: server).post("/api/auth/nonce", body: [String: String]())
+        let answer: Answer = try await tower(session).post("/api/app/requests/\(poll)/attest",
+            body: Body(server: server, nonce: nonce.nonce))
+        return answer.attestation
+    }
+
+    /// POST /api/auth/attested on the household. Throws `Refused` with the
+    /// household's code: `pin_required`, `pin_to_choose`, `pin_weak`…
+    static func present(_ attestation: String, to server: String, pin: String? = nil, newPin: String? = nil) async throws -> Entered {
+        struct Body: Encodable { let attestation: String; let device: Device; let pin: String?; let new_pin: String? }
+        struct Refusal: Decodable { let code: String?; let wrong: Bool?; let retry_after: Int? }
+        let base = server.hasSuffix("/") ? String(server.dropLast()) : server
+        guard let url = URL(string: base + "/api/auth/attested") else { throw APIError.requestFailed }
+        var r = URLRequest(url: url)
+        r.httpMethod = "POST"
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        r.timeoutInterval = 30
+        r.httpBody = try JSONEncoder().encode(Body(attestation: attestation, device: .named, pin: pin, new_pin: newPin))
+        let (data, response) = try await URLSession.shared.data(for: r)
+        guard let http = response as? HTTPURLResponse else { throw APIError.requestFailed }
+        if (200...299).contains(http.statusCode) { return try JSONDecoder().decode(Entered.self, from: data) }
+        let body = try? JSONDecoder().decode(Refusal.self, from: data)
+        throw Refused(status: http.statusCode, code: body?.code ?? "http_\(http.statusCode)", wrong: body?.wrong ?? false,
+                      retryAfter: http.value(forHTTPHeaderField: "Retry-After").flatMap(Int.init))
+    }
+
+    /// The member is in: the household is this device's, and they are signed in on it.
+    @MainActor static func finish(_ entered: Entered, server: String, session: SessionStore) async throws {
+        let api = APIClient(baseURL: server)
+        let health: HealthResponse? = try? await api.get("/api/health")
+        let me: ServerUser = try await api.get("/api/users/me", token: entered.token)
+        session.pair(serverURL: server, name: health?.household, color: health?.household_color, icon: health?.household_icon)
+        session.sessionEnded = false
+        session.loginUser(entered.user_id, token: entered.token)
+        var users = session.deviceUsers.filter { $0.id != entered.user_id }
+        users.append(DeviceUser(from: me))
+        session.updateDeviceUsers(users)
+    }
+}
+
+/// An entry under way, kept on the device like a sign-up's: quitting the app
+/// to read the mail loses nothing.
+enum MailEntryPoll {
+    private static let key = "maurice.entry.poll"
+    static var saved: (poll: String, email: String, use: String)? {
+        get {
+            guard let raw = TokenVault.get(key) else { return nil }
+            let parts = raw.split(separator: "\n", maxSplits: 2).map(String.init)
+            return parts.count == 3 ? (parts[0], parts[1], parts[2]) : nil
+        }
+        set {
+            if let v = newValue { TokenVault.set("\(v.poll)\n\(v.email)\n\(v.use)", key) } else { TokenVault.remove(key) }
+        }
+    }
+}
+
+// MARK: - « Entrer avec mon adresse mail »
+
+/// The address, then the wait. `use` is "enter", or "pin" for a forgotten PIN.
+struct MailEntrySheet: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(\.dismiss) private var dismiss
+    var use = "enter"
+    var prefill = ""
+    let onEntered: () -> Void
+
+    @State private var email = ""
+    @State private var waiting: (poll: String, email: String)?
+    @State private var busy = false
+    @State private var error: String?
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let waiting {
+                    MailWaitView(poll: waiting.poll, email: waiting.email, use: use,
+                                 onEntered: { MailEntryPoll.saved = nil; onEntered() },
+                                 startOver: { MailEntryPoll.saved = nil; self.waiting = nil },
+                                 resend: { await send(waiting.email) })
+                } else {
+                    form
+                }
+            }
+            .navigationTitle(session.localized(use == "pin" ? "mailentry.pin_title" : "mailentry.title"))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(session.localized(waiting == nil ? "common.cancel" : "common.close")) { dismiss() }
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 440, minHeight: 480)
+        #endif
+        .onAppear {
+            if email.isEmpty { email = prefill }
+            if waiting == nil, let saved = MailEntryPoll.saved, saved.use == use { waiting = (saved.poll, saved.email) }
+        }
+    }
+
+    private var form: some View {
+        Form {
+            Section {
+                TextField(session.localized("signup.email"), text: $email)
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    .keyboardType(.emailAddress)
+                    .textContentType(.emailAddress)
+                    #endif
+                    .onSubmit { Task { await send(email) } }
+            } footer: {
+                Text(session.localized(use == "pin" ? "mailentry.pin_intro" : "mailentry.intro"))
+            }
+            if let error { Section { Text(error).foregroundStyle(.red) } }
+            Section {
+                Button { Task { await send(email) } } label: {
+                    HStack {
+                        Spacer()
+                        if busy { ProgressView().controlSize(.small) } else { Text(session.localized("mailentry.send")) }
+                        Spacer()
+                    }
+                }
+                .disabled(busy || !email.contains("@"))
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func send(_ raw: String) async {
+        let address = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard address.contains("@"), !busy else { return }
+        busy = true
+        error = nil
+        defer { busy = false }
+        do {
+            let answer = try await MailEntry.ask(address, use: use, session: session)
+            MailEntryPoll.saved = (answer.poll, address, use)
+            waiting = (answer.poll, address)
+        } catch let e as TowerError {
+            error = e.status == 429 ? session.localized("mailentry.error.limited")
+                : (e.message ?? session.localized("signup.error.generic"))
+        } catch {
+            self.error = session.localized("signup.error.unreachable")
+        }
+    }
+}
+
+// MARK: - The wait, and what the household asks next
+
+/// Asks the tower every few seconds what became of the link, then presents
+/// the attestation to the household. `use`: "signup", "enter", "pin" or "invite".
+struct MailWaitView: View {
+    @Environment(SessionStore.self) private var session
+    let poll: String
+    let email: String
+    let use: String
+    let onEntered: () -> Void
+    let startOver: () -> Void
+    /// Sends the mail again; nil where there is nothing to send again.
+    var resend: (() async -> Void)? = nil
+
+    @State private var state = "sent"
+    @State private var households: [MailEntry.Household] = []
+    @State private var chosen: MailEntry.Household?
+    /// What the household asked: nil, "pin_required" or "pin_to_choose".
+    @State private var question: String?
+    @State private var pin = ""
+    @State private var confirm = ""
+    @State private var problem: String?
+    @State private var busy = false
+    @State private var unanswered = false
+    @State private var sentAgain = false
+
+    var body: some View {
+        Group {
+            if let chosen, let question {
+                pinForm(chosen, question)
+            } else if state == "approved", chosen == nil, households.count > 1 {
+                chooser
+            } else {
+                status
+            }
+        }
+        .task(id: poll) { await follow() }
+    }
+
+    // The mail, the making, or why it stopped.
+    private var status: some View {
+        VStack(spacing: 20) {
+            Spacer()
+            Image(systemName: icon)
+                .font(.scaled(size: 46, weight: .light))
+                .foregroundStyle(.secondary)
+                .symbolEffect(.pulse, isActive: !stopped)
+            Text(headline)
+                .font(.title3.weight(.medium))
+                .multilineTextAlignment(.center)
+            Text(detail)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            if let problem {
+                Text(problem).font(.footnote).foregroundStyle(.red).multilineTextAlignment(.center)
+            }
+            if !stopped { ProgressView().controlSize(.small) }
+            Spacer()
+            if state == "sent", let resend {
+                Button(session.localized(sentAgain ? "mailentry.sent_again" : "mailentry.resend")) {
+                    Task { sentAgain = true; await resend() }
+                }
+                .font(.footnote)
+                .buttonStyle(.borderless)
+                .disabled(sentAgain)
+            }
+            Button(session.localized(use == "signup" ? "signup.start_over" : "mailentry.change_address"),
+                   role: stopped || use != "signup" ? nil : .destructive) { startOver() }
+                .font(.footnote)
+                .buttonStyle(.borderless)
+        }
+        .padding(28)
+        .frame(maxWidth: 460)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var stopped: Bool { ["undeliverable", "refused", "expired", "lost"].contains(state) }
+
+    private var icon: String {
+        switch state {
+        case "undeliverable", "lost": return "exclamationmark.triangle"
+        case "refused": return "hand.raised"
+        case "expired": return "clock"
+        case "building": return "sparkles"
+        case "approved": return "checkmark.circle"
+        default: return "envelope.badge"
+        }
+    }
+
+    private var headline: String {
+        switch state {
+        case "undeliverable": return session.localized("mailentry.undeliverable", email)
+        case "refused": return session.localized("mailentry.refused")
+        case "expired": return session.localized("mailentry.expired")
+        case "lost": return session.localized("signup.wait.lost")
+        case "building": return session.localized("signup.wait.making")
+        case "approved": return session.localized(unanswered ? "signup.wait.address" : "mailentry.entering")
+        default: return session.localized("mailentry.look", email)
+        }
+    }
+
+    private var detail: String {
+        switch state {
+        case "undeliverable": return session.localized("mailentry.undeliverable_detail")
+        case "refused": return session.localized("mailentry.refused_detail")
+        case "expired": return session.localized("mailentry.expired_detail")
+        case "lost": return ""
+        case "building": return session.localized("signup.wait.making_detail")
+        case "approved": return unanswered ? session.localized("signup.wait.address_detail") : ""
+        default: return session.localized(use == "signup" ? "mailentry.look_detail_signup" : "mailentry.look_detail")
+        }
+    }
+
+    // The address is known to several Maurices: which one.
+    private var chooser: some View {
+        Form {
+            Section {
+                ForEach(households) { h in
+                    Button {
+                        chosen = h
+                        Task { await enter(h) }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(h.title).foregroundStyle(.primary)
+                            Text(URL(string: h.server)?.host ?? h.server).font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            } header: {
+                Text(session.localized("mailentry.which"))
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    // The PIN: asked when the member has one, chosen when they have none.
+    private func pinForm(_ household: MailEntry.Household, _ question: String) -> some View {
+        Form {
+            Section {
+                SecureField(session.localized("pinsetup.placeholder"), text: $pin)
+                    #if os(iOS)
+                    .keyboardType(.numberPad)
+                    #endif
+                    .textContentType(question == "pin_required" ? .password : .newPassword)
+                if question == "pin_to_choose" {
+                    SecureField(session.localized("pinsetup.confirm"), text: $confirm)
+                        #if os(iOS)
+                        .keyboardType(.numberPad)
+                        #endif
+                        .textContentType(.newPassword)
+                }
+            } header: {
+                Text(household.title)
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(session.localized(question == "pin_required" ? "mailentry.pin_ask"
+                                           : use == "pin" ? "mailentry.pin_new" : "mailentry.pin_choose"))
+                    if let problem { Text(problem).foregroundStyle(.red) }
+                }
+            }
+            Section {
+                Button { Task { await answer(household, question) } } label: {
+                    HStack {
+                        Spacer()
+                        if busy { ProgressView().controlSize(.small) } else { Text(session.localized("mailentry.enter")) }
+                        Spacer()
+                    }
+                }
+                .disabled(busy || pin.count < 4 || (question == "pin_to_choose" && confirm.isEmpty))
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func answer(_ household: MailEntry.Household, _ question: String) async {
+        let p = pin.trimmingCharacters(in: .whitespacesAndNewlines)
+        if question == "pin_to_choose" {
+            guard p.count >= 4, p.count <= 6, p.allSatisfy(\.isNumber) else { problem = session.localized("pinsetup.invalid"); return }
+            guard p == confirm.trimmingCharacters(in: .whitespacesAndNewlines) else { problem = session.localized("pinsetup.mismatch"); return }
+            guard !PinRules.tooEasy(p) else { problem = session.localized("pinsetup.weak"); return }
+        }
+        await enter(household, pin: question == "pin_required" ? p : nil, newPin: question == "pin_to_choose" ? p : nil)
+    }
+
+    private func follow() async {
+        while !Task.isCancelled {
+            if state != "approved" || chosen == nil {
+                do {
+                    let r = try await MailEntry.follow(poll, session: session)
+                    state = r.state
+                    households = r.households ?? []
+                    if r.state == "approved", chosen == nil, households.count == 1 {
+                        chosen = households[0]
+                        await enter(households[0])
+                    }
+                    if stopped { return }
+                } catch let e as TowerError where e.status == 404 {
+                    state = "lost"
+                    return
+                } catch {
+                    // Offline for a moment: ask again.
+                }
+            } else if unanswered, question == nil, let chosen {
+                // Made, but its address does not answer from here yet.
+                await enter(chosen)
+            }
+            try? await Task.sleep(for: .seconds(3))
+        }
+    }
+
+    /// Present a fresh attestation to the household, with the PIN when there is one to give.
+    private func enter(_ household: MailEntry.Household, pin: String? = nil, newPin: String? = nil) async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        problem = nil
+        // A household just made answers the tower before it answers this
+        // network: wait for it here rather than open on an error.
+        let health: HealthResponse? = try? await APIClient(baseURL: household.server).get("/api/health")
+        guard health?.status == "ok" else { unanswered = true; return }
+        unanswered = false
+        do {
+            let attestation = try await MailEntry.attestation(poll: poll, server: household.server, session: session)
+            let entered = try await MailEntry.present(attestation, to: household.server, pin: pin, newPin: newPin)
+            try await MailEntry.finish(entered, server: household.server, session: session)
+            onEntered()
+        } catch let r as MailEntry.Refused {
+            switch r.code {
+            case "pin_required":
+                question = "pin_required"
+                if r.wrong { problem = session.localized("mailentry.pin_wrong"); self.pin = "" }
+            case "pin_to_choose":
+                question = "pin_to_choose"
+            case "pin_weak": problem = session.localized("pinsetup.weak")
+            case "pin_format": problem = session.localized("pinsetup.invalid")
+            case "unknown_member": problem = session.localized("mailentry.error.unknown_member")
+            default:
+                problem = session.localized(r.status == 429 ? "mailentry.error.limited" : "mailentry.error.refused")
+            }
+        } catch let e as TowerError {
+            // The ten minutes for asking the tower again are over.
+            if e.status == 410 || e.status == 409 { state = "expired" } else {
+                problem = e.message ?? session.localized("signup.error.generic")
+            }
+        } catch {
+            problem = session.localized("signup.error.unreachable")
+        }
+    }
+}
