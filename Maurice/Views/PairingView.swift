@@ -62,6 +62,7 @@ struct PairingView: View {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
                             .padding(.bottom, 4)
 
                         GlassGroup {
@@ -74,9 +75,10 @@ struct PairingView: View {
                                 }
                                 .controlSize(.large)
                                 .glassProminentButton()
-                                primaryAction
-                                Button { entryPrefill = ""; showEntry = true } label: {
-                                    Text(session.localized("welcome.enter_code"))
+                                // No Maurice yet: make one. A sign-up under way is
+                                // picked up again here, even after quitting the app.
+                                Button { error = nil; signupCode = ""; signupName = ""; showSignup = true } label: {
+                                    Text(session.localized(signupPending ? "signup.resume" : "signup.open"))
                                         .frame(maxWidth: .infinity)
                                 }
                                 .controlSize(.large)
@@ -84,14 +86,16 @@ struct PairingView: View {
                             }
                         }
 
-                        // No Maurice yet: make one. A sign-up under way is
-                        // picked up again here, even after quitting the app.
-                        Button { error = nil; signupCode = ""; signupName = ""; showSignup = true } label: {
-                            Text(session.localized(signupPending ? "signup.resume" : "signup.open"))
-                                .font(.callout.weight(.medium))
+                        // The ways in from before, until every household
+                        // enters by mail: an invitation scanned or pasted, a
+                        // code, the address of a household at home.
+                        VStack(spacing: 10) {
+                            quietAction
+                            Button(session.localized("welcome.enter_code")) { entryPrefill = ""; showEntry = true }
                         }
+                        .font(.footnote)
                         .buttonStyle(.borderless)
-                        .padding(.top, 4)
+                        .padding(.top, 6)
 
                         if let error {
                             Text(error)
@@ -197,30 +201,16 @@ struct PairingView: View {
 
     /// Scan on a phone with a camera; paste the link on a Mac (or a phone
     /// without one).
-    @ViewBuilder private var primaryAction: some View {
+    @ViewBuilder private var quietAction: some View {
         #if os(iOS)
         if QRScannerView.isAvailable {
-            Button { error = nil; showScanner = true } label: {
-                Label(session.localized("invite.scan"), systemImage: "qrcode.viewfinder")
-                    .frame(maxWidth: .infinity)
-            }
-            .controlSize(.large)
-            .glassBorderedButton()
+            Button(session.localized("invite.scan")) { error = nil; showScanner = true }
         } else {
-            pasteButton
+            Button(session.localized("welcome.paste_link")) { pasteInvitation() }
         }
         #else
-        pasteButton
+        Button(session.localized("welcome.paste_link")) { pasteInvitation() }
         #endif
-    }
-
-    private var pasteButton: some View {
-        Button { pasteInvitation() } label: {
-            Label(session.localized("welcome.paste_link"), systemImage: "doc.on.clipboard")
-                .frame(maxWidth: .infinity)
-        }
-        .controlSize(.large)
-        .glassBorderedButton()
     }
 
     /// The clipboard holds the invitation: use it. Anything else opens the

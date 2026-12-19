@@ -1,6 +1,6 @@
 /* German — generated */
 "app.tagline" = "Ein gemütlicher Ort zum Plaudern";
-"pairing.instructions" = "Jeder Maurice ist ein Ort für sich. Deine Einladung bringt dich hinein.";
+"pairing.instructions" = "Jeder Maurice ist ein Ort für sich. Man tritt über einen Link ein, der per Mail kommt.";
 "pairing.connect" = "Verbinden";
 "pairing.error.status" = "Server hat einen unerwarteten Status zurückgegeben";
 "pairing.error.connect" = "Verbindung fehlgeschlagen: %@";

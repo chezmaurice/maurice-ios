@@ -1,6 +1,6 @@
 /* Spanish — generated */
 "app.tagline" = "Un rincón acogedor para charlar";
-"pairing.instructions" = "Cada Maurice es un lugar propio. Tu invitación te deja entrar.";
+"pairing.instructions" = "Cada Maurice es un lugar aparte. Se entra con un enlace recibido por correo.";
 "pairing.connect" = "Conectar";
 "pairing.error.status" = "El servidor devolvió un estado inesperado";
 "pairing.error.connect" = "No se pudo conectar: %@";

@@ -10,6 +10,13 @@ import StoreKit
 /// household names its own in GET /api/me/store, which wins for its purchases.
 enum Tower {
     static var baseURL: String {
+        #if DEBUG
+        // A tower on this machine, for trying the entry by mail end to end
+        // (launch argument -MauriceTowerURL http://localhost:8790). Debug builds only.
+        if let local = UserDefaults.standard.string(forKey: "MauriceTowerURL"), !local.isEmpty {
+            return local.hasSuffix("/") ? String(local.dropLast()) : local
+        }
+        #endif
         let configured = (Bundle.main.object(forInfoDictionaryKey: "MauriceTowerURL") as? String)?
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let url = configured.flatMap { $0.isEmpty || $0.hasPrefix("$(") ? nil : $0 } ?? "https://account.chezmaurice.eu"

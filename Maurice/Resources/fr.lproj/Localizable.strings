@@ -1,6 +1,6 @@
 /* French — generated */
 "app.tagline" = "Un coin douillet pour discuter";
-"pairing.instructions" = "Chaque Maurice est un lieu à part. Votre invitation vous y fait entrer.";
+"pairing.instructions" = "Chaque Maurice est un lieu à part. On y entre par un lien reçu par mail.";
 "pairing.connect" = "Se connecter";
 "pairing.error.status" = "Le serveur a renvoyé un statut inattendu";
 "pairing.error.connect" = "Connexion impossible : %@";

@@ -1,6 +1,6 @@
 /* Italian — generated */
 "app.tagline" = "Un angolo accogliente per chiacchierare";
-"pairing.instructions" = "Ogni Maurice è un luogo a sé. Il tuo invito ti fa entrare.";
+"pairing.instructions" = "Ogni Maurice è un luogo a sé. Ci si entra con un link ricevuto per e-mail.";
 "pairing.connect" = "Connetti";
 "pairing.error.status" = "Il server ha restituito uno stato imprevisto";
 "pairing.error.connect" = "Connessione non riuscita: %@";

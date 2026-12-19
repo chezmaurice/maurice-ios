@@ -1,6 +1,6 @@
 /* Dutch — generated */
 "app.tagline" = "Een gezellige plek om te kletsen";
-"pairing.instructions" = "Elke Maurice is een plek op zich. Met je uitnodiging kom je binnen.";
+"pairing.instructions" = "Elke Maurice is een plek op zich. Je gaat binnen met een link die je per mail krijgt.";
 "pairing.connect" = "Verbinden";
 "pairing.error.status" = "Server gaf een onverwachte status terug";
 "pairing.error.connect" = "Verbinden mislukt: %@";
