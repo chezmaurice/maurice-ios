@@ -1466,3 +1466,17 @@
 "mailentry.review_word" = "Kennwort";
 "mailentry.review_intro" = "Diese Adresse gehört zur Demo-Instanz: Gib das Wort ein, das dir mitgeteilt wurde.";
 "mailentry.review_wrong" = "Das ist nicht das richtige Wort.";
+
+/* The provider, chosen before the first conversation */
+"providerchoice.title" = "Wo Maurice denkt";
+"providerchoice.intro" = "Maurice ist eine KI: Um dir zu antworten, schickt er, was du ihm anvertraust, an ein Unternehmen, dessen KI für ihn arbeitet. Nichts wird für dich gewählt: Wähle es vor deinem ersten Gespräch. Alle drei sind europäisch, und du kannst später unter Einstellungen → Modelle wechseln.";
+"providerchoice.member" = "Wer diesen Maurice angelegt hat, hat noch nicht gewählt, welches Unternehmen mit seiner KI antwortet. Sobald das geschehen ist, kannst du mit Maurice sprechen; bis dahin gehören deine Notizen und dein Notizbuch dir.";
+"providerchoice.note" = "Wie auch immer du wählst: Diktat und die Suche in deinen Notizen laufen über Scaleway (Paris). Jedes Mitglied stimmt danach dem gewählten Anbieter zu.";
+"providerchoice.choose" = "%@ wählen";
+"providerchoice.choose_none" = "Wähle einen Anbieter";
+"providerchoice.pending" = "Wird eingerichtet: etwa eine Minute…";
+"providerchoice.again" = "Noch einmal nachsehen";
+"providerchoice.later" = "Später";
+"providerchoice.banner" = "Bevor du mit Maurice sprichst, wähle, wo er denkt.";
+"providerchoice.banner_member" = "Der Besitzer dieses Maurice hat noch nicht gewählt, wo er denkt.";
+"providerchoice.banner_open" = "Ansehen";

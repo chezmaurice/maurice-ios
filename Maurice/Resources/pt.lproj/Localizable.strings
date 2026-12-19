@@ -1454,3 +1454,17 @@
 "mailentry.review_word" = "Palavra de passagem";
 "mailentry.review_intro" = "Este endereço é o da instância de demonstração: indique a palavra que lhe foi comunicada.";
 "mailentry.review_wrong" = "Não é a palavra certa.";
+
+/* The provider, chosen before the first conversation */
+"providerchoice.title" = "Onde o Maurice pensa";
+"providerchoice.intro" = "O Maurice é uma IA: para lhe responder, envia o que lhe confia a uma empresa cuja IA trabalha para ele. Nada é escolhido por si: escolha-a antes da sua primeira conversa. As três são europeias, e poderá mudar em Definições → Modelos.";
+"providerchoice.member" = "Quem criou este Maurice ainda não escolheu a empresa cuja IA vai responder. Assim que o fizer poderá falar com o Maurice; entretanto, as suas notas e o seu caderno são seus.";
+"providerchoice.note" = "Seja qual for a escolha, o ditado e a pesquisa nas suas notas passam pela Scaleway (Paris). Depois, cada membro dará o seu acordo ao fornecedor escolhido.";
+"providerchoice.choose" = "Escolher %@";
+"providerchoice.choose_none" = "Escolha um fornecedor";
+"providerchoice.pending" = "A preparar: cerca de um minuto…";
+"providerchoice.again" = "Ver de novo";
+"providerchoice.later" = "Mais tarde";
+"providerchoice.banner" = "Antes de falar com o Maurice, escolha onde ele pensa.";
+"providerchoice.banner_member" = "O proprietário deste Maurice ainda não escolheu onde ele pensa.";
+"providerchoice.banner_open" = "Ver";

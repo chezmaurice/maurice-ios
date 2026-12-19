@@ -38,6 +38,10 @@ struct AIConsentState: Decodable {
     let providers: [AIProvider]
     let needs_answer: Bool
     let uncovered: [String]
+    /// A hosted household whose owner has not chosen a provider yet, and
+    /// those on offer (alphabetical, none ahead).
+    var provider_to_choose: Bool? = nil
+    var offered: [String]? = nil
 }
 
 /// Consent to send what the member gives Maurice to AI providers (App Review
@@ -56,7 +60,14 @@ final class AIConsentStore {
     /// Settings → My data): the consent screen is shown until they answer.
     var reviewing = false
     /// Whether the consent screen is up.
-    var showsQuestion: Bool { needsAnswer || reviewing }
+    var showsQuestion: Bool { !providerToChoose && (needsAnswer || reviewing) }
+    /// No provider is chosen for this household yet: the owner's to choose,
+    /// before anyone's first conversation (ProviderChoiceView).
+    var providerToChoose: Bool { loaded && state?.provider_to_choose == true }
+    var offered: [String] { state?.offered ?? [] }
+    /// The choice was put off to look around first; the composer says so.
+    var providerPostponed = false
+    var showsProviderChoice: Bool { providerToChoose && !providerPostponed }
 
     private var fallbackKey: String?
 
@@ -74,6 +85,7 @@ final class AIConsentStore {
     /// (a household on local models), or once every provider in use is accepted.
     var mayUseAI: Bool {
         guard loaded, let state else { return false }
+        if state.provider_to_choose == true { return false }
         if state.providers.isEmpty { return true }
         return record?.status == "accepted" && !state.needs_answer
     }

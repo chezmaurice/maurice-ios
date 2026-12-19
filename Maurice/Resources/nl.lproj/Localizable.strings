@@ -1467,3 +1467,17 @@
 "mailentry.review_word" = "Wachtwoord";
 "mailentry.review_intro" = "Dit adres hoort bij de demo-omgeving: geef het woord dat je hebt gekregen.";
 "mailentry.review_wrong" = "Dat is niet het juiste woord.";
+
+/* The provider, chosen before the first conversation */
+"providerchoice.title" = "Waar Maurice nadenkt";
+"providerchoice.intro" = "Maurice is een AI: om je te antwoorden stuurt hij wat je hem toevertrouwt naar een bedrijf waarvan de AI voor hem werkt. Er wordt niets voor je gekozen: kies het vóór je eerste gesprek. Alle drie zijn Europees, en je kunt later wisselen in Instellingen → Modellen.";
+"providerchoice.member" = "Wie deze Maurice heeft gemaakt, heeft nog niet gekozen welk bedrijf met zijn AI antwoordt. Zodra dat gebeurd is kun je met Maurice praten; intussen zijn je notities en je schrift van jou.";
+"providerchoice.note" = "Wat je ook kiest, dicteren en zoeken in je notities lopen via Scaleway (Parijs). Elk lid geeft daarna akkoord voor de gekozen aanbieder.";
+"providerchoice.choose" = "%@ kiezen";
+"providerchoice.choose_none" = "Kies een aanbieder";
+"providerchoice.pending" = "Wordt ingesteld: ongeveer een minuut…";
+"providerchoice.again" = "Opnieuw kijken";
+"providerchoice.later" = "Later";
+"providerchoice.banner" = "Kies waar Maurice nadenkt voordat je met hem praat.";
+"providerchoice.banner_member" = "De eigenaar van deze Maurice heeft nog niet gekozen waar hij nadenkt.";
+"providerchoice.banner_open" = "Bekijken";

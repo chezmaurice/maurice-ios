@@ -1453,3 +1453,17 @@
 "mailentry.review_word" = "Palabra de paso";
 "mailentry.review_intro" = "Esta dirección es la de la instancia de demostración: indica la palabra que se te ha comunicado.";
 "mailentry.review_wrong" = "No es la palabra correcta.";
+
+/* The provider, chosen before the first conversation */
+"providerchoice.title" = "Dónde piensa Maurice";
+"providerchoice.intro" = "Maurice es una IA: para responderte, envía lo que le confías a una empresa cuya IA trabaja para él. Nada se elige por ti: elígela antes de tu primera conversación. Las tres son europeas, y podrás cambiar en Ajustes → Modelos.";
+"providerchoice.member" = "La persona que creó este Maurice aún no ha elegido la empresa cuya IA responderá. En cuanto lo haga podrás hablar con Maurice; mientras tanto, tus notas y tu cuaderno son tuyos.";
+"providerchoice.note" = "Elijas lo que elijas, el dictado y la búsqueda en tus notas pasan por Scaleway (París). Después, cada miembro dará su acuerdo al proveedor elegido.";
+"providerchoice.choose" = "Elegir %@";
+"providerchoice.choose_none" = "Elige un proveedor";
+"providerchoice.pending" = "Preparando: un minuto más o menos…";
+"providerchoice.again" = "Mirar de nuevo";
+"providerchoice.later" = "Más tarde";
+"providerchoice.banner" = "Antes de hablar con Maurice, elige dónde piensa.";
+"providerchoice.banner_member" = "El propietario de este Maurice aún no ha elegido dónde piensa.";
+"providerchoice.banner_open" = "Ver";

@@ -141,7 +141,12 @@ struct ContentView: View {
         // member's yes does not cover. Under the connect disclosure, which
         // comes first on a server someone else runs.
         .overlay {
-            if session.hasActiveSession, !isLoading, aiConsent.showsQuestion {
+            if session.hasActiveSession, !isLoading, aiConsent.showsProviderChoice {
+                // A household born without a provider: chosen first.
+                ProviderChoiceView()
+                    .environment(\.mauriceTheme, theme)
+                    .transition(.opacity)
+            } else if session.hasActiveSession, !isLoading, aiConsent.showsQuestion {
                 AIConsentView()
                     .environment(\.mauriceTheme, theme)
                     .transition(.opacity)

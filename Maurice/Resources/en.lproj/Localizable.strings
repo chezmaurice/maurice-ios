@@ -1466,3 +1466,17 @@
 "mailentry.review_word" = "Pass word";
 "mailentry.review_intro" = "This address belongs to the demonstration instance: give the word you were sent.";
 "mailentry.review_wrong" = "That is not the right word.";
+
+/* The provider, chosen before the first conversation */
+"providerchoice.title" = "Where Maurice thinks";
+"providerchoice.intro" = "Maurice is an AI: to answer you, it sends what you give it to a company whose AI works for it. Nothing is chosen for you: choose it before your first conversation. All three are European, and you can change later in Settings → Models.";
+"providerchoice.member" = "The person who made this Maurice has not yet chosen the company whose AI will answer. Once that is done you can talk to Maurice; meanwhile your notes and your notebook are yours.";
+"providerchoice.note" = "Whatever you choose, dictation and the search in your notes go through Scaleway (Paris). Each member will then agree to the provider chosen.";
+"providerchoice.choose" = "Choose %@";
+"providerchoice.choose_none" = "Choose a provider";
+"providerchoice.pending" = "Setting up: a minute or so…";
+"providerchoice.again" = "Look again";
+"providerchoice.later" = "Later";
+"providerchoice.banner" = "Before talking to Maurice, choose where it thinks.";
+"providerchoice.banner_member" = "The owner of this Maurice has not chosen where it thinks yet.";
+"providerchoice.banner_open" = "See";

@@ -629,7 +629,9 @@ struct ChatView: View {
             }
             // Only after a no: while the question is open its screen is up, and
             // the banner would tell someone who never answered that they declined.
-            if aiConsent.loaded, !aiConsent.mayUseAI, !aiConsent.needsAnswer {
+            if aiConsent.providerToChoose {
+                ProviderToChooseBanner(accent: accent) { aiConsent.providerPostponed = false }
+            } else if aiConsent.loaded, !aiConsent.mayUseAI, !aiConsent.needsAnswer {
                 AIDeclinedBanner(accent: accent) { aiConsent.reviewing = true }
             }
             ComposerBar(inputText: $inputText, pendingImages: $pendingImages, pendingPastes: $pendingPastes,
@@ -663,7 +665,9 @@ struct ChatView: View {
             }
             // Only after a no: while the question is open its screen is up, and
             // the banner would tell someone who never answered that they declined.
-            if aiConsent.loaded, !aiConsent.mayUseAI, !aiConsent.needsAnswer {
+            if aiConsent.providerToChoose {
+                ProviderToChooseBanner(accent: accent) { aiConsent.providerPostponed = false }
+            } else if aiConsent.loaded, !aiConsent.mayUseAI, !aiConsent.needsAnswer {
                 AIDeclinedBanner(accent: accent) { aiConsent.reviewing = true }
             }
             ComposerBar(inputText: $inputText, pendingImages: $pendingImages, pendingPastes: $pendingPastes,
