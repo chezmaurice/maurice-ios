@@ -206,6 +206,10 @@ struct MailEntrySheet: View {
     @State private var word = ""
     @State private var busy = false
     @State private var error: String?
+    /// The PIN was asked and is forgotten: the same address is mailed a link
+    /// for a new one, without leaving the sheet.
+    @State private var forgot = false
+    private var asked: String { forgot ? "pin" : use }
 
     var body: some View {
         NavigationStack {
@@ -213,15 +217,18 @@ struct MailEntrySheet: View {
                 if let review {
                     reviewForm(review)
                 } else if let waiting {
-                    MailWaitView(poll: waiting.poll, email: waiting.email, use: use, preferred: preferred,
+                    MailWaitView(poll: waiting.poll, email: waiting.email, use: asked, preferred: preferred,
                                  onEntered: { MailEntryPoll.saved = nil; onEntered() },
-                                 startOver: { MailEntryPoll.saved = nil; self.waiting = nil },
-                                 resend: { await send(waiting.email) })
+                                 startOver: { MailEntryPoll.saved = nil; forgot = false; self.waiting = nil },
+                                 resend: { await send(waiting.email) },
+                                 forgot: asked == "enter" ? { forgot = true; Task { await send(waiting.email) } } : nil)
+                        // A new request is a new wait.
+                        .id(waiting.poll)
                 } else {
                     form
                 }
             }
-            .navigationTitle(session.localized(use == "pin" ? "mailentry.pin_title" : "mailentry.title"))
+            .navigationTitle(session.localized(asked == "pin" ? "mailentry.pin_title" : "mailentry.title"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -323,12 +330,12 @@ struct MailEntrySheet: View {
         error = nil
         defer { busy = false }
         do {
-            let answer = try await MailEntry.ask(address, use: use, session: session)
+            let answer = try await MailEntry.ask(address, use: asked, session: session)
             if let instance = answer.review {
                 review = (instance.server, address)
                 return
             }
-            MailEntryPoll.saved = (answer.poll, address, use)
+            MailEntryPoll.saved = (answer.poll, address, asked)
             waiting = (answer.poll, address)
         } catch let e as TowerError {
             error = e.status == 429 ? session.localized("mailentry.error.limited")
@@ -355,6 +362,8 @@ struct MailWaitView: View {
     let startOver: () -> Void
     /// Sends the mail again; nil where there is nothing to send again.
     var resend: (() async -> Void)? = nil
+    /// « PIN oublié ? » where the PIN is asked: asks for a new one by mail.
+    var forgot: (() -> Void)? = nil
 
     @State private var state = "sent"
     @State private var households: [MailEntry.Household] = []
@@ -533,6 +542,12 @@ struct MailWaitView: View {
                     }
                 }
                 .disabled(busy || pin.count < 4 || (question == "pin_to_choose" && confirm.isEmpty))
+            }
+            if question == "pin_required", let forgot {
+                Section {
+                    Button(session.localized("mailentry.pin_forgot"), action: forgot)
+                        .font(.footnote)
+                }
             }
         }
         .formStyle(.grouped)

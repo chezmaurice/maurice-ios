@@ -26,6 +26,8 @@ private struct FirstUseTipModifier: ViewModifier {
     let isActive: Bool
     @State private var shown = false
 
+    private var covered: Bool { consent.showsProviderChoice || consent.showsQuestion }
+
     func body(content: Content) -> some View {
         content
             .popover(isPresented: $shown, attachmentAnchor: .rect(.bounds)) {
@@ -48,10 +50,11 @@ private struct FirstUseTipModifier: ViewModifier {
                 .presentationCompactAdaptation(.popover)
                 .presentationBackground { TipGlow() }
             }
-            // Not over the choice of a provider, which covers the screen and
-            // whose buttons the bubble would hide: once it has left.
-            .task(id: isActive && !consent.showsProviderChoice) {
-                guard isActive, !consent.showsProviderChoice, let member = session.activeUserId, !tip.seen(by: member) else { return }
+            // Not over the choice of a provider nor the question about the
+            // AI, which cover the screen and whose buttons the bubble would
+            // hide: once they have left.
+            .task(id: isActive && !covered) {
+                guard isActive, !covered, let member = session.activeUserId, !tip.seen(by: member) else { return }
                 // Let the screen settle (a loader, a sheet leaving) first.
                 try? await Task.sleep(for: .seconds(1))
                 guard !Task.isCancelled, !tip.seen(by: member) else { return }
