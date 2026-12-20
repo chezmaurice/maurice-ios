@@ -30,6 +30,7 @@ struct UserPickerView: View {
     /// The household gives a forgotten PIN back by mail (entry by mail).
     @State private var entersByMail = false
     @State private var showForgotPin = false
+    @State private var showMailEntry = false
     @State private var pinTarget: ServerUser?
     @State private var pinText = ""
     @State private var pinError: String?
@@ -80,14 +81,14 @@ struct UserPickerView: View {
                     .padding(40)
             } else if users.isEmpty {
                 VStack(spacing: 14) {
-                    Text(session.localized(session.keptInvite != nil ? "picker.invite_waiting" : "picker.empty"))
+                    Text(session.localized(session.keptInvite != nil ? "picker.invite_waiting" : entersByMail ? "picker.empty_mail" : "picker.empty"))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
-                    Button { if session.keptInvite != nil { resumeInvite() } else { openEnroll() } } label: {
+                    Button { if session.keptInvite != nil { resumeInvite() } else if entersByMail { showMailEntry = true } else { openEnroll() } } label: {
                         // Ink button: its label in the card's own ground colour.
-                        Text(session.localized(session.keptInvite != nil ? "picker.invite_kept" : "enroll.cta"))
+                        Text(session.localized(session.keptInvite != nil ? "picker.invite_kept" : entersByMail ? "mailentry.title" : "enroll.cta"))
                             .foregroundStyle(Color.platformBackground)
                             .frame(maxWidth: 320)
                     }
@@ -128,6 +129,13 @@ struct UserPickerView: View {
             // Everything that is not "pick yourself": an invitation code, the
             // admin's password, and forgetting this household on this device.
             Menu {
+                // A member who is not on this device yet, where the household
+                // lets its members in by mail.
+                if entersByMail {
+                    Button { showMailEntry = true } label: {
+                        Label(session.localized("mailentry.title"), systemImage: "envelope")
+                    }
+                }
                 Button { openEnroll() } label: {
                     Label(session.localized("enroll.cta"), systemImage: "envelope.open")
                 }
@@ -170,6 +178,10 @@ struct UserPickerView: View {
         }
         .sheet(isPresented: $showForgotPin) {
             MailEntrySheet(use: "pin", preferred: session.serverURL, onEntered: { showForgotPin = false })
+                .environment(session)
+        }
+        .sheet(isPresented: $showMailEntry) {
+            MailEntrySheet(preferred: session.serverURL, onEntered: { showMailEntry = false })
                 .environment(session)
         }
         .task(id: session.serverURL) {

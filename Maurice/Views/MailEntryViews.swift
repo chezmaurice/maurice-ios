@@ -386,15 +386,19 @@ struct MailWaitView: View {
         .task(id: session.pendingEntryLink) {
             guard let token = session.pendingEntryLink else { return }
             session.pendingEntryLink = nil
-            let opened: MailEntry.Opened
-            do { opened = try await MailEntry.open(link: token, poll: poll, session: session) }
-            catch let e as TowerError where e.status == 404 {
-                // Not a link of the entry by mail: the browser's to show.
-                if let url = MailEntry.page(for: token) { openURL(url) }
-                return
-            } catch { return }
-            if let page = opened.page, let url = URL(string: page) { openURL(url) }
-            else if opened.invite == true { session.pendingInviteLink = token }
+            // On its own: emptying the link above ends this task, and the
+            // call to the tower must not end with it.
+            Task { @MainActor in
+                let opened: MailEntry.Opened
+                do { opened = try await MailEntry.open(link: token, poll: poll, session: session) }
+                catch let e as TowerError where e.status == 404 {
+                    // Not a link of the entry by mail: the browser's to show.
+                    if let url = MailEntry.page(for: token) { openURL(url) }
+                    return
+                } catch { return }
+                if let page = opened.page, let url = URL(string: page) { openURL(url) }
+                else if opened.invite == true { session.pendingInviteLink = token }
+            }
         }
     }
 
@@ -642,13 +646,14 @@ private struct MailLinks: ViewModifier {
                 try? await Task.sleep(for: .milliseconds(400))
                 guard session.entryWaits <= 0, let token = session.pendingEntryLink else { return }
                 session.pendingEntryLink = nil
-                await open(token)
+                // On its own: emptying the link above ends this task.
+                Task { @MainActor in await open(token) }
             }
             // An invitation met by a wait that was for something else.
             .task(id: session.pendingInviteLink) {
                 guard let token = session.pendingInviteLink else { return }
                 session.pendingInviteLink = nil
-                await open(token)
+                Task { @MainActor in await open(token) }
             }
             .sheet(item: $waiting) { w in
                 NavigationStack {

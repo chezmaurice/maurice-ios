@@ -10,6 +10,7 @@
 "pairing.error.https_hint" = "I server Maurice usano https — prova https:// invece di http://.";
 "picker.title" = "Chi c'è?";
 "picker.empty" = "Per unirti a questo Maurice su questo dispositivo, inserisci il codice d’invito che hai ricevuto.";
+"picker.empty_mail" = "Per rientrare in questo Maurice su questo dispositivo, entra con il tuo indirizzo email: ti arriverà un link.";
 "picker.admin_signin" = "Accedi come amministratore";
 "picker.disconnect" = "Dimentica questo Maurice";
 "picker.pin.title" = "Inserisci il tuo PIN";

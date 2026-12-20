@@ -20,6 +20,7 @@ enum FirstUseTip: String {
 
 private struct FirstUseTipModifier: ViewModifier {
     @Environment(SessionStore.self) private var session
+    @Environment(AIConsentStore.self) private var consent
     let tip: FirstUseTip
     /// What the tip is about is on screen, and nothing is in its way.
     let isActive: Bool
@@ -47,8 +48,10 @@ private struct FirstUseTipModifier: ViewModifier {
                 .presentationCompactAdaptation(.popover)
                 .presentationBackground { TipGlow() }
             }
-            .task(id: isActive) {
-                guard isActive, let member = session.activeUserId, !tip.seen(by: member) else { return }
+            // Not over the choice of a provider, which covers the screen and
+            // whose buttons the bubble would hide: once it has left.
+            .task(id: isActive && !consent.showsProviderChoice) {
+                guard isActive, !consent.showsProviderChoice, let member = session.activeUserId, !tip.seen(by: member) else { return }
                 // Let the screen settle (a loader, a sheet leaving) first.
                 try? await Task.sleep(for: .seconds(1))
                 guard !Task.isCancelled, !tip.seen(by: member) else { return }

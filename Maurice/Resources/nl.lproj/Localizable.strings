@@ -10,6 +10,7 @@
 "pairing.error.https_hint" = "Maurice-servers gebruiken https — probeer https:// in plaats van http://.";
 "picker.title" = "Wie is er?";
 "picker.empty" = "Om je op dit apparaat bij deze Maurice aan te sluiten, voer je de uitnodigingscode in die je hebt gekregen.";
+"picker.empty_mail" = "Om op dit apparaat terug te komen in deze Maurice, ga je binnen met je e-mailadres: daar komt een link aan.";
 "picker.admin_signin" = "Aanmelden als beheerder";
 "picker.disconnect" = "Deze Maurice vergeten";
 "picker.pin.title" = "Voer je pincode in";
