@@ -38,7 +38,10 @@
 "chat.entry.in_context" = "In context";
 "chat.entry.release" = "Take out of the conversation";
 "chat.composer.hint" = "⏎ to send · ⇧⏎ for newline";
-"chat.composer.hint_room" = "⏎ to the room · ⌘⏎ for Maurice · ⇧⏎ for newline";
+"chat.composer.hint_room" = "⏎ to send · @maurice to call Maurice · ⇧⏎ for newline";
+"chat.composer.placeholder_room" = "Write to the room… @maurice to call Maurice";
+"chat.composer.maurice_called" = "Maurice will answer";
+"chat.send_room" = "Send to the room";
 "chat.fallback_name" = "You";
 "sidebar.settings" = "Settings";
 "settings.title" = "Settings";
@@ -238,7 +241,6 @@
 "common.cancel" = "Cancel";
 "common.save" = "Save";
 "common.create" = "Create";
-"chat.post_humans" = "Post to the room (no Maurice)";
 "chat.stop" = "Stop";
 "chat.switch_model" = "Switch model";
 "chat.model_refused" = "This model isn't available to you. The list of models has been updated.";
@@ -1322,6 +1324,8 @@
 "tips.sections.body" = "Here, your conversations with Maurice. The pipe opens your carnet: what you read, keep and note.";
 "tips.pipe.title" = "Worth keeping?";
 "tips.pipe.body" = "Maurice spotted works or people in this exchange that are worth keeping. Tap the pipe to see them and file them in your carnet.";
+"tips.room.title" = "Everyone here reads you";
+"tips.room.body" = "Your messages go to the people in this room. To call Maurice, write @maurice in your message.";
 "tips.got_it" = "Got it";
 
 /* The AI provider a household chooses at sign-up, and what each provider receives (SignupViews, AIConsentView) */

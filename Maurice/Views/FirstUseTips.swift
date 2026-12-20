@@ -11,6 +11,8 @@ enum FirstUseTip: String {
     case sections
     /// Carnet's pipe and its count, in a conversation's header.
     case pipe
+    /// The send button, the first time in a room shared by several people.
+    case room
 
     private func key(_ member: String) -> String { "tips.seen.\(rawValue).\(member)" }
 

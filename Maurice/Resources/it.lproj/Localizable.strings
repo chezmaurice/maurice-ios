@@ -38,7 +38,10 @@
 "chat.entry.in_context" = "Nel contesto";
 "chat.entry.release" = "Togli dalla conversazione";
 "chat.composer.hint" = "⏎ per inviare · ⇧⏎ per andare a capo";
-"chat.composer.hint_room" = "⏎ alla stanza · ⌘⏎ per Maurice · ⇧⏎ a capo";
+"chat.composer.hint_room" = "⏎ per inviare · @maurice per chiamare Maurice · ⇧⏎ a capo";
+"chat.composer.placeholder_room" = "Scrivete alla stanza… @maurice per chiamare Maurice";
+"chat.composer.maurice_called" = "Maurice risponderà";
+"chat.send_room" = "Invia alla stanza";
 "chat.fallback_name" = "Tu";
 "sidebar.settings" = "Impostazioni";
 "settings.title" = "Impostazioni";
@@ -238,7 +241,6 @@
 "common.cancel" = "Annulla";
 "common.save" = "Salva";
 "common.create" = "Crea";
-"chat.post_humans" = "Pubblica (tra noi)";
 "chat.stop" = "Ferma";
 "chat.switch_model" = "Cambia modello";
 "chat.model_refused" = "Questo modello non è disponibile per te. L'elenco dei modelli è stato aggiornato.";
@@ -1324,6 +1326,8 @@
 "tips.sections.body" = "Qui, le vostre conversazioni con Maurice. La pipa apre il vostro carnet: ciò che leggete, conservate e annotate.";
 "tips.pipe.title" = "Da conservare?";
 "tips.pipe.body" = "Maurice ha notato in questo scambio opere o persone che vale la pena conservare. Toccate la pipa per vederle e riporle nel vostro carnet.";
+"tips.room.title" = "Qui tutti vi leggono";
+"tips.room.body" = "I vostri messaggi vanno alle persone di questa stanza. Per chiamare Maurice, scrivete @maurice nel messaggio.";
 "tips.got_it" = "Capito";
 
 /* The AI provider a household chooses at sign-up, and what each provider receives (SignupViews, AIConsentView) */

@@ -640,7 +640,7 @@ struct ChatView: View {
                         onOpenTools: { showTools = true },
                         trayOpen: trayOpen,
                         onToggleTray: { trayOpen.toggle() },
-                        onPostBubble: { postBubbleMessage() }) {
+                        onPostBubble: { sendInRoom() }) {
                 sendMessage()
             }
             // The app's sections, on the home screen only (a conversation
@@ -676,7 +676,7 @@ struct ChatView: View {
                         onOpenTools: { showTools = true },
                         trayOpen: trayOpen,
                         onToggleTray: { trayOpen.toggle() },
-                        onPostBubble: { postBubbleMessage() }) {
+                        onPostBubble: { sendInRoom() }) {
                 sendMessage()
             }
         }
@@ -724,7 +724,14 @@ struct ChatView: View {
         #endif
     }
 
-    /// 💬 — post a human-only turn (no Maurice summon).
+    /// A room has one send button. The message goes to the people in it;
+    /// « @maurice » in what was typed calls Maurice as well. Without the yes
+    /// to the AI providers it is still said to the room, and Maurice stays out.
+    private func sendInRoom() {
+        if MauriceMention.calls(inputText), aiConsent.mayUseAI { sendMessage() } else { postBubbleMessage() }
+    }
+
+    /// Post a human-only turn (no Maurice summon).
     private func postBubbleMessage() {
         let text = PastedText.compose(inputText.trimmingCharacters(in: .whitespacesAndNewlines),
                                       pastes: pendingPastes)
@@ -1774,7 +1781,9 @@ private struct MessageRow: View {
     /// cost coin when the meter is on.
     @ViewBuilder
     private var actionRow: some View {
-        HStack(spacing: 18) {
+        // Small icons, but a finger's width to touch each: the row keeps its
+        // look and its left edge (the first icon's room is taken back).
+        HStack(spacing: 0) {
             Button {
                 copyToClipboard(textContent.isEmpty ? message.content : textContent)
                 didCopy = true
@@ -1785,10 +1794,12 @@ private struct MessageRow: View {
             } label: {
                 Image(systemName: didCopy ? "checkmark" : "doc.on.doc")
                     .font(.scaled(size: 12))
+                    .actionTarget()
             }
             .buttonStyle(.plain)
             .foregroundStyle(didCopy ? .green : theme.inkMute)
             .help(session.localized("chat.copy"))
+            .accessibilityLabel(session.localized("chat.copy"))
 
             if isLast {
                 Button {
@@ -1796,6 +1807,7 @@ private struct MessageRow: View {
                 } label: {
                     Image(systemName: "arrow.clockwise")
                         .font(.scaled(size: 12))
+                        .actionTarget()
                 }
                 .buttonStyle(.plain)
                 .disabled(chat.isStreaming)
@@ -1807,6 +1819,7 @@ private struct MessageRow: View {
             } label: {
                 Image(systemName: "flag")
                     .font(.scaled(size: 12))
+                    .actionTarget()
             }
             .buttonStyle(.plain)
             .help(L("report.ai.title"))
@@ -1814,10 +1827,12 @@ private struct MessageRow: View {
 
             if showTurnCost, let usage = message.usage {
                 TurnUsageFooter(usage: usage)
+                    .padding(.leading, 11)
             }
         }
         .foregroundStyle(theme.inkMute)
-        .padding(.top, 4)
+        .padding(.leading, -11)
+        .padding(.top, -6)
     }
 
     private func copyToClipboard(_ text: String) {
@@ -3643,13 +3658,16 @@ private struct ComposerBar: View {
         action()
     }
 
-    /// A hardware keyboard's Return: the draft goes to the default button —
-    /// 💬 in a room, ➤ with Maurice. An empty draft, or a reply still being
-    /// written, and it does nothing.
+    /// A hardware keyboard's Return sends the draft, as the button does. An
+    /// empty draft, or a reply still being written, and it does nothing.
     private func sendOnReturn() {
         guard canSend else { return }
-        submit(chat.isRoom ? onPostBubble : onSend)
+        submit(send)
     }
+
+    /// The one send: to Maurice in a conversation with him, to the room in a
+    /// room (where « @maurice » in the message calls him, see ChatView.sendInRoom).
+    private var send: () -> Void { chat.isRoom ? onPostBubble : onSend }
 
     /// The phone puts its keyboard away at the send (ChatView.dismissKeyboard);
     /// the iPad and the Mac keep theirs.
@@ -3809,25 +3827,6 @@ private struct ComposerBar: View {
     }
     #endif
 
-    /// 💬 — the room's default button. Filled with the member's accent and
-    /// haloed the way a default button is, so the eye lands on it before ➤;
-    /// an empty composer keeps it quiet rather than shouting at a blank field.
-    private var bubbleAvatar: some View {
-        let accent = session.activeDeviceUser?.color ?? .blue
-        return ZStack {
-            Circle().fill(canSend ? accent : Color.clear)
-            Image(systemName: canSend ? "bubble.left.fill" : "bubble.left")
-                .font(.scaled(size: 18, weight: .medium))
-                .foregroundStyle(canSend ? Color.white : theme.inkMute)
-        }
-        .frame(width: 44, height: 44)
-        .overlay {
-            Circle()
-                .strokeBorder(accent.opacity(canSend ? 0.30 : 0), lineWidth: 2)
-                .scaleEffect(1.16)
-        }
-    }
-
     /// While streaming, ➤ becomes a square ⏹ that cancels the generation.
     private var stopAvatar: some View {
         let accent = session.activeDeviceUser?.color ?? .blue
@@ -3885,18 +3884,17 @@ private struct ComposerBar: View {
 
                 // Slightly larger than the body; ~2 lines tall by default,
                 // growing to ~10 lines before it scrolls.
-                TextField(session.localized("chat.composer.placeholder"),
+                TextField(session.localized(chat.isRoom ? "chat.composer.placeholder_room" : "chat.composer.placeholder"),
                           text: $inputText, axis: .vertical)
                     .textFieldStyle(.plain)
                 .font(.scaled(size: kComposerFont))
                 .lineLimit(2...10)
                 .focused($isFocused)
                 // A hardware keyboard's Return sends, as in every chat on a
-                // computer: to the default button (💬 in a room, ➤ with
-                // Maurice); Shift-Return breaks the line (Option-Return too on
-                // the Mac), ⌘Return is always ➤. The on-screen keyboard's
+                // computer, and ⌘Return too; Shift-Return breaks the line
+                // (Option-Return too on the Mac). The on-screen keyboard's
                 // Return still breaks the line — it wears the plain return
-                // arrow to say so — and the buttons send.
+                // arrow to say so — and the button sends.
                 #if os(iOS)
                 .submitLabel(.return)
                 #endif
@@ -3935,10 +3933,10 @@ private struct ComposerBar: View {
                     guard press.key == .return || press.characters == "\u{3}" else { return .ignored }
                     if let editor = NSApp.keyWindow?.firstResponder as? NSTextView,
                        editor.hasMarkedText() { return .ignored }
-                    // ⌘Return summons Maurice, as the ➤ button's shortcut;
-                    // taken here because the field would otherwise eat it.
+                    // ⌘Return sends too, as the button's shortcut; taken here
+                    // because the field would otherwise eat it.
                     if press.modifiers.contains(.command) {
-                        if canSend { submit(onSend) }
+                        if canSend { submit(send) }
                         return .handled
                     }
                     if !press.modifiers.isDisjoint(with: [.shift, .option]) {
@@ -4024,6 +4022,16 @@ private struct ComposerBar: View {
                             .font(.scaled(size: 11))
                             .foregroundStyle(theme.inkMute)
                             .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                            .padding(.horizontal, 6)
+                            .transition(.opacity)
+                    } else if chat.isRoom, MauriceMention.calls(inputText) {
+                        // The mention was read: said before the message leaves.
+                        Text(session.localized("chat.composer.maurice_called"))
+                            .font(.scaled(size: 11, weight: .medium))
+                            .foregroundStyle(Color.accentColor.legible(onDark: theme.isDark))
+                            .lineLimit(1)
                             .minimumScaleFactor(0.8)
                             .frame(maxWidth: .infinity, alignment: .trailing)
                             .padding(.horizontal, 6)
@@ -4115,11 +4123,7 @@ private struct ComposerBar: View {
                     .disabled(chat.isStreaming)
                     .help(session.localized(dictation.isListening ? "chat.dictate_stop" : "chat.dictate"))
 
-                    // The send row reads as a sentence:
-                    // ➤ ask Maurice · 💬 just say it to the room.
-                    // In a room 💬 is the default: it sits last, under the thumb
-                    // and at the end of the line and wears the accent; ➤ keeps
-                    // ⌘Return; a hardware keyboard's Return goes to the default.
+                    // One send button, in a room as with Maurice alone.
                     HStack(spacing: 8) {
                         if chat.isStreaming {
                             // ➤ has run into a square ⏹ — cancel the generation.
@@ -4127,23 +4131,18 @@ private struct ComposerBar: View {
                             .buttonStyle(.plain)
                             .help(session.localized("chat.stop"))
                         } else if canSend {
-                            // Draft present: tap (or ⌘Return) sends it to Maurice.
-                            Button { submit(onSend) } label: { actionAvatar(sending: true) }
+                            // Draft present: tap (or ⌘Return) sends it.
+                            Button { submit(send) } label: { actionAvatar(sending: true) }
                             .buttonStyle(.plain)
                             .keyboardShortcut(.return, modifiers: .command)
-                            .help(session.localized("chat.send"))
+                            .help(session.localized(chat.isRoom ? "chat.send_room" : "chat.send"))
+                            .accessibilityLabel(session.localized(chat.isRoom ? "chat.send_room" : "chat.send"))
                         } else {
                             // Empty composer: the button waits for a draft.
                             actionAvatar(sending: false)
                         }
-
-                        if chat.isRoom {
-                            Button { submit(onPostBubble) } label: { bubbleAvatar }
-                            .buttonStyle(.plain)
-                            .disabled(!canSend)
-                            .help(session.localized("chat.post_humans"))
-                        }
                     }
+                    .firstUseTip(.room, isActive: chat.isRoom)
                 }
                 }
             }
@@ -5026,5 +5025,13 @@ struct DictationChoiceSheet: View {
         #if os(iOS)
         .presentationDetents([.medium, .large])
         #endif
+    }
+}
+
+
+private extension View {
+    /// Room to touch a small icon under a reply: 36 points across, 34 high.
+    func actionTarget() -> some View {
+        frame(width: 36, height: 34).contentShape(Rectangle())
     }
 }

@@ -38,7 +38,10 @@
 "chat.entry.in_context" = "No contexto";
 "chat.entry.release" = "Retirar da conversa";
 "chat.composer.hint" = "⏎ para enviar · ⇧⏎ para mudar de linha";
-"chat.composer.hint_room" = "⏎ para a sala · ⌘⏎ para o Maurice · ⇧⏎ mudar de linha";
+"chat.composer.hint_room" = "⏎ para enviar · @maurice para chamar o Maurice · ⇧⏎ mudar de linha";
+"chat.composer.placeholder_room" = "Escreva para a sala… @maurice para chamar o Maurice";
+"chat.composer.maurice_called" = "O Maurice vai responder";
+"chat.send_room" = "Enviar para a sala";
 "chat.fallback_name" = "Você";
 "sidebar.settings" = "Definições";
 "settings.title" = "Definições";
@@ -238,7 +241,6 @@
 "common.cancel" = "Cancelar";
 "common.save" = "Guardar";
 "common.create" = "Criar";
-"chat.post_humans" = "Publicar (sem Maurice)";
 "chat.stop" = "Parar";
 "chat.switch_model" = "Mudar de modelo";
 "chat.model_refused" = "Este modelo não está disponível para si. A lista de modelos foi atualizada.";
@@ -1325,6 +1327,8 @@
 "tips.sections.body" = "Aqui, as suas conversas com o Maurice. O cachimbo abre o seu carnet: o que lê, guarda e anota.";
 "tips.pipe.title" = "Vale a pena guardar?";
 "tips.pipe.body" = "O Maurice reparou nesta conversa em obras ou pessoas que vale a pena guardar. Toque no cachimbo para as ver e as guardar no seu carnet.";
+"tips.room.title" = "Aqui todos o leem";
+"tips.room.body" = "As suas mensagens vão para as pessoas desta sala. Para chamar o Maurice, escreva @maurice na mensagem.";
 "tips.got_it" = "Entendi";
 
 /* The AI provider a household chooses at sign-up, and what each provider receives (SignupViews, AIConsentView) */

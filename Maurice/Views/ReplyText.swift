@@ -36,6 +36,21 @@ typealias ReplyColor = NSColor
 // MARK: - Style
 
 /// The theme's tokens, in the units a text view takes.
+/// « @maurice » in a message: what calls Maurice in a room shared by several
+/// people. The household reads it the same way (`SUMMON_RE` in the server's
+/// routes/conversations.ts): any case, « @claude » kept from before, and not
+/// inside a longer word or a mail address.
+enum MauriceMention {
+    private static let pattern = try! NSRegularExpression(
+        pattern: "(?<![A-Za-z0-9_])@(claude|maurice)\\b", options: [.caseInsensitive])
+
+    static func ranges(in text: String) -> [NSRange] {
+        pattern.matches(in: text, range: NSRange(location: 0, length: (text as NSString).length)).map(\.range)
+    }
+
+    static func calls(_ text: String) -> Bool { !ranges(in: text).isEmpty }
+}
+
 struct ReplyStyle: Hashable {
     let ink: Color
     let inkSoft: Color
@@ -43,6 +58,8 @@ struct ReplyStyle: Hashable {
     let rule: Color
     let codeBg: Color
     let codeInk: Color
+    /// A mention of Maurice, as mentions are shown everywhere.
+    let mention: Color
     // The body at the member's text size: a reply follows the largest
     // accessibility sizes too.
     var bodySize: CGFloat = TypeScale.scaled(kBodyFont, unbounded: true)
@@ -54,6 +71,7 @@ struct ReplyStyle: Hashable {
     init(_ t: MauriceTheme) {
         ink = t.ink; inkSoft = t.inkSoft; inkMute = t.inkMute
         rule = t.rule; codeBg = t.codeBg; codeInk = t.codeInk
+        mention = Color.accentColor.legible(onDark: t.isDark)
     }
 
     var codeSize: CGFloat { (bodySize * 0.87).rounded() }
@@ -545,8 +563,17 @@ private final class ReplyBuilder {
         }
         if let link = run.link {
             attrs[.link] = link
+            return NSAttributedString(string: s, attributes: attrs)
         }
-        return NSAttributedString(string: s, attributes: attrs)
+        let out = NSMutableAttributedString(string: s, attributes: attrs)
+        if !intent.contains(.code) {
+            for range in MauriceMention.ranges(in: s) {
+                out.addAttributes([.foregroundColor: style.color(style.mention),
+                                   .font: style.font(size: size, weight: .semibold, italic: intent.contains(.emphasized))],
+                                  range: range)
+            }
+        }
+        return out
     }
 
     // MARK: Paragraphs
