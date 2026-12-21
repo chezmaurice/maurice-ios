@@ -1,6 +1,6 @@
 /* Dutch — generated */
 "app.tagline" = "Een gezellige plek om te kletsen";
-"pairing.instructions" = "Elke Maurice is een plek op zich. Je gaat binnen met een link die je per mail krijgt.";
+"pairing.instructions" = "Geef je e-mailadres: met de link die je daar ontvangt ga je je Maurice binnen, of maak je er een als je er nog geen hebt.";
 "pairing.connect" = "Verbinden";
 "pairing.error.status" = "Server gaf een onverwachte status terug";
 "pairing.error.connect" = "Verbinden mislukt: %@";
@@ -1486,3 +1486,5 @@
 "providerchoice.banner" = "Kies waar Maurice nadenkt voordat je met hem praat.";
 "providerchoice.banner_member" = "De eigenaar van deze Maurice heeft nog niet gekozen waar hij nadenkt.";
 "providerchoice.banner_open" = "Bekijken";
+"welcome.email" = "Je e-mailadres";
+"welcome.continue" = "Verder";

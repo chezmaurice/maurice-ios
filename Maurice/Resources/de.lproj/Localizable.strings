@@ -1,6 +1,6 @@
 /* German — generated */
 "app.tagline" = "Ein gemütlicher Ort zum Plaudern";
-"pairing.instructions" = "Jeder Maurice ist ein Ort für sich. Man tritt über einen Link ein, der per Mail kommt.";
+"pairing.instructions" = "Gib deine E-Mail-Adresse an: Der Link, den du dort erhältst, führt dich in deinen Maurice – oder lässt dich einen erstellen, wenn du noch keinen hast.";
 "pairing.connect" = "Verbinden";
 "pairing.error.status" = "Server hat einen unerwarteten Status zurückgegeben";
 "pairing.error.connect" = "Verbindung fehlgeschlagen: %@";
@@ -1485,3 +1485,5 @@
 "providerchoice.banner" = "Bevor du mit Maurice sprichst, wähle, wo er denkt.";
 "providerchoice.banner_member" = "Der Besitzer dieses Maurice hat noch nicht gewählt, wo er denkt.";
 "providerchoice.banner_open" = "Ansehen";
+"welcome.email" = "Deine E-Mail-Adresse";
+"welcome.continue" = "Weiter";

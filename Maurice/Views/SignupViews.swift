@@ -92,9 +92,12 @@ private struct SuggestResponse: Decodable {
     let suggestions: [Suggestion]
 }
 
-private struct SignupForm: View {
+struct SignupForm: View {
     @Environment(SessionStore.self) private var session
     @Environment(\.mauriceTheme) private var theme
+    /// An address that already answered a mail, with the request that proves
+    /// it: shown, not asked, and no confirmation mail follows.
+    var proved: (poll: String, email: String)? = nil
     let onSent: (String, String) -> Void
 
     @State private var firstName = ""
@@ -109,8 +112,9 @@ private struct SignupForm: View {
     @State private var busy = false
     @State private var error: String?
 
-    init(name: String = "", onSent: @escaping (String, String) -> Void) {
+    init(name: String = "", proved: (poll: String, email: String)? = nil, onSent: @escaping (String, String) -> Void) {
         self.onSent = onSent
+        self.proved = proved
         _name = State(initialValue: name)
     }
 
@@ -123,7 +127,7 @@ private struct SignupForm: View {
     private var canSend: Bool {
         !busy && terms && check?.ok == true
             && !firstName.trimmingCharacters(in: .whitespaces).isEmpty
-            && email.contains("@")
+            && (proved != nil || email.contains("@"))
     }
 
     var body: some View {
@@ -164,13 +168,17 @@ private struct SignupForm: View {
             }
 
             Section {
-                TextField(session.localized("signup.email"), text: $email)
-                    .autocorrectionDisabled()
-                    #if os(iOS)
-                    .textInputAutocapitalization(.never)
-                    .keyboardType(.emailAddress)
-                    .textContentType(.emailAddress)
-                    #endif
+                if let proved {
+                    Text(proved.email).foregroundStyle(.secondary)
+                } else {
+                    TextField(session.localized("signup.email"), text: $email)
+                        .autocorrectionDisabled()
+                        #if os(iOS)
+                        .textInputAutocapitalization(.never)
+                        .keyboardType(.emailAddress)
+                        .textContentType(.emailAddress)
+                        #endif
+                }
             } footer: {
                 Text(session.localized("signup.email_caption"))
             }
@@ -252,16 +260,19 @@ private struct SignupForm: View {
         // The `device` is what tells the tower this app enters by mail: no
         // code, no provider, and the terms shown above taken as accepted.
         struct Body: Encodable {
-            let first_name, name, email, lang: String
+            let first_name, name: String
+            let email, poll: String?
+            let lang: String
             let device: MailEntry.Device
         }
         struct Answer: Decodable { let poll: String }
-        let address = email.trimmingCharacters(in: .whitespaces)
+        let address = proved?.email ?? email.trimmingCharacters(in: .whitespaces)
         do {
             let answer: Answer = try await tower.post("/api/app/signup", body: Body(
                 first_name: firstName.trimmingCharacters(in: .whitespaces),
                 name: check?.name ?? trimmedName,
-                email: address,
+                email: proved == nil ? address : nil,
+                poll: proved?.poll,
                 lang: MailEntry.language(session),
                 device: .current))
             onSent(answer.poll, address)

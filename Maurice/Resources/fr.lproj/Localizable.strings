@@ -1,6 +1,6 @@
 /* French — generated */
 "app.tagline" = "Un coin douillet pour discuter";
-"pairing.instructions" = "Chaque Maurice est un lieu à part. On y entre par un lien reçu par mail.";
+"pairing.instructions" = "Donnez votre adresse mail : le lien que vous y recevez vous fait entrer dans votre Maurice, ou en créer un si vous n’en avez pas encore.";
 "pairing.connect" = "Se connecter";
 "pairing.error.status" = "Le serveur a renvoyé un statut inattendu";
 "pairing.error.connect" = "Connexion impossible : %@";
@@ -1485,3 +1485,5 @@
 "providerchoice.banner" = "Avant de parler à Maurice, choisissez où il réfléchit.";
 "providerchoice.banner_member" = "Le propriétaire de ce Maurice n’a pas encore choisi où il réfléchit.";
 "providerchoice.banner_open" = "Voir";
+"welcome.email" = "Votre adresse mail";
+"welcome.continue" = "Continuer";

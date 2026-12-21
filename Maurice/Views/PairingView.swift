@@ -28,8 +28,23 @@ struct PairingView: View {
     @State private var signupName = ""
     /// The sign-up asked for from the entry sheet: opened once that one has closed.
     @State private var signupAfterEntry = false
-    /// « Entrer avec mon adresse mail », or one under way.
-    @State private var showMailEntry = false
+    /// The entry by mail, with the address typed on this screen (empty when it
+    /// comes back to a wait under way). The sheet carries the address itself:
+    /// kept beside a Bool, the sheet would open with the one before.
+    @State private var mailEntry: MailEntryAsk?
+    @State private var email = ""
+
+    private struct MailEntryAsk: Identifiable {
+        let id = UUID()
+        let address: String
+    }
+
+    private func askByMail() {
+        let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard address.contains("@") else { return }
+        error = nil
+        mailEntry = MailEntryAsk(address: address)
+    }
 
     var body: some View {
         ZStack {
@@ -67,22 +82,37 @@ struct PairingView: View {
 
                         GlassGroup {
                             VStack(spacing: 12) {
-                                // The way in: a link received by mail.
-                                Button { error = nil; showMailEntry = true } label: {
-                                    Label(session.localized("mailentry.title"), systemImage: "envelope")
+                                // One question, whoever asks: the address. The
+                                // link received there enters the Maurice that
+                                // knows it, or makes one when none does.
+                                TextField(session.localized("welcome.email"), text: $email)
+                                    .textFieldStyle(.roundedBorder)
+                                    .autocorrectionDisabled()
+                                    #if os(iOS)
+                                    .textInputAutocapitalization(.never)
+                                    .keyboardType(.emailAddress)
+                                    .textContentType(.emailAddress)
+                                    #endif
+                                    .submitLabel(.continue)
+                                    .onSubmit { askByMail() }
+                                Button { askByMail() } label: {
+                                    Label(session.localized("welcome.continue"), systemImage: "envelope")
                                         .foregroundStyle(Color.platformBackground)
                                         .frame(maxWidth: .infinity)
                                 }
                                 .controlSize(.large)
                                 .glassProminentButton()
-                                // No Maurice yet: make one. A sign-up under way is
-                                // picked up again here, even after quitting the app.
-                                Button { error = nil; signupCode = ""; signupName = ""; showSignup = true } label: {
-                                    Text(session.localized(signupPending ? "signup.resume" : "signup.open"))
-                                        .frame(maxWidth: .infinity)
+                                .disabled(!email.contains("@"))
+                                // A sign-up under way is picked up again here,
+                                // even after quitting the app.
+                                if signupPending {
+                                    Button { error = nil; signupCode = ""; signupName = ""; showSignup = true } label: {
+                                        Text(session.localized("signup.resume"))
+                                            .frame(maxWidth: .infinity)
+                                    }
+                                    .controlSize(.large)
+                                    .glassBorderedButton()
                                 }
-                                .controlSize(.large)
-                                .glassBorderedButton()
                             }
                         }
 
@@ -127,15 +157,15 @@ struct PairingView: View {
         #if os(macOS)
         .frame(width: onPaired != nil ? 480 : nil, height: onPaired != nil ? 640 : nil)
         #endif
-        .sheet(isPresented: $showMailEntry) {
-            MailEntrySheet(onEntered: { showMailEntry = false; onPaired?() })
+        .sheet(item: $mailEntry) { ask in
+            MailEntrySheet(prefill: ask.address, sendAtOnce: !ask.address.isEmpty, onEntered: { mailEntry = nil; onPaired?() })
                 .environment(session)
         }
         // Back after leaving to read the mail: straight to the wait.
         .task {
             guard onPaired == nil, MailEntryPoll.saved?.use == "enter" else { return }
             try? await Task.sleep(for: .milliseconds(500))
-            showMailEntry = true
+            mailEntry = MailEntryAsk(address: "")
         }
         .sheet(isPresented: $showSignup, onDismiss: { signupPending = SignupPoll.saved != nil }) {
             SignupSheet(onJoined: { showSignup = false; onPaired?() }, name: signupName)

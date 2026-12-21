@@ -1,6 +1,6 @@
 /* Italian — generated */
 "app.tagline" = "Un angolo accogliente per chiacchierare";
-"pairing.instructions" = "Ogni Maurice è un luogo a sé. Ci si entra con un link ricevuto per e-mail.";
+"pairing.instructions" = "Indica il tuo indirizzo email: il link che ricevi ti fa entrare nel tuo Maurice, o crearne uno se non ne hai ancora.";
 "pairing.connect" = "Connetti";
 "pairing.error.status" = "Il server ha restituito uno stato imprevisto";
 "pairing.error.connect" = "Connessione non riuscita: %@";
@@ -1472,3 +1472,5 @@
 "providerchoice.banner" = "Prima di parlare con Maurice, scegli dove pensa.";
 "providerchoice.banner_member" = "Il proprietario di questo Maurice non ha ancora scelto dove pensa.";
 "providerchoice.banner_open" = "Vedi";
+"welcome.email" = "Il tuo indirizzo email";
+"welcome.continue" = "Continua";

@@ -64,6 +64,10 @@ enum MailEntry {
         let state: String?
         let page: String?
         let invite: Bool?
+        /// The link of a mail to an address no Maurice knows: the request to
+        /// go on with, towards making one.
+        let create: Create?
+        struct Create: Decodable, Equatable { let poll, email: String }
     }
 
     struct Entered: Decodable {
@@ -90,7 +94,9 @@ enum MailEntry {
 
     /// POST /api/app/enter: a link to enter, or to choose a new PIN.
     static func ask(_ email: String, use: String, session: SessionStore) async throws -> Poll {
-        struct Body: Encodable { let email, lang, use: String; let device: Device }
+        // `speaks`: this app follows a request to `to_create`, so the mail
+        // to an address no Maurice knows may offer to make one.
+        struct Body: Encodable { let email, lang, use: String; let device: Device; var speaks = ["to_create"] }
         return try await tower(session).post("/api/app/enter",
             body: Body(email: email, lang: language(session), use: use, device: .current))
     }
@@ -197,6 +203,8 @@ struct MailEntrySheet: View {
     /// The household asked from, when there is one: chosen without asking
     /// among those that know the address.
     var preferred: String? = nil
+    /// The address was given on the welcome screen: the mail leaves at once.
+    var sendAtOnce = false
     let onEntered: () -> Void
 
     @State private var email = ""
@@ -243,7 +251,11 @@ struct MailEntrySheet: View {
         #endif
         .onAppear {
             if email.isEmpty { email = prefill }
-            if waiting == nil, let saved = MailEntryPoll.saved, saved.use == use { waiting = (saved.poll, saved.email) }
+            if waiting == nil, let saved = MailEntryPoll.saved, saved.use == use, !sendAtOnce || saved.email == prefill {
+                waiting = (saved.poll, saved.email)
+            } else if sendAtOnce, waiting == nil {
+                Task { await send(prefill) }
+            }
         }
     }
 
@@ -376,6 +388,14 @@ struct MailWaitView: View {
     @State private var busy = false
     @State private var unanswered = false
     @State private var sentAgain = false
+    /// The link opened here belonged to another request (the first of two
+    /// mails, say): the tower gave this wait a new poll for that one.
+    @State private var taken: MailEntry.Opened.Create?
+    /// The sign-up left: an answer still in flight must not bring its form back.
+    @State private var signedUp = false
+
+    private var currentPoll: String { taken?.poll ?? poll }
+    private var currentEmail: String { taken?.email ?? email }
 
     var body: some View {
         Group {
@@ -383,11 +403,16 @@ struct MailWaitView: View {
                 pinForm(chosen, question)
             } else if state == "approved", chosen == nil, households.count > 1 {
                 chooser
+            } else if state == "to_create" {
+                // The address answered and no Maurice knows it: make one. The
+                // same request goes on, so the wait takes over once it is sent.
+                SignupForm(proved: (currentPoll, currentEmail)) { _, _ in signedUp = true; state = "building" }
+                    .navigationTitle(session.localized("signup.title"))
             } else {
                 status
             }
         }
-        .task(id: poll) { await follow() }
+        .task(id: currentPoll) { await follow() }
         .onAppear { session.entryWaits += 1 }
         .onDisappear { session.entryWaits -= 1 }
         // The link of the mail, opened on this very device: it is this
@@ -399,13 +424,22 @@ struct MailWaitView: View {
             // call to the tower must not end with it.
             Task { @MainActor in
                 let opened: MailEntry.Opened
-                do { opened = try await MailEntry.open(link: token, poll: poll, session: session) }
+                do { opened = try await MailEntry.open(link: token, poll: currentPoll, session: session) }
                 catch let e as TowerError where e.status == 404 {
                     // Not a link of the entry by mail: the browser's to show.
                     if let url = MailEntry.page(for: token) { openURL(url) }
                     return
                 } catch { return }
                 if let page = opened.page, let url = URL(string: page) { openURL(url) }
+                else if let create = opened.create {
+                    // The link is used up by this very answer: go on with the
+                    // poll it gave, here, and keep it for a return to the app.
+                    MailEntryPoll.saved = (create.poll, create.email, "enter")
+                    signedUp = false
+                    state = "to_create"
+                    taken = create
+                }
+                // An invitation: the root takes it.
                 else if opened.invite == true { session.pendingInviteLink = token }
             }
         }
@@ -464,13 +498,13 @@ struct MailWaitView: View {
 
     private var headline: String {
         switch state {
-        case "undeliverable": return session.localized("mailentry.undeliverable", email)
+        case "undeliverable": return session.localized("mailentry.undeliverable", currentEmail)
         case "refused": return session.localized("mailentry.refused")
         case "expired": return session.localized("mailentry.expired")
         case "lost": return session.localized("signup.wait.lost")
         case "building": return session.localized("signup.wait.making")
         case "approved": return session.localized(unanswered ? "signup.wait.address" : "mailentry.entering")
-        default: return session.localized("mailentry.look", email)
+        default: return session.localized("mailentry.look", currentEmail)
         }
     }
 
@@ -567,8 +601,11 @@ struct MailWaitView: View {
         while !Task.isCancelled {
             if state != "approved" || chosen == nil {
                 do {
-                    let r = try await MailEntry.follow(poll, session: session)
-                    state = r.state
+                    let asked = currentPoll
+                    let r = try await MailEntry.follow(asked, session: session)
+                    // Another request took over meanwhile: its own task follows it.
+                    guard asked == currentPoll, !Task.isCancelled else { return }
+                    if !(signedUp && r.state == "to_create") { state = r.state }
                     households = r.households ?? []
                     if r.state == "approved", chosen == nil,
                        let one = households.count == 1 ? households[0] : households.first(where: { same($0.server, preferred) }) {
@@ -577,7 +614,7 @@ struct MailWaitView: View {
                     }
                     if stopped { return }
                 } catch let e as TowerError where e.status == 404 {
-                    state = "lost"
+                    if !Task.isCancelled { state = "lost" }
                     return
                 } catch {
                     // Offline for a moment: ask again.
@@ -608,9 +645,10 @@ struct MailWaitView: View {
         guard health?.status == "ok" else { unanswered = true; return }
         unanswered = false
         do {
-            let attestation = try await MailEntry.attestation(poll: poll, server: household.server, session: session)
+            let attestation = try await MailEntry.attestation(poll: currentPoll, server: household.server, session: session)
             let entered = try await MailEntry.present(attestation, to: household.server, pin: pin, newPin: newPin)
             try await MailEntry.finish(entered, server: household.server, session: session)
+            if taken != nil { MailEntryPoll.saved = nil }
             onEntered()
         } catch let r as MailEntry.Refused {
             switch r.code {
@@ -708,6 +746,11 @@ private struct MailLinks: ViewModifier {
             if opened.invite == true {
                 let poll = try await MailEntry.exchange(invitation: token, session: session)
                 waiting = Waiting(poll: poll, email: "", use: "invite")
+            } else if let create = opened.create {
+                // No Maurice knows the address: the request the link belongs
+                // to is this install's from here on.
+                MailEntryPoll.saved = (create.poll, create.email, "enter")
+                waiting = Waiting(poll: create.poll, email: create.email, use: "enter")
             } else if let page = opened.page, let url = URL(string: page) {
                 openURL(url)
             } else if let mine {
