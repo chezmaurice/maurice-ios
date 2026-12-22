@@ -11,6 +11,8 @@ struct LibraryFolder: Codable, Identifiable, Equatable {
     /// 1 for a folder that is one thing — a program's own, a code repository:
     /// nothing in it is listed, and nothing goes into it.
     var whole: Int? = nil
+    /// 1 for a folder Maurice does not read. Nil from a server that reads none.
+    var `private`: Int? = nil
     /// Set on what someone else shares.
     var owner_id: String? = nil
     var added_by: String? = nil
@@ -45,11 +47,13 @@ struct LibraryItem: Identifiable, Equatable {
     let ownerId: String?
     let addedBy: String?
     var whole = false
+    /// Closed to Maurice, itself; nil where that is not on offer.
+    var closed: Bool?
     var mine: Bool { ownerId == nil }
     /// Shared as such, not by being in a shared folder.
     var isShareRoot: Bool { !mine && up == nil }
 
-    init(_ f: LibraryFolder) { id = f.id; name = f.name; isFolder = true; up = f.parent_id; ownerId = f.owner_id; addedBy = f.added_by; whole = f.whole == 1 }
+    init(_ f: LibraryFolder) { id = f.id; name = f.name; isFolder = true; up = f.parent_id; ownerId = f.owner_id; addedBy = f.added_by; whole = f.whole == 1; closed = f.private.map { $0 == 1 } }
     init(_ f: LibraryFile) { id = f.id; name = f.name; isFolder = false; up = f.folder_id; ownerId = f.owner_id; addedBy = f.added_by }
     var path: String { isFolder ? "/api/files/folder/\(id)" : "/api/files/\(id)" }
 }
@@ -58,6 +62,10 @@ private struct NewFolderBody: Encodable { let parent_id: String?; let name: Stri
 private struct RenameBody: Encodable { let name: String }
 private struct MemberBody: Encodable { let member_id: String }
 private struct NoBody: Encodable {}
+private struct PrivateBody: Encodable { let `private`: Bool }
+private struct ReadingBody: Encodable { let on: Bool }
+/// Maurice reads the member's documents, or does not (services/documents/reading.ts).
+private struct LibraryReading: Decodable, Equatable { let on: Bool; let read: Int; let waiting: Int; var unread: Int? = nil; let paused: String?; let provider: String? }
 private struct Done: Decodable { let ok: Bool? }
 /// Where to: null is the top of the member's own library, and must be said.
 private struct MoveBody: Encodable {
@@ -131,6 +139,10 @@ struct FilesLibraryView: View {
     @State private var showPast = false
     @State private var notice: String?
     @State private var people: [DeviceUser] = []
+    /// Nil until the server has answered, and with one that reads nothing.
+    @State private var reading: LibraryReading?
+    @State private var askReading = false
+    @State private var switching = false
     @State private var uploading = false
     @State private var panelTargeted = false   // macOS: file dragged over the panel
     @State private var dropFolderId: String?    // macOS: folder row highlighted as drop target
@@ -189,6 +201,7 @@ struct FilesLibraryView: View {
 
                 SetCaption(session.localized("settings.files.caption"))
             }
+            if let reading, reading.on || reading.provider != nil { readingRow(reading) }
             if library?.knowsSharing == true {
                 Button { showPast = true } label: {
                     HStack(spacing: 6) {
@@ -352,8 +365,9 @@ struct FilesLibraryView: View {
                         Image(systemName: collapsed.contains(f.id) ? "chevron.right" : "chevron.down")
                             .font(.scaled(size: 9, weight: .semibold)).foregroundStyle(theme.inkMute).frame(width: 12)
                             .opacity(count == 0 ? 0 : 1)
-                        Image(systemName: item.whole ? "shippingbox" : "folder").font(.scaled(size: 12)).foregroundStyle(targeted ? accent : theme.inkSoft)
+                        Image(systemName: item.whole ? "shippingbox" : item.closed == true ? "lock" : "folder").font(.scaled(size: 12)).foregroundStyle(targeted ? accent : theme.inkSoft)
                         Text(f.name).font(.scaled(size: 13, weight: .medium)).foregroundStyle(theme.ink).lineLimit(1)
+                            .accessibilityHint(item.closed == true ? session.localized("library.closed") : "")
                         Spacer(minLength: 4)
                     }
                     .frame(minHeight: TypeScale.scaled(34)).contentShape(Rectangle())
@@ -447,6 +461,11 @@ struct FilesLibraryView: View {
             Button { startRename(item) } label: { Label(session.localized("settings.files.rename"), systemImage: "pencil") }
             Button { moving = item } label: { Label(session.localized("library.move"), systemImage: "folder") }
         }
+        if item.mine, !item.whole, let closed = item.closed {
+            Button { Task { await close(item, !closed) } } label: {
+                Label(session.localized(closed ? "library.reopen" : "library.close"), systemImage: closed ? "lock.open" : "lock")
+            }
+        }
         if sharing, let file {
             Button { versionsOf = file } label: { Label(session.localized("library.versions"), systemImage: "clock.arrow.circlepath") }
         }
@@ -475,6 +494,7 @@ struct FilesLibraryView: View {
         if library != resp { library = resp }
         // Again when someone unknown shares something: they have just joined.
         let known = Set(people.map(\.id)), owners = Set((resp.shared?.folders.compactMap(\.owner_id) ?? []) + (resp.shared?.files.compactMap(\.owner_id) ?? []))
+        if resp.folders.isEmpty || resp.folders.contains(where: { $0.private != nil }) { reading = try? await api.get("/api/files/reading", token: token) }
         if resp.knowsSharing, people.isEmpty || !owners.isSubset(of: known) { await loadPeople() }
     }
     private func loadPeople() async {
@@ -521,6 +541,45 @@ struct FilesLibraryView: View {
         await attempt { let _: Named = try await api.patch(item.path, body: RenameBody(name: name), token: token) }
         await load()
     }
+    private func close(_ item: LibraryItem, _ closed: Bool) async {
+        guard let api else { return }
+        await attempt { let _: Named = try await api.put(item.path + "/private", body: PrivateBody(private: closed), token: token) }
+        await load()
+    }
+    private func setReading(_ on: Bool) async {
+        guard let api, !switching else { return }
+        switching = true
+        defer { switching = false }
+        do { reading = try await api.put("/api/files/reading", body: ReadingBody(on: on), token: token) }
+        catch APIError.server(409, _) { notice = session.localized("library.reading.consent") }
+        catch { notice = session.libraryWords(error) }
+    }
+
+    /// The switch, and where the reading stands. It is turned on after its
+    /// terms are said: what leaves, to whom, and how to keep a folder out.
+    private func readingRow(_ r: LibraryReading) -> some View {
+        let state = !r.on ? session.localized("library.reading.off")
+            : r.paused == "budget" ? session.localized("library.reading.budget")
+            : r.paused == "tomorrow" ? session.localized("library.reading.tomorrow", r.read, r.waiting)
+            : r.paused == "consent" ? session.localized("library.reading.consent")
+            : r.waiting > 0 ? session.localized("library.reading.going", r.read, r.waiting) : session.localized("library.reading.done", r.read)
+        let missed = r.on ? (r.unread ?? 0) : 0
+        return Toggle(isOn: Binding(get: { r.on }, set: { on in if on { askReading = true } else { Task { await setReading(false) } } })) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(session.localized("library.reading")).font(.scaled(size: 13, weight: .medium)).foregroundStyle(theme.ink)
+                Text(missed > 0 ? "\(state) \(session.localized("library.reading.unread", missed))" : state).font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .toggleStyle(.switch).tint(accent).disabled(switching)
+        .padding(.horizontal, 12).padding(.vertical, 9)
+        .background(theme.surfaceAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(theme.rule, lineWidth: 0.5))
+        .alert(session.localized("library.reading.ask"), isPresented: $askReading) {
+            Button(L("common.cancel"), role: .cancel) {}
+            Button(session.localized("library.reading.yes")) { Task { await setReading(true) } }
+        } message: { Text(session.localized("library.reading.terms", r.provider ?? "")) }
+    }
+
     private func move(_ item: LibraryItem, to folder: String?) async {
         guard let api else { return }
         await attempt { let _: Named = try await api.patch(item.path, body: MoveBody(key: item.isFolder ? "parent_id" : "folder_id", to: folder), token: token) }
@@ -535,6 +594,70 @@ struct FilesLibraryView: View {
     }
 }
 private struct Named: Decodable { let id: String }
+
+// MARK: - In a conversation
+
+/// Files Maurice hands over (`show_file`): each opens where it is touched.
+struct FilesCard: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
+    let data: JSONValue
+    @State private var opening: String?
+    @State private var preview: URL?
+    @State private var error: String?
+
+    var body: some View {
+        let files = data["files"]?.arrayValue ?? []
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(files.enumerated()), id: \.offset) { i, f in
+                if i > 0 { Rectangle().fill(theme.rule).frame(height: 0.5).padding(.leading, 60) }
+                row(f)
+            }
+            if let error {
+                Text(error).font(.scaled(size: 12)).foregroundStyle(Color(hex: "b3382c").legible(onDark: theme.isDark)).padding(.horizontal, 12).padding(.bottom, 10)
+            }
+        }
+        .frame(maxWidth: 420, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(theme.surface))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(theme.rule, lineWidth: 0.5))
+        .quickLookPreview($preview)
+        .onChange(of: preview) { was, now in
+            if now == nil, let was { try? FileManager.default.removeItem(at: was.deletingLastPathComponent()) }
+        }
+    }
+
+    private func row(_ f: JSONValue) -> some View {
+        let id = f.string("id"), name = f.string("name"), folder = f.string("folder")
+        return Button { Task { await open(id, name) } } label: {
+            HStack(spacing: 12) {
+                Image(systemName: f.string("kind") == "img" ? "photo" : "doc.text")
+                    .font(.scaled(size: 18)).foregroundStyle(theme.inkSoft)
+                    .frame(width: 36, height: 44)
+                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(theme.surfaceAlt))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name).font(.scaled(size: 14, weight: .semibold)).foregroundStyle(theme.ink)
+                        .lineLimit(2).truncationMode(.middle).multilineTextAlignment(.leading)
+                    Text([folder.isEmpty ? session.localized("library.top") : folder, formatBytes(f.int("size_bytes"))].joined(separator: " · "))
+                        .font(.scaled(size: 12)).foregroundStyle(theme.inkMute).lineLimit(1).truncationMode(.head)
+                }
+                Spacer(minLength: 8)
+                if opening == id { ProgressView().controlSize(.small) }
+                else { Image(systemName: "eye").font(.scaled(size: 12, weight: .semibold)).foregroundStyle(theme.inkMute) }
+            }
+            .padding(12).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(session.localized("library.open")) \(name)")
+    }
+
+    private func open(_ id: String, _ name: String) async {
+        guard let url = session.serverURL, opening == nil else { return }
+        opening = id; error = nil
+        defer { opening = nil }
+        do { preview = try await APIClient(baseURL: url).download("/api/files/\(id)/raw?download=1", token: session.tokenForActiveUser, fallbackName: name) }
+        catch { self.error = session.localized("library.gone") }
+    }
+}
 
 // MARK: - Sharing
 

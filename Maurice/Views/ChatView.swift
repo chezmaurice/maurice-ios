@@ -1899,7 +1899,7 @@ private struct MessageRow: View {
 private struct DataCardStack: View {
     let blocks: [DataBlock]
 
-    static let answerKinds: Set<String> = ["candidates", "media", "fact", "review", "page_offer", "document"]
+    static let answerKinds: Set<String> = ["candidates", "media", "fact", "review", "page_offer", "document", "files"]
 
     static func hasCards(_ blocks: [DataBlock]) -> Bool {
         blocks.contains { answerKinds.contains($0.data.cardKind ?? "") }
@@ -1915,6 +1915,7 @@ private struct DataCardStack: View {
                 case "review": ReviewCard(data: block.data)
                 case "page_offer": PageOfferCard(data: block.data)
                 case "document": DocumentCard(data: block.data)
+                case "files": FilesCard(data: block.data)
                 default: EmptyView()
                 }
             }
