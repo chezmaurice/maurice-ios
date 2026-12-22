@@ -1,0 +1,909 @@
+import QuickLook
+import SwiftUI
+import UniformTypeIdentifiers
+
+// The member's files and folders, and those others share with them (Settings →
+// Library). On the server they are real folders and files; the rules — who may
+// do what with a shared item — are the server's, and a refusal is said in words.
+
+struct LibraryFolder: Codable, Identifiable, Equatable {
+    let id: String; let parent_id: String?; let name: String
+    /// 1 for a folder that is one thing — a program's own, a code repository:
+    /// nothing in it is listed, and nothing goes into it.
+    var whole: Int? = nil
+    /// Set on what someone else shares.
+    var owner_id: String? = nil
+    var added_by: String? = nil
+}
+struct LibraryFile: Codable, Identifiable, Equatable {
+    let id: String; let folder_id: String?; let name: String; let kind: String
+    let size_bytes: Int; let token_estimate: Int?
+    var version: Int? = nil
+    var owner_id: String? = nil
+    var added_by: String? = nil
+}
+/// What others share with the member, a share's root having no parent.
+struct LibraryShared: Codable, Equatable { var folders: [LibraryFolder]; var files: [LibraryFile] }
+struct LibrarySummary: Codable, Equatable { let count: Int; let size_bytes: Int; let quota_bytes: Int }
+struct LibraryResponse: Codable, Equatable {
+    var folders: [LibraryFolder]; var files: [LibraryFile]; var summary: LibrarySummary
+    /// An item's id to the members it is shared with. Nil from a server from
+    /// before sharing: neither that nor the trash and the former versions is
+    /// offered then.
+    var shares: [String: [String]]?
+    var shared: LibraryShared?
+    var knowsSharing: Bool { shares != nil }
+}
+
+/// A folder or a file, for what is done the same way with both.
+struct LibraryItem: Identifiable, Equatable {
+    let id: String
+    let name: String
+    let isFolder: Bool
+    /// The folder it is in, as this member sees it.
+    let up: String?
+    let ownerId: String?
+    let addedBy: String?
+    var whole = false
+    var mine: Bool { ownerId == nil }
+    /// Shared as such, not by being in a shared folder.
+    var isShareRoot: Bool { !mine && up == nil }
+
+    init(_ f: LibraryFolder) { id = f.id; name = f.name; isFolder = true; up = f.parent_id; ownerId = f.owner_id; addedBy = f.added_by; whole = f.whole == 1 }
+    init(_ f: LibraryFile) { id = f.id; name = f.name; isFolder = false; up = f.folder_id; ownerId = f.owner_id; addedBy = f.added_by }
+    var path: String { isFolder ? "/api/files/folder/\(id)" : "/api/files/\(id)" }
+}
+
+private struct NewFolderBody: Encodable { let parent_id: String?; let name: String }
+private struct RenameBody: Encodable { let name: String }
+private struct MemberBody: Encodable { let member_id: String }
+private struct NoBody: Encodable {}
+private struct Done: Decodable { let ok: Bool? }
+/// Where to: null is the top of the member's own library, and must be said.
+private struct MoveBody: Encodable {
+    let key: String; let to: String?
+    private struct K: CodingKey { let stringValue: String; init(stringValue: String) { self.stringValue = stringValue }; var intValue: Int? { nil }; init?(intValue: Int) { nil } }
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: K.self)
+        try c.encode(to, forKey: K(stringValue: key))
+    }
+}
+
+func formatBytes(_ bytes: Int) -> String {
+    let units = ["B", "KB", "MB", "GB", "TB"]; var v = Double(bytes); var i = 0
+    while v >= 1024 && i < units.count - 1 { v /= 1024; i += 1 }
+    return i == 0 ? "\(bytes) B" : String(format: v >= 100 ? "%.0f %@" : "%.1f %@", v, units[i])
+}
+
+private enum LibRowKind { case header(String); case folder(LibraryFolder, count: Int); case file(LibraryFile) }
+private struct LibRow: Identifiable { let id: String; let kind: LibRowKind; let depth: Int }
+
+/// The household's members, for the library's screens. Asked of the server:
+/// the device itself only knows those who use it.
+private struct LibraryPeopleKey: EnvironmentKey { static let defaultValue: [DeviceUser] = [] }
+extension EnvironmentValues {
+    var libraryPeople: [DeviceUser] { get { self[LibraryPeopleKey.self] } set { self[LibraryPeopleKey.self] = newValue } }
+}
+
+@MainActor
+extension SessionStore {
+    /// Those a member can share with: everyone but the guests and oneself.
+    func libraryOthers(_ people: [DeviceUser]) -> [DeviceUser] { people.filter { $0.role != "guest" && $0.id != activeUserId } }
+    func libraryName(_ id: String?, _ people: [DeviceUser]) -> String {
+        guard let id else { return "" }
+        return people.first { $0.id == id }?.displayName ?? localized("library.someone")
+    }
+    /// A refusal, in words: the server's own are for its log.
+    func libraryWords(_ error: Error) -> String {
+        guard case APIError.server(let code, _) = error else { return localized("library.error.network") }
+        switch code {
+        case 404: return localized("library.error.refused")
+        case 409: return localized("library.error.disk")
+        case 413: return localized("library.error.full")
+        case 503: return localized("library.error.unavailable")
+        default: return localized("library.error.network")
+        }
+    }
+}
+
+struct FilesLibraryView: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
+    let accent: Color
+    @Binding var library: LibraryResponse?
+
+    @State private var collapsed: Set<String> = []
+    @State private var showNewFolder = false
+    @State private var newFolderIn: String?
+    @State private var newFolderName = ""
+    @State private var renameTarget: LibraryItem?
+    @State private var renameText = ""
+    @State private var showImporter = false
+    @State private var importInto: String?
+    @State private var opening: String?         // the file being fetched
+    @State private var preview: URL?
+    @State private var sharing: LibraryItem?
+    @State private var moving: LibraryItem?
+    @State private var versionsOf: LibraryFile?
+    @State private var showPast = false
+    @State private var notice: String?
+    @State private var people: [DeviceUser] = []
+    @State private var uploading = false
+    @State private var panelTargeted = false   // macOS: file dragged over the panel
+    @State private var dropFolderId: String?    // macOS: folder row highlighted as drop target
+
+    private var api: APIClient? { session.serverURL.map { APIClient(baseURL: $0) } }
+    private var token: String? { session.tokenForActiveUser }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                // Add files — the standing upload affordance (accent). The tap path
+                // on every platform; on macOS the panel is also a drop target.
+                toolbarButton(icon: "arrow.up.doc", label: session.localized("settings.files.addfiles"),
+                              accent: true) { importInto = nil; showImporter = true }
+                toolbarButton(icon: "folder.badge.plus", label: session.localized("settings.files.newfolder"),
+                              accent: false) { newFolderIn = nil; newFolderName = ""; showNewFolder = true }
+                Spacer(minLength: 6)
+                if uploading {
+                    Text(session.localized("settings.files.uploading"))
+                        .font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+                } else if let s = library?.summary, s.count > 0 {
+                    Text("\(s.count) · \(formatBytes(s.size_bytes)) / \(formatBytes(s.quota_bytes))")
+                        .font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+                        .lineLimit(1)
+                }
+            }
+
+            if let notice {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(notice).font(.scaled(size: 12)).foregroundStyle(Color(hex: "b3382c").legible(onDark: theme.isDark))
+                    Spacer(minLength: 4)
+                    Button { self.notice = nil } label: { Image(systemName: "xmark").font(.scaled(size: 10)) }
+                        .buttonStyle(.plain).foregroundStyle(theme.inkMute).accessibilityLabel(L("common.close"))
+                }
+            }
+
+            if rows.isEmpty {
+                emptyZone
+            } else {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ForEach(rows) { row in treeRow(row) }
+                    }
+                    .padding(5)
+                }
+                .background(theme.surfaceAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(panelTargeted ? accent : theme.rule, lineWidth: panelTargeted ? 1.2 : 0.5))
+                #if os(macOS)
+                // The whole panel is a standing drop target; dropping on empty space
+                // files at the top level (folder rows capture their own drops).
+                .dropDestination(for: URL.self) { urls, _ in
+                    Task { await upload(urls, into: nil) }; return true
+                } isTargeted: { panelTargeted = $0 }
+                #endif
+
+                SetCaption(session.localized("settings.files.caption"))
+            }
+            if library?.knowsSharing == true {
+                Button { showPast = true } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "clock.arrow.circlepath").font(.scaled(size: 12))
+                        Text(session.localized("library.past")).font(.scaled(size: 12.5))
+                    }
+                    .foregroundStyle(theme.inkSoft).frame(minHeight: TypeScale.scaled(32)).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        // The detail pane already insets content (.horizontal 18); don't double it.
+        // Others work in the shared folders, and the disk itself may be worked
+        // in: what is on screen follows. A listing that has not moved costs the
+        // server a comparison.
+        .task {
+            while !Task.isCancelled {
+                await load()
+                try? await Task.sleep(for: .seconds(15))
+            }
+        }
+        .quickLookPreview($preview)
+        .onChange(of: preview) { was, now in
+            if now == nil, let was { try? FileManager.default.removeItem(at: was.deletingLastPathComponent()) }
+        }
+        .sheet(item: $sharing) { item in
+            LibraryAccessSheet(item: item, with: library?.shares?[item.id] ?? [], accent: accent) { await load() }
+        }
+        .sheet(item: $moving) { item in
+            LibraryMoveSheet(item: item, library: library, accent: accent) { to in await move(item, to: to) }
+        }
+        .sheet(item: $versionsOf) { file in LibraryVersionsSheet(file: file) { await load() } }
+        .sheet(isPresented: $showPast) { LibraryPastSheet { await load() } }
+        .environment(\.libraryPeople, people)
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+            guard case .success(let urls) = result else { return }
+            Task { await upload(urls, into: importInto) }
+        }
+        .alert(session.localized("settings.files.newfolder"), isPresented: $showNewFolder) {
+            TextField(session.localized("settings.files.folder_name"), text: $newFolderName)
+            Button(L("common.cancel"), role: .cancel) {}
+            Button(L("common.create")) { Task { await createFolder() } }
+        }
+        .alert(session.localized("settings.files.rename"),
+               isPresented: Binding(get: { renameTarget != nil }, set: { if !$0 { renameTarget = nil } })) {
+            TextField(session.localized("settings.files.folder_name"), text: $renameText)
+            Button(L("common.cancel"), role: .cancel) { renameTarget = nil }
+            // Taken now: the alert forgets its item as it closes.
+            Button(L("common.save")) { if let item = renameTarget { let name = renameText; Task { await rename(item, to: name) } } }
+        }
+    }
+
+    // MARK: toolbar + empty state
+
+    private func toolbarButton(icon: String, label: String, accent: Bool, action: @escaping () -> Void) -> some View {
+        let tint = accent ? self.accent : theme.inkSoft
+        return Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: icon).font(.scaled(size: 13))
+                Text(label).font(.scaled(size: 11.5, weight: accent ? .medium : .regular))
+            }
+            .foregroundStyle(tint)
+            .padding(.leading, 9).padding(.trailing, 11).padding(.vertical, 5)
+            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .strokeBorder(tint.opacity(accent ? 1 : 0.55), style: StrokeStyle(lineWidth: 0.5, dash: [3])))
+        }
+        .buttonStyle(.plain)
+        .disabled(uploading)
+    }
+
+    // Empty: the panel itself is one full-width drop zone — no separate card.
+    private var emptyZone: some View {
+        VStack(spacing: 10) {
+            ZStack {
+                Circle().fill(theme.surfaceAlt).frame(width: 44, height: 44)
+                Image(systemName: "arrow.up.doc").font(.scaled(size: 18)).foregroundStyle(theme.inkSoft)
+            }
+            Text(session.localized("settings.files.empty.title"))
+                .font(.scaled(size: 13.5, weight: .medium)).foregroundStyle(theme.ink)
+            accentCaption(emptyPrompt)
+                .font(.scaled(size: 11.5)).foregroundStyle(theme.inkSoft)
+                .multilineTextAlignment(.center)
+            Text(session.localized("settings.files.empty.hint"))
+                .font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+                .multilineTextAlignment(.center).lineSpacing(2)
+        }
+        .padding(.horizontal, 28)
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: 300)
+        .background(theme.surfaceAlt.opacity(panelTargeted ? 0.5 : 0), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .strokeBorder(panelTargeted ? accent : theme.ruleHard,
+                          style: StrokeStyle(lineWidth: panelTargeted ? 1.4 : 1.2, dash: [4])))
+        .contentShape(Rectangle())
+        .onTapGesture { importInto = nil; showImporter = true }
+        #if os(macOS)
+        .dropDestination(for: URL.self) { urls, _ in
+            Task { await upload(urls, into: nil) }; return true
+        } isTargeted: { panelTargeted = $0 }
+        #endif
+    }
+
+    // iOS is tap-only (no external drag); macOS invites a drop.
+    private var emptyPrompt: String {
+        #if os(macOS)
+        return session.localized("settings.files.empty.drop")
+        #else
+        return session.localized("settings.files.empty.tap")
+        #endif
+    }
+
+    /// Render a localized markdown string, tinting **bold** runs with the accent.
+    private func accentCaption(_ markdown: String) -> Text {
+        guard var s = try? AttributedString(markdown: markdown) else { return Text(markdown) }
+        for run in s.runs where run.inlinePresentationIntent == .stronglyEmphasized {
+            s[run.range].foregroundColor = accent
+        }
+        return Text(s)
+    }
+
+    // MARK: rows
+
+    private var rows: [LibRow] {
+        guard let lib = library else { return [] }
+        let theirs = lib.shared ?? LibraryShared(folders: [], files: [])
+        let folders = Dictionary(grouping: lib.folders + theirs.folders) { $0.parent_id }.mapValues { $0.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
+        let files = Dictionary(grouping: lib.files + theirs.files) { $0.folder_id }.mapValues { $0.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
+        var out: [LibRow] = []
+        func walk(_ up: String?, _ depth: Int, owner: String?) {
+            for f in folders[up] ?? [] where f.owner_id == owner {
+                let count = (folders[f.id]?.count ?? 0) + (files[f.id]?.count ?? 0)
+                out.append(LibRow(id: f.id, kind: .folder(f, count: count), depth: depth))
+                if !collapsed.contains(f.id) { walk(f.id, depth + 1, owner: owner) }
+            }
+            for f in files[up] ?? [] where f.owner_id == owner { out.append(LibRow(id: f.id, kind: .file(f), depth: depth)) }
+        }
+        walk(nil, 0, owner: nil)
+        let owners = Set(theirs.folders.compactMap(\.owner_id) + theirs.files.compactMap(\.owner_id))
+        for owner in owners.sorted(by: { session.libraryName($0, people) < session.libraryName($1, people) }) {
+            out.append(LibRow(id: "from-\(owner)", kind: .header(session.localized("library.shared_by", session.libraryName(owner, people))), depth: 0))
+            walk(nil, 0, owner: owner)
+        }
+        return out
+    }
+
+    @ViewBuilder private func treeRow(_ row: LibRow) -> some View {
+        switch row.kind {
+        case .header(let title):
+            Text(title)
+                .font(.scaled(size: 9.5, design: .monospaced)).tracking(1).textCase(.uppercase)
+                .foregroundStyle(theme.inkMute)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 6).padding(.top, 14).padding(.bottom, 4)
+                .accessibilityAddTraits(.isHeader)
+        case .folder(let f, let count):
+            let item = LibraryItem(f)
+            let targeted = dropFolderId == f.id
+            HStack(spacing: 7) {
+                Button { toggle(f.id) } label: {
+                    HStack(spacing: 7) {
+                        Image(systemName: collapsed.contains(f.id) ? "chevron.right" : "chevron.down")
+                            .font(.scaled(size: 9, weight: .semibold)).foregroundStyle(theme.inkMute).frame(width: 12)
+                            .opacity(count == 0 ? 0 : 1)
+                        Image(systemName: item.whole ? "shippingbox" : "folder").font(.scaled(size: 12)).foregroundStyle(targeted ? accent : theme.inkSoft)
+                        Text(f.name).font(.scaled(size: 13, weight: .medium)).foregroundStyle(theme.ink).lineLimit(1)
+                        Spacer(minLength: 4)
+                    }
+                    .frame(minHeight: TypeScale.scaled(34)).contentShape(Rectangle())
+                }.buttonStyle(.plain)
+                if targeted {
+                    Text(session.localized("settings.files.dropHere"))
+                        .font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(accent.legible(onDark: theme.isDark))
+                } else {
+                    faces(item)
+                    if !item.whole { Text("\(count)").font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute) }
+                }
+                actionsButton(item)
+            }
+            .padding(.leading, CGFloat(row.depth) * 16).padding(.horizontal, 4)
+            .background(targeted ? accent.opacity(0.10) : .clear, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .overlay(targeted ? RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(accent, lineWidth: 1.2) : nil)
+            .contentShape(Rectangle())
+            #if os(macOS)
+            // Dropping a file on a folder row files it there (filing-at-birth).
+            .dropDestination(for: URL.self) { urls, _ in
+                guard !item.whole else { return false }
+                Task { await upload(urls, into: f.id) }; return true
+            } isTargeted: { dropFolderId = $0 && !item.whole ? f.id : (dropFolderId == f.id ? nil : dropFolderId) }
+            #endif
+            .contextMenu { actions(item) }
+        case .file(let file):
+            let item = LibraryItem(file)
+            HStack(spacing: 7) {
+                Button { Task { await open(file) } } label: {
+                    HStack(spacing: 7) {
+                        Spacer().frame(width: 12)
+                        Image(systemName: "doc").font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
+                        Text(file.name).font(.scaled(size: 11, design: .monospaced)).foregroundStyle(theme.ink).lineLimit(1).truncationMode(.middle)
+                        extTag(file)
+                        Spacer(minLength: 4)
+                    }
+                    .frame(minHeight: TypeScale.scaled(34)).contentShape(Rectangle())
+                }.buttonStyle(.plain)
+                faces(item)
+                if opening == file.id { ProgressView().controlSize(.mini) }
+                else { Text(formatBytes(file.size_bytes)).font(.scaled(size: 9.5, design: .monospaced)).foregroundStyle(theme.inkMute).fixedSize() }
+                actionsButton(item, file: file)
+            }
+            .padding(.leading, CGFloat(row.depth) * 16).padding(.horizontal, 4)
+            .contentShape(Rectangle())
+            .contextMenu { actions(item, file: file) }
+        }
+    }
+
+    /// Who an item of one's own is shared with.
+    @ViewBuilder private func faces(_ item: LibraryItem) -> some View {
+        let ids = library?.shares?[item.id] ?? []
+        if item.mine, !ids.isEmpty {
+            let with = people.filter { ids.contains($0.id) }
+            HStack(spacing: -5) {
+                if with.isEmpty { Image(systemName: "person.2").font(.scaled(size: 11)).foregroundStyle(theme.inkSoft) }
+                ForEach(with.prefix(3)) { p in
+                    UserAvatar(avatarURL: p.avatarURL, serverURL: session.serverURL, initial: String(p.displayName.prefix(1)), color: Color(hex: p.avatarColor), size: 17)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(session.localized("library.shared_with", with.map(\.displayName).joined(separator: ", ")))
+        }
+    }
+
+    private func actionsButton(_ item: LibraryItem, file: LibraryFile? = nil) -> some View {
+        Menu { actions(item, file: file) } label: {
+            Image(systemName: "ellipsis").font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
+                .frame(width: TypeScale.scaled(30), height: TypeScale.scaled(34)).contentShape(Rectangle())
+        }
+        #if os(macOS)
+        .menuStyle(.borderlessButton)
+        #endif
+        .menuIndicator(.hidden).fixedSize()
+        .accessibilityLabel(session.localized("library.actions", item.name))
+    }
+
+    /// What this member may do with it. The server has the last word.
+    @ViewBuilder private func actions(_ item: LibraryItem, file: LibraryFile? = nil) -> some View {
+        let sharing = library?.knowsSharing == true
+        if let file {
+            Button { Task { await open(file) } } label: { Label(session.localized("library.open"), systemImage: "eye") }
+        } else if !item.whole {
+            Button { importInto = item.id; showImporter = true } label: { Label(session.localized("library.add_here"), systemImage: "arrow.up.doc") }
+            Button { newFolderIn = item.id; newFolderName = ""; showNewFolder = true } label: { Label(session.localized("library.new_here"), systemImage: "folder.badge.plus") }
+        }
+        if sharing, item.mine || item.isShareRoot {
+            Button { self.sharing = item; Task { await loadPeople() } } label: { Label(session.localized("library.share"), systemImage: "person.2") }
+        }
+        if !item.isShareRoot {
+            Button { startRename(item) } label: { Label(session.localized("settings.files.rename"), systemImage: "pencil") }
+            Button { moving = item } label: { Label(session.localized("library.move"), systemImage: "folder") }
+        }
+        if sharing, let file {
+            Button { versionsOf = file } label: { Label(session.localized("library.versions"), systemImage: "clock.arrow.circlepath") }
+        }
+        if item.mine || (!item.isFolder && !item.isShareRoot && item.addedBy == session.activeUserId) {
+            Divider()
+            Button(role: .destructive) { Task { await remove(item) } } label: { Label(session.localized(sharing ? "library.to_trash" : "sidebar.delete"), systemImage: "trash") }
+        }
+    }
+
+    private func extTag(_ file: LibraryFile) -> some View {
+        let ext = (file.name as NSString).pathExtension
+        return Text(ext.isEmpty ? file.kind : ext)
+            .font(.scaled(size: 8.5, design: .monospaced)).foregroundStyle(theme.inkMute)
+            .padding(.horizontal, 4).frame(height: TypeScale.scaled(13))
+            .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(theme.rule, lineWidth: 0.5))
+    }
+
+    // MARK: actions
+
+    private func toggle(_ id: String) { if collapsed.contains(id) { collapsed.remove(id) } else { collapsed.insert(id) } }
+    private func startRename(_ item: LibraryItem) { renameText = item.name; renameTarget = item }
+
+    private func load() async {
+        guard let api, let resp: LibraryResponse = try? await api.get("/api/files", token: token) else { return }
+        // Unmoved, it is left alone: an open menu is not redrawn under a finger.
+        if library != resp { library = resp }
+        // Again when someone unknown shares something: they have just joined.
+        let known = Set(people.map(\.id)), owners = Set((resp.shared?.folders.compactMap(\.owner_id) ?? []) + (resp.shared?.files.compactMap(\.owner_id) ?? []))
+        if resp.knowsSharing, people.isEmpty || !owners.isSubset(of: known) { await loadPeople() }
+    }
+    private func loadPeople() async {
+        if let api, let all: [ServerUser] = try? await api.get("/api/users", token: token) { people = all.map { DeviceUser(from: $0) } }
+    }
+
+    /// Upload one or more picked/dropped documents into `folderId` (nil = root).
+    private func upload(_ urls: [URL], into folderId: String?) async {
+        guard let api, !urls.isEmpty else { return }
+        uploading = true
+        defer { uploading = false }
+        for url in urls {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            guard let data = try? Data(contentsOf: url) else { continue }
+            var fields = ["name": url.lastPathComponent]
+            if let folderId { fields["folder_id"] = folderId }
+            await attempt { let _: LibraryFile = try await api.upload(
+                "/api/files/upload", fileName: url.lastPathComponent, fileData: data, fields: fields, token: token) }
+        }
+        await load()
+    }
+    private func createFolder() async {
+        let name = newFolderName.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty, let api else { return }
+        let up = newFolderIn
+        await attempt { let _: LibraryFolder = try await api.post("/api/files/folder", body: NewFolderBody(parent_id: up, name: name), token: token) }
+        if let up { collapsed.remove(up) }
+        await load()
+    }
+    /// Say why when the server will not.
+    private func attempt(_ f: () async throws -> Void) async {
+        do { try await f() } catch { notice = session.libraryWords(error) }
+    }
+    private func remove(_ item: LibraryItem) async {
+        guard let api else { return }
+        await attempt { try await api.delete(item.path, token: token) }
+        await load()
+    }
+    private func rename(_ item: LibraryItem, to typed: String) async {
+        guard let api else { return }
+        let name = typed.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty, name != item.name else { return }
+        await attempt { let _: Named = try await api.patch(item.path, body: RenameBody(name: name), token: token) }
+        await load()
+    }
+    private func move(_ item: LibraryItem, to folder: String?) async {
+        guard let api else { return }
+        await attempt { let _: Named = try await api.patch(item.path, body: MoveBody(key: item.isFolder ? "parent_id" : "folder_id", to: folder), token: token) }
+        if let folder { collapsed.remove(folder) }
+        await load()
+    }
+    private func open(_ file: LibraryFile) async {
+        guard let api, opening == nil else { return }
+        opening = file.id
+        defer { opening = nil }
+        await attempt { preview = try await api.download("/api/files/\(file.id)/raw?download=1", token: token, fallbackName: file.name) }
+    }
+}
+private struct Named: Decodable { let id: String }
+
+// MARK: - Sharing
+
+/// Who a folder or a file is shared with. Its owner brings people in and takes
+/// them out; the others may take themselves out.
+private struct LibraryAccessSheet: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.libraryPeople) private var everyone
+    let item: LibraryItem
+    @State var with: [String]
+    let accent: Color
+    let changed: () async -> Void
+    @State private var busy: String?
+    @State private var removing: DeviceUser?
+    @State private var leaving = false
+    @State private var error: String?
+
+    init(item: LibraryItem, with: [String], accent: Color, changed: @escaping () async -> Void) {
+        self.item = item; _with = State(initialValue: with); self.accent = accent; self.changed = changed
+    }
+    private var red: Color { Color(hex: "b3382c").legible(onDark: theme.isDark) }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(session.localized("library.share_title"))
+                            .font(.scaled(size: 9.5, design: .monospaced)).tracking(1.4).textCase(.uppercase).foregroundStyle(theme.inkMute)
+                        Text(item.name).font(.scaled(size: 21, design: .serif)).foregroundStyle(theme.ink)
+                    }
+                    Spacer()
+                    Button { dismiss() } label: {
+                        Text("OK").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(accent.legible(onDark: theme.isDark))
+                            .frame(minWidth: 44, minHeight: 32).contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                }
+                if item.mine { people } else { theirs }
+                if let error { Text(error).font(.scaled(size: 12)).foregroundStyle(red) }
+            }
+            .padding(20)
+        }
+        .frame(minWidth: 340, idealWidth: 400, minHeight: 320, idealHeight: 420, alignment: .topLeading)
+        .background(theme.surface).presentationBackground(theme.surface)
+        #if os(iOS)
+        .presentationDetents([.medium, .large])
+        #endif
+        .confirmationDialog(session.localized("library.remove_confirm", removing?.displayName ?? "", item.name),
+                            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
+            Button(session.localized("gardens.remove_member"), role: .destructive) {
+                if let m = removing { removing = nil; Task { await set(m.id, in: false) } }
+            }
+        }
+        .confirmationDialog(session.localized("library.leave_confirm", item.name), isPresented: $leaving, titleVisibility: .visible) {
+            Button(session.localized("library.leave"), role: .destructive) {
+                Task { if let me = session.activeUserId, await set(me, in: false) { dismiss() } }
+            }
+        }
+    }
+
+    @ViewBuilder private var people: some View {
+        let all = session.libraryOthers(everyone)
+        if all.isEmpty {
+            Text(session.localized("library.no_one")).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
+        } else {
+            VStack(spacing: 0) {
+                ForEach(all) { m in
+                    row(m)
+                    if m.id != all.last?.id { Rectangle().fill(theme.rule).frame(height: 0.5).padding(.leading, 13) }
+                }
+            }
+            .background(theme.surfaceAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(theme.rule, lineWidth: 0.5))
+            hint(session.localized(item.isFolder ? "library.share_hint_folder" : "library.share_hint_file"))
+        }
+    }
+    @ViewBuilder private var theirs: some View {
+        hint(session.localized("library.owner_hint", session.libraryName(item.ownerId, everyone)))
+        Button { leaving = true } label: {
+            Text(session.localized("library.leave")).font(.scaled(size: 13, weight: .medium)).foregroundStyle(red)
+                .frame(minHeight: TypeScale.scaled(40)).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+    }
+    private func hint(_ s: String) -> some View {
+        Text(s).font(.scaled(size: 12)).lineSpacing(3).foregroundStyle(theme.inkMute).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func row(_ m: DeviceUser) -> some View {
+        let isIn = with.contains(m.id)
+        return HStack(spacing: 11) {
+            UserAvatar(avatarURL: m.avatarURL, serverURL: session.serverURL, initial: String(m.displayName.prefix(1)), color: Color(hex: m.avatarColor), size: 26)
+            Text(m.displayName).font(.scaled(size: 13)).foregroundStyle(theme.ink)
+            Spacer(minLength: 8)
+            if busy == m.id { ProgressView().controlSize(.small) }
+            else {
+                let tint = isIn ? red : accent.legible(onDark: theme.isDark)
+                Button { if isIn { removing = m } else { Task { await set(m.id, in: true) } } } label: {
+                    Text(session.localized(isIn ? "gardens.remove_member" : "gardens.share"))
+                        .font(.scaled(size: 12, weight: .medium)).foregroundStyle(tint)
+                        .padding(.horizontal, 11).padding(.vertical, 5)
+                        .overlay(isIn ? nil : Capsule().strokeBorder(tint, lineWidth: 0.5))
+                        .frame(minHeight: TypeScale.scaled(44)).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(session.localized(isIn ? "gardens.remove_member" : "gardens.share")) \(m.displayName)")
+            }
+        }
+        .padding(.horizontal, 13).frame(minHeight: TypeScale.scaled(46))
+    }
+
+    @discardableResult private func set(_ id: String, in isIn: Bool) async -> Bool {
+        guard let url = session.serverURL else { return false }
+        busy = id; error = nil
+        defer { busy = nil }
+        do {
+            let _: Done = try await APIClient(baseURL: url).post("/api/files/\(item.id)/\(isIn ? "share" : "unshare")", body: MemberBody(member_id: id), token: session.tokenForActiveUser)
+            with.removeAll { $0 == id }
+            if isIn { with.append(id) }
+            await changed()
+            return true
+        } catch { self.error = session.libraryWords(error); return false }
+    }
+}
+
+// MARK: - Moving
+
+private struct LibraryMoveSheet: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.libraryPeople) private var everyone
+    let item: LibraryItem
+    let library: LibraryResponse?
+    let accent: Color
+    let move: (String?) async -> Void
+
+    private struct Place: Identifiable { let id: String; let name: String; let depth: Int }
+    /// Not into itself, nor into a program's folder. What someone else shares
+    /// stays within what they share.
+    private func places(of owner: String?) -> [Place] {
+        let all = (owner == nil ? library?.folders : library?.shared?.folders) ?? []
+        let kids = Dictionary(grouping: all.filter { $0.owner_id == owner && $0.whole != 1 && $0.id != item.id }) { $0.parent_id }
+        var out: [Place] = []
+        func walk(_ up: String?, _ depth: Int) {
+            for f in (kids[up] ?? []).sorted(by: { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) {
+                out.append(Place(id: f.id, name: f.name, depth: depth)); walk(f.id, depth + 1)
+            }
+        }
+        walk(nil, 0)
+        return out
+    }
+    private var others: [String] {
+        item.mine ? Set((library?.shared?.folders ?? []).compactMap(\.owner_id)).sorted { session.libraryName($0, everyone) < session.libraryName($1, everyone) } : []
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    if item.mine { place(nil, session.localized("library.top"), "tray.full", 0) }
+                    ForEach(places(of: item.ownerId)) { p in place(p.id, p.name, "folder", p.depth) }
+                } header: { if !item.mine { Text(session.localized("library.shared_by", session.libraryName(item.ownerId, everyone))) } }
+                ForEach(others, id: \.self) { owner in
+                    Section {
+                        ForEach(places(of: owner)) { p in place(p.id, p.name, "folder", p.depth) }
+                    } header: { Text(session.localized("library.shared_by", session.libraryName(owner, everyone))) }
+                    footer: { Text(session.localized("library.move_note", session.libraryName(owner, everyone))) }
+                }
+            }
+            .navigationTitle(session.localized("library.move_title", item.name))
+            .scrollContentBackground(.hidden).background(theme.surface)
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L("common.cancel")) { dismiss() } } }
+        }
+        .presentationBackground(theme.surface)
+        .frame(minWidth: 340, idealWidth: 420, minHeight: 360, idealHeight: 480)
+    }
+
+    private func place(_ id: String?, _ name: String, _ icon: String, _ depth: Int) -> some View {
+        let here = id == item.up
+        return Button { dismiss(); Task { await move(id) } } label: {
+            HStack(spacing: 8) {
+                Image(systemName: icon).foregroundStyle(theme.inkSoft)
+                Text(name).foregroundStyle(here ? theme.inkMute : theme.ink)
+                Spacer(minLength: 4)
+                if here { Text(session.localized("library.here")).font(.scaled(size: 11)).foregroundStyle(theme.inkMute) }
+            }
+            .font(.scaled(size: 14)).padding(.leading, CGFloat(depth) * 16).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).disabled(here)
+    }
+}
+
+// MARK: - Former versions
+
+private struct LibraryVersion: Decodable, Identifiable {
+    let version: Int; let size_bytes: Int; let author_id: String?; let written_at: String
+    var id: Int { version }
+}
+
+@MainActor private func libraryDay(_ s: String, _ session: SessionStore) -> String {
+    guard let d = parseServerDate(String(s.prefix(19))) else { return s }
+    return d.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Locale(identifier: session.localeIdentifier ?? Locale.preferredLanguages.first ?? "en")))
+}
+
+private struct LibraryVersionsSheet: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.libraryPeople) private var everyone
+    let file: LibraryFile
+    let changed: () async -> Void
+    @State private var versions: [LibraryVersion]?
+    @State private var preview: URL?
+    @State private var error: String?
+    private struct Answer: Decodable { let versions: [LibraryVersion] }
+    private var api: APIClient? { session.serverURL.map { APIClient(baseURL: $0) } }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let error { Text(error).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft) }
+                Section {
+                    ForEach(versions ?? []) { v in
+                        HStack {
+                            Button { Task { await look(v) } } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(libraryDay(v.written_at, session)).font(.scaled(size: 14)).foregroundStyle(theme.ink)
+                                    Text([v.author_id == session.activeUserId ? "" : session.libraryName(v.author_id, everyone), formatBytes(v.size_bytes)].filter { !$0.isEmpty }.joined(separator: " · "))
+                                        .font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
+                                }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                            }.buttonStyle(.plain)
+                            Button(session.localized("library.restore")) { Task { await restore(v) } }.font(.scaled(size: 13)).buttonStyle(.borderless)
+                        }
+                    }
+                    if versions?.isEmpty == true { Text(session.localized("library.versions_none")).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft) }
+                } footer: { Text(session.localized("library.versions_hint")) }
+            }
+            .overlay { if versions == nil, error == nil { ProgressView() } }
+            .navigationTitle(file.name)
+            .scrollContentBackground(.hidden).background(theme.surface)
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L("common.close")) { dismiss() } } }
+        }
+        .presentationBackground(theme.surface)
+        .frame(minWidth: 340, idealWidth: 420, minHeight: 320, idealHeight: 420)
+        .quickLookPreview($preview)
+        .task {
+            do { let a: Answer? = try await api?.get("/api/files/\(file.id)/versions", token: session.tokenForActiveUser); versions = a?.versions }
+            catch { self.error = session.libraryWords(error) }
+        }
+    }
+    private func look(_ v: LibraryVersion) async {
+        do { preview = try await api?.download("/api/files/\(file.id)/raw?download=1&version=\(v.version)", token: session.tokenForActiveUser, fallbackName: file.name) }
+        catch { self.error = session.libraryWords(error) }
+    }
+    private func restore(_ v: LibraryVersion) async {
+        guard let api else { return }
+        do {
+            let _: Named = try await api.post("/api/files/\(file.id)/versions/\(v.version)/restore", body: NoBody(), token: session.tokenForActiveUser)
+            await changed(); dismiss()
+        } catch { self.error = session.libraryWords(error) }
+    }
+}
+
+// MARK: - The trash, and what Maurice arranged
+
+private struct LibraryPastSheet: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.libraryPeople) private var everyone
+    let changed: () async -> Void
+
+    private struct Trashed: Decodable, Identifiable { let kind: String; let id: String; let name: String; let size_bytes: Int; let goes_at: String }
+    private struct Trash: Decodable { let trash: [Trashed] }
+    private struct Arrangement: Decodable, Identifiable { let id: String; let created_at: String; let undone_at: String?; let items: Int }
+    private struct Arrangements: Decodable { let arrangements: [Arrangement] }
+    private struct Undone: Decodable { let undone: Int; let left: [String] }
+
+    @State private var trash: [Trashed]?
+    @State private var arrangements: [Arrangement] = []
+    @State private var emptying = false
+    @State private var undoing: Arrangement?
+    @State private var notice: String?
+    private var api: APIClient? { session.serverURL.map { APIClient(baseURL: $0) } }
+    private var token: String? { session.tokenForActiveUser }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let notice { Text(notice).font(.scaled(size: 13)).foregroundStyle(theme.ink) }
+                Section(session.localized("library.trash")) {
+                    ForEach(trash ?? []) { t in
+                        HStack {
+                            Image(systemName: t.kind == "folder" ? "folder" : "doc").foregroundStyle(theme.inkMute)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(t.name).font(.scaled(size: 14)).foregroundStyle(theme.ink).lineLimit(1).truncationMode(.middle)
+                                Text(session.localized("library.goes_on", libraryDay(t.goes_at, session))).font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute)
+                            }
+                            Spacer(minLength: 6)
+                            Button(session.localized("library.restore")) {
+                                Task { await act { let _: Done = try await $0.post("/api/files/trash/\(t.id)/restore", body: NoBody(), token: token) } }
+                            }.font(.scaled(size: 13)).buttonStyle(.borderless)
+                        }
+                    }
+                    if trash?.isEmpty == true { Text(session.localized("library.trash_none")).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft) }
+                    else if trash != nil { Button(session.localized("library.trash_empty"), role: .destructive) { emptying = true }.font(.scaled(size: 13)) }
+                }
+                if !arrangements.isEmpty {
+                    Section {
+                        ForEach(arrangements) { a in
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(libraryDay(a.created_at, session)).font(.scaled(size: 14)).foregroundStyle(theme.ink)
+                                    Text(session.localized("library.arranged_items", a.items)).font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute)
+                                }
+                                Spacer(minLength: 6)
+                                if a.undone_at != nil { Text(session.localized("library.undone")).font(.scaled(size: 12)).foregroundStyle(theme.inkMute) }
+                                else { Button(session.localized("library.undo")) { undoing = a }.font(.scaled(size: 13)).buttonStyle(.borderless) }
+                            }
+                        }
+                    } header: { Text(session.localized("library.arranged")) } footer: { Text(session.localized("library.arranged_hint")) }
+                }
+            }
+            .overlay { if trash == nil, notice == nil { ProgressView() } }
+            .navigationTitle(session.localized("library.past"))
+            .scrollContentBackground(.hidden).background(theme.surface)
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L("common.close")) { dismiss() } } }
+        }
+        .presentationBackground(theme.surface)
+        .frame(minWidth: 340, idealWidth: 440, minHeight: 360, idealHeight: 520)
+        .task { await load() }
+        .confirmationDialog(session.localized("library.trash_confirm"), isPresented: $emptying, titleVisibility: .visible) {
+            Button(session.localized("library.trash_empty"), role: .destructive) { Task { await act { try await $0.delete("/api/files/trash", token: token) } } }
+        }
+        .confirmationDialog(session.localized("library.undo_confirm"), isPresented: Binding(get: { undoing != nil }, set: { if !$0 { undoing = nil } }), titleVisibility: .visible) {
+            Button(session.localized("library.undo")) {
+                guard let a = undoing else { return }
+                undoing = nil
+                Task {
+                    await act {
+                        let r: Undone = try await $0.post("/api/files/arrangements/\(a.id)/undo", body: NoBody(), token: token)
+                        if !r.left.isEmpty { notice = session.localized("library.undo_left", r.left.prefix(8).joined(separator: ", ")) }
+                    }
+                }
+            }
+        }
+    }
+
+    private func load() async {
+        guard let api else { return }
+        do {
+            let t: Trash = try await api.get("/api/files/trash", token: token)
+            trash = t.trash
+            let a: Arrangements = try await api.get("/api/files/arrangements", token: token)
+            arrangements = a.arrangements
+        } catch { notice = session.libraryWords(error) }
+    }
+    private func act(_ f: (APIClient) async throws -> Void) async {
+        guard let api else { return }
+        notice = nil
+        do { try await f(api) } catch { notice = session.libraryWords(error) }
+        await load(); await changed()
+    }
+}

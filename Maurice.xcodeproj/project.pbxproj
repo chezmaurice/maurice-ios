@@ -19,6 +19,7 @@
 		0B22EE6A0C04549D360A0F6A /* SignupViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1509D682D8F2D0F3F3FF71C0 /* SignupViews.swift */; };
 		0C1A66CADE38CC01896418FF /* HighlightsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F75535101D23DE4637C1908 /* HighlightsView.swift */; };
 		0C8AA4C47364A21032337781 /* HighlightableText.swift in Sources */ = {isa = PBXBuildFile; fileRef = E12171C8EF057AA625592266 /* HighlightableText.swift */; };
+		0CD8B50FD491A5053AB65C29 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08F9493350FDE337661BC04D /* LibraryView.swift */; };
 		0E7FF7906B6E446D403E0BF4 /* BudgetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E426EF47C1F4A6CE4105AA44 /* BudgetStore.swift */; };
 		0EB87CC3D97A0E2B3E1B0EBA /* MauriceHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = 303634998092189E85C0F851 /* MauriceHandoff.swift */; };
 		0F3CC5EA40A9155D51B5A05B /* SharedPairings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BEF1BE313C097BC1441874F /* SharedPairings.swift */; };
@@ -242,6 +243,7 @@
 		E3C10DC76C2CF893DD4DF505 /* ComposerViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A157516CA9C98CE6FB4E293 /* ComposerViews.swift */; };
 		E46E4DFF17DC4D0B545B7189 /* ModelsPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E267E2FE3DFBB12F850E721 /* ModelsPane.swift */; };
 		E4CE3A0BC2A3407353C6CB0C /* ReadingPositionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9D9AD31F24F50073865C938 /* ReadingPositionStore.swift */; };
+		E78AB7DDE469B11733EFD5F7 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08F9493350FDE337661BC04D /* LibraryView.swift */; };
 		E78CBF8AD1BAB6C52C955FFC /* MauriceAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E25B8601617E3F6F41E9101 /* MauriceAPI.swift */; };
 		EAC75DADBFF075757B21BC46 /* SubscriptionViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A902302DDAF91A3A5B2DB9A /* SubscriptionViews.swift */; };
 		EB450FDE172B80A8A5CD7B73 /* DocumentViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 583B88CD51FCB07CA7AC37B0 /* DocumentViews.swift */; };
@@ -353,6 +355,7 @@
 		07574D9148705B3749A5EFE7 /* CarnetNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarnetNotifications.swift; sourceTree = "<group>"; };
 		07FB2A1ED6D4E0B6DC1AE2BB /* GardenAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GardenAPI.swift; sourceTree = "<group>"; };
 		08D257CCC15585C5DBB7B06B /* Dictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Dictation.swift; sourceTree = "<group>"; };
+		08F9493350FDE337661BC04D /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 		0C292CD4B7E393CC90323703 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		0C40E3A8A575BAD3D6141A18 /* popup.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = popup.js; sourceTree = "<group>"; };
 		0CD335EB3BF542EDF13DA17D /* Maurice_iOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Maurice_iOS.entitlements; sourceTree = "<group>"; };
@@ -775,6 +778,7 @@
 				C5ABD3D073D2DB74064F5A13 /* Glass.swift */,
 				DCDEAA0E48CC14C7C18BE8FD /* Hats.swift */,
 				3B5F6F2E3C5F7D8FFDE02630 /* ImportConversationsView.swift */,
+				08F9493350FDE337661BC04D /* LibraryView.swift */,
 				FD148722F24F06001FE66540 /* LifeFactCard.swift */,
 				2C29516B97FBB9A7192F3C3C /* MailEntryViews.swift */,
 				296B89407BF1B0213C4FAA6D /* MailMembersViews.swift */,
@@ -1320,6 +1324,7 @@
 				CAF942F37AE2F3E45A4761D0 /* Hats.swift in Sources */,
 				8A2222E63BE34BE4F1DF490B /* HouseholdMove.swift in Sources */,
 				5B7821ABC8358319D3368DF8 /* ImportConversationsView.swift in Sources */,
+				0CD8B50FD491A5053AB65C29 /* LibraryView.swift in Sources */,
 				90686293A6D77F3679770294 /* LifeFactCard.swift in Sources */,
 				8AB3B2A50070F9F6284347B6 /* MailEntryViews.swift in Sources */,
 				7714123A66551E31FCB21A5B /* MailMembersViews.swift in Sources */,
@@ -1418,6 +1423,7 @@
 				58C19733EBF8E99AB41D71A9 /* Hats.swift in Sources */,
 				CBEC30F2178A81308041A1E0 /* HouseholdMove.swift in Sources */,
 				E0931CFF7A305AC88466021B /* ImportConversationsView.swift in Sources */,
+				E78AB7DDE469B11733EFD5F7 /* LibraryView.swift in Sources */,
 				1C9935AA1A0250C77FB2DD24 /* LifeFactCard.swift in Sources */,
 				B9C297A38FC1BA382055256F /* MailEntryViews.swift in Sources */,
 				B18AD1841F2FF96FAA9C346D /* MailMembersViews.swift in Sources */,
