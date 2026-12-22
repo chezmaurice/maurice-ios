@@ -87,8 +87,11 @@ extension EnvironmentValues {
 
 @MainActor
 extension SessionStore {
-    /// Those a member can share with: everyone but the guests and oneself.
-    func libraryOthers(_ people: [DeviceUser]) -> [DeviceUser] { people.filter { $0.role != "guest" && $0.id != activeUserId } }
+    /// Those a member can share with: everyone but oneself, and of the guests
+    /// those the server says are within reach (an older one shares with none).
+    func libraryOthers(_ people: [DeviceUser]) -> [DeviceUser] {
+        people.filter { $0.id != activeUserId && ($0.reachable ?? ($0.role != "guest")) }
+    }
     func libraryName(_ id: String?, _ people: [DeviceUser]) -> String {
         guard let id else { return "" }
         return people.first { $0.id == id }?.displayName ?? localized("library.someone")
@@ -626,6 +629,10 @@ private struct LibraryAccessSheet: View {
         return HStack(spacing: 11) {
             UserAvatar(avatarURL: m.avatarURL, serverURL: session.serverURL, initial: String(m.displayName.prefix(1)), color: Color(hex: m.avatarColor), size: 26)
             Text(m.displayName).font(.scaled(size: 13)).foregroundStyle(theme.ink)
+            if m.role == "guest" {
+                Text(session.localized("settings.user.guest"))
+                    .font(.scaled(size: 9, design: .monospaced)).tracking(1).foregroundStyle(theme.inkMute)
+            }
             Spacer(minLength: 8)
             if busy == m.id { ProgressView().controlSize(.small) }
             else {

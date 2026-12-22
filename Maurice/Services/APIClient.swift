@@ -804,6 +804,9 @@ struct ServerUser: Decodable, Identifiable {
     /// to it until they have come in (the administrator's list only).
     var email: String? = nil
     var invitation: String? = nil
+    /// Whether the one asking may talk and share files with them. Nil from a
+    /// server from before 22 December 2026.
+    var reachable: Bool? = nil
 }
 
 struct ServerConversation: Decodable, Identifiable {

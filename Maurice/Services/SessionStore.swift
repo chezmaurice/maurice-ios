@@ -875,6 +875,8 @@ struct DeviceUser: Identifiable, Codable, Hashable {
     var avatarURL: String?
     /// Garden slug / login handle (e.g. "candide"); the garden lives at /g/<username>.
     var username: String?
+    /// See `ServerUser.reachable`.
+    var reachable: Bool?
 
     init(from server: ServerUser) {
         self.id = server.id
@@ -884,6 +886,7 @@ struct DeviceUser: Identifiable, Codable, Hashable {
         self.role = server.role
         self.avatarURL = server.avatar_url
         self.username = server.username
+        self.reachable = server.reachable
     }
 
     init(id: String, displayName: String, avatarColor: String, hasPin: Bool, role: String? = nil, avatarURL: String? = nil, username: String? = nil) {
