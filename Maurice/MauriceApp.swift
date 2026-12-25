@@ -64,12 +64,16 @@ struct MauriceApp: App {
                 // maurice://conversations/<id> — the link a note kept from a
                 // conversation carries in the garden, and Carnet's "Reply in
                 // Maurice": opened the way a tapped notification is.
+                // maurice://themes — how the themes moved.
                 // maurice://share — the share extension, with a page waiting
                 // in its inbox for a new conversation.
                 .onOpenURL { url in
                     if url.scheme == "maurice", url.host == "conversations",
                        let id = url.pathComponents.last, id != "/" {
                         NotificationManager.shared.open(id, household: nil)
+                    } else if url.scheme == "maurice", url.host == "themes" {
+                        // Maurice's message about what moved leads to the view.
+                        domains.openList(evolution: true)
                     } else if url.scheme == "maurice", url.host == "share" {
                         #if os(iOS)
                         ShareArrivals.shared.arrived()

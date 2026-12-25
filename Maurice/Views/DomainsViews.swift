@@ -15,6 +15,8 @@ import SwiftUI
 @Observable @MainActor
 final class DomainsState {
     var showList = false
+    /// Open the list on its Evolution tab: Maurice's message leads there.
+    var onEvolution = false
 
     /// The domain being created/edited; nil = editor closed.
     var draft: Maurice?
@@ -23,7 +25,7 @@ final class DomainsState {
     /// The domain whose page (brief) is open; nil = closed.
     var briefFor: Maurice?
 
-    func openList() { showList = true }
+    func openList(evolution: Bool = false) { onEvolution = evolution; showList = true }
 
     func openBrief(_ maurice: Maurice) {
         briefFor = maurice
@@ -340,6 +342,7 @@ struct DomainsListSheet: View {
     @State private var showAllProposals = false
     @State private var showSettled = false
     private let proposalsShown = 5
+    @State private var evolution: EvolutionStore?
 
     private var accent: Color { session.activeDeviceUser?.color ?? .blue }
     /// What was put away — by the member, or by the old six-week rule — and
@@ -349,7 +352,25 @@ struct DomainsListSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
+                if let evolution, evolution.available {
+                    Picker("", selection: Bindable(domains).onEvolution) {
+                        Text(session.localized("evolution.tab.list")).tag(false)
+                        Text(session.localized("evolution.tab.evolution")).tag(true)
+                    }
+                    .pickerStyle(.segmented).labelsHidden()
+                    .padding(.horizontal, 18).padding(.top, 14)
+                }
+                if domains.onEvolution, let evolution, evolution.available {
+                    EvolutionTab(store: evolution, onOpen: { dismiss(); onOpen() }).padding(18)
+                } else {
                 VStack(alignment: .leading, spacing: 8) {
+                    // Too little to find themes in: said here too, with the
+                    // two ways to bring a history.
+                    if evolution?.tooLittle == true {
+                        Text(session.localized("evolution.little.list")).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
+                            .fixedSize(horizontal: false, vertical: true)
+                        EvolutionImportButtons().padding(.bottom, 12)
+                    }
                     if store.domains.isEmpty && store.companions.isEmpty && chat.openProposals.isEmpty {
                         Text(session.localized("domains.empty"))
                             .font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
@@ -451,10 +472,14 @@ struct DomainsListSheet: View {
                     }
                 }
                 .padding(18)
+                }
             }
             .background(theme.surface)
             .navigationDestination(for: DomainProposal.self) { p in
                 ProposalPage(proposal: p)
+            }
+            .navigationDestination(for: EvolutionQuery.self) { q in
+                if let evolution { EvolutionItemsPage(query: q, store: evolution, onOpen: { dismiss(); onOpen() }) }
             }
             .navigationTitle(session.localized("domains.title"))
             #if os(iOS)
@@ -467,8 +492,13 @@ struct DomainsListSheet: View {
             }
         }
         #if os(macOS)
-        .frame(minWidth: 460, idealWidth: 520, minHeight: 420, idealHeight: 600)
+        .frame(minWidth: 460, idealWidth: domains.onEvolution ? 720 : 520, minHeight: 420, idealHeight: domains.onEvolution ? 760 : 600)
         #endif
+        .task {
+            let e = EvolutionStore(session: session)
+            await e.load()
+            evolution = e
+        }
         .task {
             await store.loadOverview()
             // Read the list, then say it was seen: the rows keep their "new"
