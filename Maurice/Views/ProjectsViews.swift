@@ -477,7 +477,7 @@ struct ProjectEditor: View {
                 .padding(18)
             }
             .background(theme.surface)
-            .navigationTitle(session.localized(draft.rawId == nil ? "projects.new" : "project.edit"))
+            .navigationTitle(session.localized(draft.rawId == nil ? "projects.new" : "project.kicker"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             .scrollDismissesKeyboard(.interactively)
