@@ -184,6 +184,7 @@ struct DomainPastille: Identifiable, Equatable {
 /// the domain's page, and binding the conversation to it or taking it out.
 struct DomainPastilles: View {
     @Environment(ChatService.self) private var chat
+    @Environment(ProjectsStore.self) private var projects
     @Environment(MauriceStore.self) private var store
     @Environment(SessionStore.self) private var session
     @Environment(DomainsState.self) private var domains
@@ -224,10 +225,12 @@ struct DomainPastilles: View {
 
     var body: some View {
         let all = Self.mobilised(chat: chat, store: store, session: session)
-        if !all.isEmpty {
+        let project = projects.project(chat.activeConversation?.project_id)
+        if !all.isEmpty || project != nil {
             let shown = Array(all.prefix(max))
             let rest = Array(all.dropFirst(max))
             let row = HStack(spacing: 5) {
+                if let project { ProjectPastille(project: project, size: size) }
                 ForEach(shown) { p in
                     Menu { actions(p) } label: {
                         mark(p).contentShape(Circle())

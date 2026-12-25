@@ -822,6 +822,8 @@ struct ServerConversation: Decodable, Identifiable {
     /// How it came to that domain when not by your hand: "auto" — the night
     /// filed it, and you can take it back.
     var maurice_bound_by: String?
+    /// The member's own project it is filed in (ProjectsStore), beside its theme.
+    var project_id: String?
     /// Provenance; nil = native, "anthropic" = imported from a Claude.ai export.
     let origin: String?
     /// Who opened it: "member" (the default), or "maurice" — a conversation

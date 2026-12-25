@@ -18,6 +18,7 @@ struct ContentView: View {
     @Environment(ChatService.self) private var chat
     @Environment(MauriceStore.self) private var maurices
     @Environment(DomainsState.self) private var domains
+    @Environment(ProjectsStore.self) private var projects
     @Environment(GardensStore.self) private var gardens
     @Environment(BudgetStore.self) private var budget
     @Environment(StoreStore.self) private var store
@@ -170,6 +171,19 @@ struct ContentView: View {
             DomainsListSheet(onOpen: { preferredColumn = .detail })
                 .environment(\.mauriceTheme, theme)
         }
+        .sheet(isPresented: Bindable(projects).showList) {
+            ProjectsListSheet(onOpen: { preferredColumn = .detail }).environment(\.mauriceTheme, theme)
+        }
+        .sheet(item: Bindable(projects).page) { p in
+            ProjectSheet(project: p, onOpen: { preferredColumn = .detail }).environment(\.mauriceTheme, theme)
+        }
+        .sheet(item: Bindable(projects).draft) { p in
+            ProjectEditor(draft: p, session: session) { saved in
+                // Its page follows, once this sheet is gone.
+                Task { try? await Task.sleep(for: .seconds(0.45)); projects.page = saved }
+            }
+            .environment(\.mauriceTheme, theme)
+        }
         .sheet(isPresented: briefBinding) {
             if let domain = domains.briefFor {
                 DomainBriefSheet(maurice: domain, onOpen: { preferredColumn = .detail })
@@ -199,6 +213,7 @@ struct ContentView: View {
                 // A model offered or withdrawn while the app was away: the
                 // pill and its menu follow (they are shown only with a choice).
                 Task { await maurices.refreshModels() }
+                Task { await projects.load() }
             }
         }
         #if os(iOS)

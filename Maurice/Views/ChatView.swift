@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 import SwiftMath
 
 struct ChatView: View {
+    @Environment(ProjectsStore.self) private var projects
     @Environment(ChatService.self) private var chat
     @Environment(SessionStore.self) private var session
     @Environment(AIConsentStore.self) private var aiConsent
@@ -198,7 +199,8 @@ struct ChatView: View {
     /// Whether the bar has pastilles to show (`DomainPastilles`) — asked before
     /// adding the toolbar item, since an empty one still draws its glass.
     private var hasMobilisedDomains: Bool {
-        !DomainPastilles.mobilised(chat: chat, store: maurices, session: session).isEmpty
+        projects.project(chat.activeConversation?.project_id) != nil
+            || !DomainPastilles.mobilised(chat: chat, store: maurices, session: session).isEmpty
     }
 
     #if os(macOS)

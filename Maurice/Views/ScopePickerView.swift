@@ -23,6 +23,7 @@ func isSystemSymbol(_ name: String) -> Bool {
 /// in Settings now, under the profile.
 struct SidebarView: View {
     @Environment(ChatService.self) private var chat
+    @Environment(ProjectsStore.self) private var projects
     @Environment(SessionStore.self) private var session
     @Environment(MauriceStore.self) private var maurices
     @Environment(DomainsState.self) private var domains
@@ -124,6 +125,9 @@ struct SidebarView: View {
                     .padding(.horizontal, 10)
                     .padding(.bottom, 10)
                 }
+            }
+            ProjectsSidebarSection()
+            if !gardens.gardens.isEmpty || projects.available {
                 SidebarSectionHead(label: session.localized("gardens.conversations"))
             }
 
@@ -168,6 +172,7 @@ struct SidebarView: View {
                         }
                         .buttonStyle(.plain)
                         .contextMenu {
+                            ProjectFilingMenu(conversation: convo)
                             Button(role: .destructive) {
                                 Task { await chat.deleteConversation(convo.id) }
                             } label: {
@@ -220,6 +225,10 @@ struct SidebarView: View {
         .toolbar { sidebarToolbar }
         #endif
         .task(id: session.activeUserId) { await gardens.load() }
+        .task(id: "\(session.currentHouseholdId ?? "")/\(session.activeUserId ?? "")") {
+            projects.reset()
+            await projects.load()
+        }
     }
 
     #if os(iOS)

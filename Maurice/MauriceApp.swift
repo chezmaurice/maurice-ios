@@ -20,6 +20,7 @@ struct MauriceApp: App {
     @State private var composer: ComposerStore?
     @State private var maurices: MauriceStore?
     @State private var gardens: GardensStore?
+    @State private var projects: ProjectsStore?
     @State private var domains = DomainsState()
     @State private var budget = BudgetStore()
     /// Started at launch: StoreKit's transaction listener lives in it.
@@ -50,6 +51,7 @@ struct MauriceApp: App {
                 .environment(resolvedComposer)
                 .environment(resolvedMaurices)
                 .environment(resolvedGardens)
+                .environment(resolvedProjects)
                 .environment(domains)
                 .environment(budget)
                 .environment(store)
@@ -127,6 +129,13 @@ struct MauriceApp: App {
         if let existing = maurices { return existing }
         let store = MauriceStore(session: session)
         DispatchQueue.main.async { maurices = store }
+        return store
+    }
+
+    private var resolvedProjects: ProjectsStore {
+        if let existing = projects { return existing }
+        let store = ProjectsStore(session: session)
+        DispatchQueue.main.async { projects = store }
         return store
     }
 

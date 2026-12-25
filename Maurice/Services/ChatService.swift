@@ -457,6 +457,28 @@ final class ChatService {
         }
     }
 
+    /// File a conversation in a project of the member's, or in none (`nil`).
+    @discardableResult
+    func setProject(_ projectId: String?, forConversation id: String) async -> Bool {
+        guard let api, let token else { return false }
+        struct Body: Encodable {
+            let project_id: String?
+            func encode(to encoder: Encoder) throws {
+                var c = encoder.container(keyedBy: CodingKeys.self)
+                try c.encode(project_id, forKey: .project_id)   // an explicit null takes it out
+            }
+            enum CodingKeys: String, CodingKey { case project_id }
+        }
+        do {
+            let _: OkResponse = try await api.patch("/api/conversations/\(id)/project", body: Body(project_id: projectId), token: token)
+            if let i = conversations.firstIndex(where: { $0.id == id }) { conversations[i].project_id = projectId }
+            return true
+        } catch {
+            report(error)
+            return false
+        }
+    }
+
     /// What is bound to a domain; `autoOnly` for what the night filed.
     func domainConversations(_ domainId: String, autoOnly: Bool = false) async -> DomainConversations? {
         guard let api, let token else { return nil }
@@ -775,14 +797,16 @@ final class ChatService {
     /// Create a new conversation, optionally bound to a specialized Maurice.
     /// The plain "+ New" keeps the empty-guard (don't stack empties); starting
     /// *with* a Maurice from the picker passes `force` to always open a fresh one.
-    func createConversation(mauriceId: String? = nil, force: Bool = false) async {
-        if !force { guard !activeConversationIsEmpty else { return } }
-        guard let api, let token else { return }
-        struct NewConvo: Encodable { let maurice_id: String? }
+    /// Whether one was created.
+    @discardableResult
+    func createConversation(mauriceId: String? = nil, projectId: String? = nil, force: Bool = false) async -> Bool {
+        if !force { guard !activeConversationIsEmpty else { return false } }
+        guard let api, let token else { return false }
+        struct NewConvo: Encodable { let maurice_id: String?; let project_id: String? }
         do {
             let convo: ServerConversation = try await api.post(
                 "/api/conversations",
-                body: NewConvo(maurice_id: mauriceId),
+                body: NewConvo(maurice_id: mauriceId, project_id: projectId),
                 token: token,
                 // Answered in milliseconds: past this it has not arrived, and
                 // the question typed behind it is waiting with nothing shown.
@@ -815,8 +839,10 @@ final class ChatService {
                 participants = []
             }
             connectSocket(convo.id)
+            return true
         } catch {
             report(error)
+            return false
         }
     }
 
