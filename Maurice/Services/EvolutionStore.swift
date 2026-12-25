@@ -71,6 +71,8 @@ struct Evolution: Decodable {
     let map: EvolutionMap?
     let changes: [EvolutionChange]?
     let run: EvolutionRun?
+    /// Whether Maurice writes when the themes moved. Nil from a server that does not ask.
+    var letters: Bool?
 }
 
 struct EvolutionItem: Decodable, Identifiable {
@@ -136,6 +138,13 @@ final class EvolutionStore {
     func rename(_ id: String, to name: String) async {
         let (status, _) = await request("PATCH", "/api/themes/\(id)", body: ["name": name])
         if status == 200 { await load() }
+    }
+
+    func setLetters(_ on: Bool) async {
+        let was = evolution?.letters
+        evolution?.letters = on
+        let (status, _) = await request("PUT", "/api/themes/evolution/letters", body: ["on": on])
+        if status != 200 { evolution?.letters = was }
     }
 
     private func request(_ method: String, _ path: String, body: [String: Any]? = nil) async -> (Int, Data?) {

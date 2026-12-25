@@ -1487,6 +1487,10 @@
 "library.share" = "Partilha…";
 "library.share_title" = "Partilha";
 "library.move" = "Mover…";
+"library.keep" = "Guardar…";
+"library.keep_title" = "Onde guardar «%@»?";
+"library.keep_note" = "Fora dos anexos, fica para sempre.";
+"library.attachments.note" = "Os documentos anexados às conversas. Após 30 dias sem mensagens na conversa, vão para o lixo. «Guardar» arruma-os na tua biblioteca.";
 "library.move_title" = "Mover «%@»";
 "library.move_note" = "O que moveres para aqui pertencerá a %@.";
 "library.top" = "Topo da tua biblioteca";
@@ -1602,6 +1606,7 @@
 "evolution.change.split" = "«%@» separou-se de «%@».";
 "evolution.change.merged" = "«%@» juntou-se a «%@».";
 "evolution.rhythm" = "Calculado em %@. Próximo cálculo por volta de %@: mais cedo quando os seus interesses mudam, mais tarde quando são estáveis.";
+"evolution.letters" = "O Maurice escreve-me quando os meus temas mudaram";
 "evolution.rename" = "Mudar o nome";
 "evolution.pending" = "Tem histórico suficiente para ver como os seus temas evoluíram. O Maurice trata disso esta noite; também lho pode pedir agora.";
 "evolution.start" = "Calcular agora";

@@ -555,7 +555,7 @@ final class ComposerStore {
     // MARK: upload (file-at-birth from the composer)
 
     /// Upload bytes to the library (multipart) and return the new file's row.
-    /// `/api/files/upload` is owner-scoped; folderId nil files at the library root.
+    /// `/api/files/upload` is owner-scoped; folderId nil keeps it as an attachment.
     private func uploadFile(name: String, data: Data, folderId: String?) async -> [String: Any]? {
         guard let base, let token, let url = URL(string: base + "/api/files/upload") else { return nil }
         let boundary = "Boundary-\(UUID().uuidString)"
@@ -575,6 +575,12 @@ final class ComposerStore {
             part("Content-Disposition: form-data; name=\"folder_id\"\r\n\r\n")
             part(folderId)
             part("\r\n")
+        } else {
+            // For a conversation, not filed in the library: the server keeps it
+            // apart, in the conversation's folder.
+            part("--\(boundary)\r\n")
+            part("Content-Disposition: form-data; name=\"attachment\"\r\n\r\n")
+            part("1\r\n")
         }
         part("--\(boundary)--\r\n")
         req.httpBody = body
@@ -584,7 +590,7 @@ final class ComposerStore {
     }
 
     /// File a freshly-picked document into the library AND attach it as context
-    /// in one gesture (the "file-at-birth" flow). folderId nil → library root.
+    /// in one gesture (the "file-at-birth" flow). folderId nil → among the attachments.
     func addUploadedFile(name: String, data: Data, folderId: String? = nil) async {
         guard let row = await uploadFile(name: name, data: data, folderId: folderId),
               let id = row["id"] as? String, !id.isEmpty, !has("file-\(id)") else { return }

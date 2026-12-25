@@ -27,6 +27,12 @@ struct LibraryFile: Codable, Identifiable, Equatable {
 /// What others share with the member, a share's root having no parent.
 struct LibraryShared: Codable, Equatable { var folders: [LibraryFolder]; var files: [LibraryFile] }
 struct LibrarySummary: Codable, Equatable { let count: Int; let size_bytes: Int; let quota_bytes: Int }
+/// What is attached to conversations, apart from what the member files: a
+/// folder with one per conversation, and the files that are provisional there.
+struct LibraryAttachments: Codable, Equatable {
+    struct Attached: Codable, Equatable { let conversation_id: String? }
+    let folder_id: String; let folders: [String: String]; let files: [String: Attached]
+}
 struct LibraryResponse: Codable, Equatable {
     var folders: [LibraryFolder]; var files: [LibraryFile]; var summary: LibrarySummary
     /// An item's id to the members it is shared with. Nil from a server from
@@ -34,6 +40,7 @@ struct LibraryResponse: Codable, Equatable {
     /// offered then.
     var shares: [String: [String]]?
     var shared: LibraryShared?
+    var attachments: LibraryAttachments?
     var knowsSharing: Bool { shares != nil }
 }
 
@@ -83,7 +90,7 @@ func formatBytes(_ bytes: Int) -> String {
     return i == 0 ? "\(bytes) B" : String(format: v >= 100 ? "%.0f %@" : "%.1f %@", v, units[i])
 }
 
-private enum LibRowKind { case header(String); case folder(LibraryFolder, count: Int); case file(LibraryFile) }
+private enum LibRowKind { case header(String); case note(String); case folder(LibraryFolder, count: Int); case file(LibraryFile) }
 private struct LibRow: Identifiable { let id: String; let kind: LibRowKind; let depth: Int }
 
 /// The household's members, for the library's screens. Asked of the server:
@@ -124,6 +131,7 @@ struct FilesLibraryView: View {
     @Binding var library: LibraryResponse?
 
     @State private var collapsed: Set<String> = []
+    @State private var folded = false          // the attachments' folder, once
     @State private var showNewFolder = false
     @State private var newFolderIn: String?
     @State private var newFolderName = ""
@@ -231,7 +239,7 @@ struct FilesLibraryView: View {
             LibraryAccessSheet(item: item, with: library?.shares?[item.id] ?? [], accent: accent) { await load() }
         }
         .sheet(item: $moving) { item in
-            LibraryMoveSheet(item: item, library: library, accent: accent) { to in await move(item, to: to) }
+            LibraryMoveSheet(item: item, library: library, accent: accent, keeping: isProvisional(item)) { to in await move(item, to: to) }
         }
         .sheet(item: $versionsOf) { file in LibraryVersionsSheet(file: file) { await load() } }
         .sheet(isPresented: $showPast) { LibraryPastSheet { await load() } }
@@ -334,7 +342,10 @@ struct FilesLibraryView: View {
             for f in folders[up] ?? [] where f.owner_id == owner {
                 let count = (folders[f.id]?.count ?? 0) + (files[f.id]?.count ?? 0)
                 out.append(LibRow(id: f.id, kind: .folder(f, count: count), depth: depth))
-                if !collapsed.contains(f.id) { walk(f.id, depth + 1, owner: owner) }
+                if !collapsed.contains(f.id) {
+                    if f.id == lib.attachments?.folder_id { out.append(LibRow(id: "note-\(f.id)", kind: .note(session.localized("library.attachments.note")), depth: depth + 1)) }
+                    walk(f.id, depth + 1, owner: owner)
+                }
             }
             for f in files[up] ?? [] where f.owner_id == owner { out.append(LibRow(id: f.id, kind: .file(f), depth: depth)) }
         }
@@ -356,6 +367,11 @@ struct FilesLibraryView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 6).padding(.top, 14).padding(.bottom, 4)
                 .accessibilityAddTraits(.isHeader)
+        case .note(let words):
+            Text(words)
+                .font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute).fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, CGFloat(row.depth) * 16).padding(.horizontal, 6).padding(.bottom, 6)
         case .folder(let f, let count):
             let item = LibraryItem(f)
             let targeted = dropFolderId == f.id
@@ -365,7 +381,7 @@ struct FilesLibraryView: View {
                         Image(systemName: collapsed.contains(f.id) ? "chevron.right" : "chevron.down")
                             .font(.scaled(size: 9, weight: .semibold)).foregroundStyle(theme.inkMute).frame(width: 12)
                             .opacity(count == 0 ? 0 : 1)
-                        Image(systemName: item.whole ? "shippingbox" : item.closed == true ? "lock" : "folder").font(.scaled(size: 12)).foregroundStyle(targeted ? accent : theme.inkSoft)
+                        Image(systemName: item.whole ? "shippingbox" : item.closed == true ? "lock" : f.id == library?.attachments?.folder_id ? "paperclip" : "folder").font(.scaled(size: 12)).foregroundStyle(targeted ? accent : theme.inkSoft)
                         Text(f.name).font(.scaled(size: 13, weight: .medium)).foregroundStyle(theme.ink).lineLimit(1)
                             .accessibilityHint(item.closed == true ? session.localized("library.closed") : "")
                         Spacer(minLength: 4)
@@ -454,12 +470,15 @@ struct FilesLibraryView: View {
             Button { importInto = item.id; showImporter = true } label: { Label(session.localized("library.add_here"), systemImage: "arrow.up.doc") }
             Button { newFolderIn = item.id; newFolderName = ""; showNewFolder = true } label: { Label(session.localized("library.new_here"), systemImage: "folder.badge.plus") }
         }
+        if isProvisional(item) {
+            Button { moving = item } label: { Label(session.localized("library.keep"), systemImage: "tray.and.arrow.down") }
+        }
         if sharing, item.mine || item.isShareRoot {
             Button { self.sharing = item; Task { await loadPeople() } } label: { Label(session.localized("library.share"), systemImage: "person.2") }
         }
         if !item.isShareRoot {
             Button { startRename(item) } label: { Label(session.localized("settings.files.rename"), systemImage: "pencil") }
-            Button { moving = item } label: { Label(session.localized("library.move"), systemImage: "folder") }
+            if !isProvisional(item) { Button { moving = item } label: { Label(session.localized("library.move"), systemImage: "folder") } }
         }
         if item.mine, !item.whole, let closed = item.closed {
             Button { Task { await close(item, !closed) } } label: {
@@ -473,6 +492,12 @@ struct FilesLibraryView: View {
             Divider()
             Button(role: .destructive) { Task { await remove(item) } } label: { Label(session.localized(sharing ? "library.to_trash" : "sidebar.delete"), systemImage: "trash") }
         }
+    }
+
+    /// Attached to a conversation, itself or the folder of one, and not kept yet.
+    private func isProvisional(_ item: LibraryItem) -> Bool {
+        guard item.mine, let a = library?.attachments else { return false }
+        return item.isFolder ? a.folders[item.id] != nil && item.up == a.folder_id : a.files[item.id] != nil
     }
 
     private func extTag(_ file: LibraryFile) -> some View {
@@ -491,6 +516,8 @@ struct FilesLibraryView: View {
     private func load() async {
         guard let api, let resp: LibraryResponse = try? await api.get("/api/files", token: token) else { return }
         // Unmoved, it is left alone: an open menu is not redrawn under a finger.
+        // What comes and goes by itself is not laid out unasked.
+        if !folded, let a = resp.attachments { collapsed.insert(a.folder_id); folded = true }
         if library != resp { library = resp }
         // Again when someone unknown shares something: they have just joined.
         let known = Set(people.map(\.id)), owners = Set((resp.shared?.folders.compactMap(\.owner_id) ?? []) + (resp.shared?.files.compactMap(\.owner_id) ?? []))
@@ -798,6 +825,8 @@ private struct LibraryMoveSheet: View {
     let item: LibraryItem
     let library: LibraryResponse?
     let accent: Color
+    /// Taking an attachment out of where it would not stay: that folder is no place for it.
+    var keeping = false
     let move: (String?) async -> Void
 
     private struct Place: Identifiable { let id: String; let name: String; let depth: Int }
@@ -805,7 +834,7 @@ private struct LibraryMoveSheet: View {
     /// stays within what they share.
     private func places(of owner: String?) -> [Place] {
         let all = (owner == nil ? library?.folders : library?.shared?.folders) ?? []
-        let kids = Dictionary(grouping: all.filter { $0.owner_id == owner && $0.whole != 1 && $0.id != item.id }) { $0.parent_id }
+        let kids = Dictionary(grouping: all.filter { $0.owner_id == owner && $0.whole != 1 && $0.id != item.id && !(keeping && $0.id == library?.attachments?.folder_id) }) { $0.parent_id }
         var out: [Place] = []
         func walk(_ up: String?, _ depth: Int) {
             for f in (kids[up] ?? []).sorted(by: { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) {
@@ -825,7 +854,7 @@ private struct LibraryMoveSheet: View {
                 Section {
                     if item.mine { place(nil, session.localized("library.top"), "tray.full", 0) }
                     ForEach(places(of: item.ownerId)) { p in place(p.id, p.name, "folder", p.depth) }
-                } header: { if !item.mine { Text(session.localized("library.shared_by", session.libraryName(item.ownerId, everyone))) } }
+                } header: { if keeping { Text(session.localized("library.keep_note")).textCase(nil) } else if !item.mine { Text(session.localized("library.shared_by", session.libraryName(item.ownerId, everyone))) } }
                 ForEach(others, id: \.self) { owner in
                     Section {
                         ForEach(places(of: owner)) { p in place(p.id, p.name, "folder", p.depth) }
@@ -833,7 +862,7 @@ private struct LibraryMoveSheet: View {
                     footer: { Text(session.localized("library.move_note", session.libraryName(owner, everyone))) }
                 }
             }
-            .navigationTitle(session.localized("library.move_title", item.name))
+            .navigationTitle(session.localized(keeping ? "library.keep_title" : "library.move_title", item.name))
             .scrollContentBackground(.hidden).background(theme.surface)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

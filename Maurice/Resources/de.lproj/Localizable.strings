@@ -1499,6 +1499,10 @@
 "library.share" = "Freigabe…";
 "library.share_title" = "Freigabe";
 "library.move" = "Bewegen…";
+"library.keep" = "Behalten…";
+"library.keep_title" = "Wo „%@“ behalten?";
+"library.keep_note" = "Außerhalb der Anhänge bleibt es dauerhaft.";
+"library.attachments.note" = "Dokumente, die du an Gespräche angehängt hast. Nach 30 Tagen ohne Nachricht im Gespräch kommen sie in den Papierkorb. „Behalten“ legt sie in deiner Bibliothek ab.";
 "library.move_title" = "„%@“ bewegen";
 "library.move_note" = "Was du hierher bewegst, gehört dann %@.";
 "library.top" = "Oberste Ebene deiner Bibliothek";
@@ -1614,6 +1618,7 @@
 "evolution.change.split" = "„%@“ hat sich von „%@“ gelöst.";
 "evolution.change.merged" = "„%@“ ist in „%@“ aufgegangen.";
 "evolution.rhythm" = "Berechnet am %@. Nächste Berechnung um den %@: früher, wenn sich Ihre Interessen bewegen, später, wenn sie stabil sind.";
+"evolution.letters" = "Maurice schreibt mir, wenn sich meine Themen verändert haben";
 "evolution.rename" = "Umbenennen";
 "evolution.pending" = "Ihr Verlauf reicht aus, um zu sehen, wie sich Ihre Themen entwickelt haben. Maurice erledigt das heute Nacht; Sie können ihn auch jetzt darum bitten.";
 "evolution.start" = "Jetzt berechnen";

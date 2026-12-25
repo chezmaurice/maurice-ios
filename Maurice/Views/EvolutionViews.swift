@@ -371,6 +371,12 @@ struct EvolutionTab: View {
                 Text(String(format: session.localized("evolution.rhythm"), at.formatted(date: .abbreviated, time: .omitted), next.formatted(date: .abbreviated, time: .omitted)))
                     .font(.scaled(size: 12)).foregroundStyle(theme.inkMute).fixedSize(horizontal: false, vertical: true)
             }
+            if let letters = store.evolution?.letters {
+                Toggle(isOn: Binding(get: { letters }, set: { on in Task { await store.setLetters(on) } })) {
+                    Text(session.localized("evolution.letters")).font(.scaled(size: 13)).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
+                }
+                .toggleStyle(.switch)
+            }
         }
         .onAppear {
             if !placed { step = Double(quarters.count); placed = true }

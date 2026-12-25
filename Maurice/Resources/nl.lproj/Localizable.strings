@@ -1500,6 +1500,10 @@
 "library.share" = "Delen…";
 "library.share_title" = "Delen";
 "library.move" = "Verplaatsen…";
+"library.keep" = "Bewaren…";
+"library.keep_title" = "Waar ‘%@’ bewaren?";
+"library.keep_note" = "Buiten de bijlagen blijft het voorgoed.";
+"library.attachments.note" = "Documenten die bij gesprekken zijn gevoegd. Na 30 dagen zonder bericht in het gesprek gaan ze naar de prullenbak. ‘Bewaren’ zet ze in je bibliotheek.";
 "library.move_title" = "‘%@’ verplaatsen";
 "library.move_note" = "Wat je hierheen verplaatst, is daarna van %@.";
 "library.top" = "Bovenaan je bibliotheek";
@@ -1615,6 +1619,7 @@
 "evolution.change.split" = "‘%@’ heeft zich losgemaakt van ‘%@’.";
 "evolution.change.merged" = "‘%@’ is opgegaan in ‘%@’.";
 "evolution.rhythm" = "Berekend op %@. Volgende berekening rond %@: eerder als uw interesses bewegen, later als ze stabiel zijn.";
+"evolution.letters" = "Maurice schrijft mij als mijn thema’s verschoven zijn";
 "evolution.rename" = "Naam wijzigen";
 "evolution.pending" = "U hebt genoeg geschiedenis om te zien hoe uw thema’s zich ontwikkelden. Maurice doet het vannacht; u kunt het hem ook nu vragen.";
 "evolution.start" = "Nu berekenen";

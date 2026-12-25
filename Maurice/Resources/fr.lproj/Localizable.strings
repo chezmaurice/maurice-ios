@@ -1499,6 +1499,10 @@
 "library.share" = "Partage…";
 "library.share_title" = "Partage";
 "library.move" = "Déplacer…";
+"library.keep" = "Garder…";
+"library.keep_title" = "Où garder « %@ » ?";
+"library.keep_note" = "Sorti des pièces jointes, il reste pour de bon.";
+"library.attachments.note" = "Les documents joints à vos conversations. Après 30 jours sans message dans la conversation, ils partent à la corbeille. « Garder » les range dans votre bibliothèque.";
 "library.move_title" = "Déplacer « %@ »";
 "library.move_note" = "Ce que vous déplacez ici appartiendra à %@.";
 "library.top" = "En haut de votre bibliothèque";
@@ -1614,6 +1618,7 @@
 "evolution.change.split" = "« %@ » s’est détaché de « %@ ».";
 "evolution.change.merged" = "« %@ » a rejoint « %@ ».";
 "evolution.rhythm" = "Calculé le %@. Prochain calcul vers le %@ : plus tôt quand vos centres d’intérêt bougent, plus tard quand ils sont stables.";
+"evolution.letters" = "Maurice m’écrit quand mes thèmes ont bougé";
 "evolution.rename" = "Renommer";
 "evolution.pending" = "Vous avez assez d’historique pour voir comment vos thèmes ont évolué. Maurice s’en occupe la nuit prochaine ; vous pouvez aussi le lui demander maintenant.";
 "evolution.start" = "Calculer maintenant";

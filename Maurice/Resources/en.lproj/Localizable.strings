@@ -1499,6 +1499,10 @@
 "library.share" = "Sharing…";
 "library.share_title" = "Sharing";
 "library.move" = "Move…";
+"library.keep" = "Keep…";
+"library.keep_title" = "Keep “%@” where?";
+"library.keep_note" = "Taken out of the attachments, it stays for good.";
+"library.attachments.note" = "Documents attached to a conversation. After 30 days without a message there, they go to the trash. “Keep” files them in your library.";
 "library.move_title" = "Move “%@”";
 "library.move_note" = "What you move here will belong to %@.";
 "library.top" = "Top of your library";
@@ -1614,6 +1618,7 @@
 "evolution.change.split" = "“%@” broke away from “%@”.";
 "evolution.change.merged" = "“%@” joined “%@”.";
 "evolution.rhythm" = "Calculated on %@. Next around %@: sooner when your interests move, later when they are stable.";
+"evolution.letters" = "Maurice writes to me when my themes have moved";
 "evolution.rename" = "Rename";
 "evolution.pending" = "You have enough history to see how your themes evolved. Maurice will do it tonight; you can also ask now.";
 "evolution.start" = "Calculate now";
