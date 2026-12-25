@@ -109,7 +109,8 @@ struct EvolutionBoard: View {
                         .buttonStyle(.plain)
                         .allowsHitTesting(onTap != nil)
                         .frame(width: max(0, r.width - 2), height: max(0, r.height - 2))
-                        .background(tile.tint)
+                        // The lighter tints of a theme are cut with white, on a dark screen too.
+                        .background(tile.tint).background(.white)
                         .clipShape(RoundedRectangle(cornerRadius: 4))
                         .opacity(share > 0 ? 1 : 0)
                         .offset(x: r.minX + 1, y: r.minY + 1)
@@ -282,6 +283,8 @@ struct EvolutionTab: View {
     @State private var layers: Set<Int> = [0, 1]
     @State private var renaming: (id: String, name: String)?
     @State private var starting = false
+    /// The items to show, from a tile of the board.
+    @State private var asked: EvolutionQuery?
 
     var body: some View {
         Group {
@@ -291,6 +294,7 @@ struct EvolutionTab: View {
             default: EvolutionTooLittle(history: store.evolution?.history)
             }
         }
+        .navigationDestination(item: $asked) { EvolutionItemsPage(query: $0, store: store, onOpen: onOpen) }
         .task(id: store.evolution?.state) { await store.follow() }
         .task(id: playing) { await play() }
         .alert(session.localized("evolution.rename"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
@@ -408,9 +412,10 @@ struct EvolutionTab: View {
                 Text(t.text).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
         }
-        EvolutionBoard(tiles: tiles, period: period, onTap: opened == nil ? { tile in
-            withAnimation(still ? nil : .easeInOut(duration: 0.25)) { open = tile.id }
-        } : nil)
+        EvolutionBoard(tiles: tiles, period: period) { tile in
+            if opened != nil { asked = query(tile.name, node: tile.id) }
+            else { withAnimation(still ? nil : .easeInOut(duration: 0.25)) { open = tile.id } }
+        }
         .frame(height: 330)
         Text(session.localized("evolution.board_hint")).font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
             .fixedSize(horizontal: false, vertical: true)
