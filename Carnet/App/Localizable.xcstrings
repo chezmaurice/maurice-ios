@@ -3720,43 +3720,43 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lies sie noch einmal: Maurice hat darin vielleicht deine Post oder deine Bereiche zitiert."
+            "value": "Lies sie noch einmal: Maurice hat darin vielleicht deine Post oder deine Themen zitiert."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Read them again: Maurice may have quoted your mail or your domains."
+            "value": "Read them again: Maurice may have quoted your mail or your themes."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reléelas: Maurice puede haber citado tu correo o tus ámbitos."
+            "value": "Reléelas: Maurice puede haber citado tu correo o tus temas."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Relisez-les : Maurice a pu y citer votre courrier ou vos domaines."
+            "value": "Relisez-les : Maurice a pu y citer votre courrier ou vos thèmes."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rileggile: Maurice potrebbe avervi citato la tua posta o i tuoi ambiti."
+            "value": "Rileggile: Maurice potrebbe avervi citato la tua posta o i tuoi temi."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lees ze nog eens: Maurice kan er je post of je domeinen in hebben geciteerd."
+            "value": "Lees ze nog eens: Maurice kan er je post of je thema’s in hebben geciteerd."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Releia-as: o Maurice pode ter citado o seu correio ou os seus domínios."
+            "value": "Releia-as: o Maurice pode ter citado o seu correio ou os seus temas."
           }
         }
       }
@@ -10724,43 +10724,43 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In keinem Bereich"
+            "value": "In keinem Thema"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In no domain"
+            "value": "In no theme"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En ningún dominio"
+            "value": "En ningún tema"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dans aucun domaine"
+            "value": "Dans aucun thème"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "In nessun dominio"
+            "value": "In nessun tema"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "In geen domein"
+            "value": "In geen thema"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Em nenhum domínio"
+            "value": "Em nenhum tema"
           }
         }
       }
@@ -10912,43 +10912,43 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein Bereich"
+            "value": "Kein Thema"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No domain"
+            "value": "No theme"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ningún dominio"
+            "value": "Ningún tema"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun domaine"
+            "value": "Aucun thème"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessun dominio"
+            "value": "Nessun tema"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geen domein"
+            "value": "Geen thema"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nenhum domínio"
+            "value": "Nenhum tema"
           }
         }
       }
@@ -15189,43 +15189,43 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die nächtliche Arbeit mit denselben Daten: Zusammenfassungen, Bereiche, gemerkte Fakten"
+            "value": "Die nächtliche Arbeit mit denselben Daten: Zusammenfassungen, Themen, gemerkte Fakten"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The work done at night from the same data: summaries, domains, facts Maurice keeps"
+            "value": "The work done at night from the same data: summaries, themes, facts Maurice keeps"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El trabajo nocturno hecho con los mismos datos: resúmenes, dominios, hechos recordados"
+            "value": "El trabajo nocturno hecho con los mismos datos: resúmenes, temas, hechos recordados"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le travail de nuit fait à partir des mêmes données : résumés, domaines, faits retenus"
+            "value": "Le travail de nuit fait à partir des mêmes données : résumés, thèmes, faits retenus"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il lavoro notturno fatto sugli stessi dati: riassunti, domini, fatti ricordati"
+            "value": "Il lavoro notturno fatto sugli stessi dati: riassunti, temi, fatti ricordati"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Het nachtwerk op basis van dezelfde gegevens: samenvattingen, domeinen, onthouden feiten"
+            "value": "Het nachtwerk op basis van dezelfde gegevens: samenvattingen, thema’s, onthouden feiten"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O trabalho noturno feito com os mesmos dados: resumos, domínios, factos guardados"
+            "value": "O trabalho noturno feito com os mesmos dados: resumos, temas, factos guardados"
           }
         }
       }
@@ -22474,43 +22474,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Domains"
+            "value": "Themes"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Domaines"
+            "value": "Thèmes"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bereiche"
+            "value": "Themen"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ambiti"
+            "value": "Temi"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ámbitos"
+            "value": "Temas"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Domeinen"
+            "value": "Thema’s"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Domínios"
+            "value": "Temas"
           }
         }
       }
@@ -27973,43 +27973,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maurice forgets what he kept on this domain. The next night, or Rewrite now, writes a fresh one."
+            "value": "Maurice forgets what he kept on this theme. The next night, or Rewrite now, writes a fresh one."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maurice oublie ce qu’il retenait de ce domaine. La nuit suivante, ou « Réécrire maintenant », en écrit un neuf."
+            "value": "Maurice oublie ce qu’il retenait de ce thème. La nuit suivante, ou « Réécrire maintenant », en écrit un neuf."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maurice vergisst, was er zu diesem Bereich festgehalten hat. Die nächste Nacht oder „Jetzt neu schreiben“ schreibt ein neues."
+            "value": "Maurice vergisst, was er zu diesem Thema festgehalten hat. Die nächste Nacht oder „Jetzt neu schreiben“ schreibt ein neues."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maurice dimentica ciò che teneva su questo dominio. La notte successiva, o «Riscrivi ora», ne scrive uno nuovo."
+            "value": "Maurice dimentica ciò che teneva su questo tema. La notte successiva, o «Riscrivi ora», ne scrive uno nuovo."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maurice olvida lo que guardaba sobre este dominio. La noche siguiente, o «Reescribir ahora», escribe uno nuevo."
+            "value": "Maurice olvida lo que guardaba sobre este tema. La noche siguiente, o «Reescribir ahora», escribe uno nuevo."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maurice vergeet wat hij over dit domein bijhield. De volgende nacht, of ‘Nu herschrijven’, schrijft een nieuw."
+            "value": "Maurice vergeet wat hij over dit thema bijhield. De volgende nacht, of ‘Nu herschrijven’, schrijft een nieuw."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Maurice esquece o que guardava sobre este domínio. A noite seguinte, ou «Reescrever agora», escreve um novo."
+            "value": "O Maurice esquece o que guardava sobre este tema. A noite seguinte, ou «Reescrever agora», escreve um novo."
           }
         }
       }
@@ -28020,43 +28020,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Domain"
+            "value": "Theme"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Domaine"
+            "value": "Thème"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bereich"
+            "value": "Thema"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dominio"
+            "value": "Tema"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dominio"
+            "value": "Tema"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Domein"
+            "value": "Thema"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Domínio"
+            "value": "Tema"
           }
         }
       }
@@ -28302,43 +28302,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No brief yet. The night writes one when the domain has been talked about, or Rewrite now asks for it."
+            "value": "No brief yet. The night writes one when the theme has been talked about, or Rewrite now asks for it."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pas encore de cahier. La nuit en écrit un quand on a parlé du domaine, ou « Réécrire maintenant » le demande."
+            "value": "Pas encore de cahier. La nuit en écrit un quand on a parlé du thème, ou « Réécrire maintenant » le demande."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch kein Heft. Die Nacht schreibt eines, sobald über den Bereich gesprochen wurde, oder „Jetzt neu schreiben“ fordert es an."
+            "value": "Noch kein Heft. Die Nacht schreibt eines, sobald über das Thema gesprochen wurde, oder „Jetzt neu schreiben“ fordert es an."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessun quaderno ancora. La notte ne scrive uno quando si è parlato del dominio, oppure «Riscrivi ora» lo richiede."
+            "value": "Nessun quaderno ancora. La notte ne scrive uno quando si è parlato del tema, oppure «Riscrivi ora» lo richiede."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay cuaderno. La noche escribe uno cuando se ha hablado del dominio, o «Reescribir ahora» lo pide."
+            "value": "Aún no hay cuaderno. La noche escribe uno cuando se ha hablado del tema, o «Reescribir ahora» lo pide."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nog geen schrift. De nacht schrijft er een zodra er over het domein is gepraat, of ‘Nu herschrijven’ vraagt erom."
+            "value": "Nog geen schrift. De nacht schrijft er een zodra er over het thema is gepraat, of ‘Nu herschrijven’ vraagt erom."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ainda não há caderno. A noite escreve um quando se falou do domínio, ou «Reescrever agora» pede-o."
+            "value": "Ainda não há caderno. A noite escreve um quando se falou do tema, ou «Reescrever agora» pede-o."
           }
         }
       }
@@ -28349,43 +28349,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Write what Maurice should keep on this domain — or leave it to the night."
+            "value": "Write what Maurice should keep on this theme — or leave it to the night."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Écrivez ce que Maurice doit retenir de ce domaine — ou laissez faire la nuit."
+            "value": "Écrivez ce que Maurice doit retenir de ce thème — ou laissez faire la nuit."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schreib, was Maurice zu diesem Bereich behalten soll — oder überlass es der Nacht."
+            "value": "Schreib, was Maurice zu diesem Thema behalten soll — oder überlass es der Nacht."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scrivi ciò che Maurice deve tenere su questo dominio — o lascialo alla notte."
+            "value": "Scrivi ciò che Maurice deve tenere su questo tema — o lascialo alla notte."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escribe lo que Maurice debe guardar sobre este dominio — o déjaselo a la noche."
+            "value": "Escribe lo que Maurice debe guardar sobre este tema — o déjaselo a la noche."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schrijf wat Maurice over dit domein moet bijhouden — of laat het aan de nacht over."
+            "value": "Schrijf wat Maurice over dit thema moet bijhouden — of laat het aan de nacht over."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escreva o que o Maurice deve guardar sobre este domínio — ou deixe-o à noite."
+            "value": "Escreva o que o Maurice deve guardar sobre este tema — ou deixe-o à noite."
           }
         }
       }
@@ -28584,43 +28584,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erased. Maurice keeps nothing on this domain now."
+            "value": "Erased. Maurice keeps nothing on this theme now."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Effacé. Maurice ne retient plus rien de ce domaine."
+            "value": "Effacé. Maurice ne retient plus rien de ce thème."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gelöscht. Maurice behält jetzt nichts zu diesem Bereich."
+            "value": "Gelöscht. Maurice behält jetzt nichts zu diesem Thema."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cancellato. Ora Maurice non tiene nulla su questo dominio."
+            "value": "Cancellato. Ora Maurice non tiene nulla su questo tema."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Borrado. Maurice ya no guarda nada sobre este dominio."
+            "value": "Borrado. Maurice ya no guarda nada sobre este tema."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gewist. Maurice houdt nu niets meer over dit domein bij."
+            "value": "Gewist. Maurice houdt nu niets meer over dit thema bij."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apagado. O Maurice já não guarda nada sobre este domínio."
+            "value": "Apagado. O Maurice já não guarda nada sobre este tema."
           }
         }
       }
@@ -29101,43 +29101,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Domains"
+            "value": "Themes"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Domaines"
+            "value": "Thèmes"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bereiche"
+            "value": "Themen"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Domini"
+            "value": "Temi"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dominios"
+            "value": "Temas"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Domeinen"
+            "value": "Thema’s"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Domínios"
+            "value": "Temas"
           }
         }
       }
@@ -29195,43 +29195,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing here yet. A domain is a part of your life Maurice follows, with a brief he keeps on it; domains are made in the Maurice app until Maurice proposes them himself."
+            "value": "Nothing here yet. A theme is a part of your life Maurice follows, with a brief he keeps on it; themes are made in the Maurice app until Maurice proposes them himself."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rien ici pour l’instant. Un domaine est un pan de votre vie que Maurice suit, avec un cahier qu’il tient dessus ; les domaines se créent dans l’app Maurice, en attendant que Maurice les propose lui-même."
+            "value": "Rien ici pour l’instant. Un thème est un pan de votre vie que Maurice suit, avec un cahier qu’il tient dessus ; les thèmes se créent dans l’app Maurice, en attendant que Maurice les propose lui-même."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch nichts hier. Ein Bereich ist ein Teil deines Lebens, den Maurice verfolgt, mit einem Heft, das er dazu führt; Bereiche werden in der Maurice-App angelegt, bis Maurice sie selbst vorschlägt."
+            "value": "Noch nichts hier. Ein Thema ist ein Teil deines Lebens, den Maurice verfolgt, mit einem Heft, das er dazu führt; Themen werden in der Maurice-App angelegt, bis Maurice sie selbst vorschlägt."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ancora niente qui. Un dominio è una parte della tua vita che Maurice segue, con un quaderno che tiene su di essa; i domini si creano nell’app Maurice, finché Maurice non li proporrà da sé."
+            "value": "Ancora niente qui. Un tema è una parte della tua vita che Maurice segue, con un quaderno che tiene su di essa; i temi si creano nell’app Maurice, finché Maurice non li proporrà da sé."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay nada. Un dominio es una parte de tu vida que Maurice sigue, con un cuaderno que lleva sobre ella; los dominios se crean en la app Maurice hasta que Maurice los proponga él mismo."
+            "value": "Aún no hay nada. Un tema es una parte de tu vida que Maurice sigue, con un cuaderno que lleva sobre ella; los temas se crean en la app Maurice hasta que Maurice los proponga él mismo."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hier staat nog niets. Een domein is een deel van je leven dat Maurice volgt, met een schrift dat hij erover bijhoudt; domeinen maak je in de Maurice-app, tot Maurice ze zelf voorstelt."
+            "value": "Hier staat nog niets. Een thema is een deel van je leven dat Maurice volgt, met een schrift dat hij erover bijhoudt; thema’s maak je in de Maurice-app, tot Maurice ze zelf voorstelt."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ainda não há nada aqui. Um domínio é uma parte da sua vida que o Maurice acompanha, com um caderno que mantém sobre ela; os domínios criam-se na app Maurice, até que o Maurice os proponha ele próprio."
+            "value": "Ainda não há nada aqui. Um tema é uma parte da sua vida que o Maurice acompanha, com um caderno que mantém sobre ela; os temas criam-se na app Maurice, até que o Maurice os proponha ele próprio."
           }
         }
       }
@@ -29336,43 +29336,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A brief is what Maurice keeps on a domain and reads in every conversation you have alone with him. Correct it, and that is what he reads from the next turn on. A reading companion follows one book at your reading position; its conversation lives in the Maurice app."
+            "value": "A brief is what Maurice keeps on a theme and reads in every conversation you have alone with him. Correct it, and that is what he reads from the next turn on. A reading companion follows one book at your reading position; its conversation lives in the Maurice app."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un cahier, c’est ce que Maurice retient d’un domaine et lit dans chaque conversation que vous avez seul avec lui. Corrigez-le : c’est ce qu’il lira dès le tour suivant. Un compagnon de lecture suit un livre là où vous en êtes ; sa conversation vit dans l’app Maurice."
+            "value": "Un cahier, c’est ce que Maurice retient d’un thème et lit dans chaque conversation que vous avez seul avec lui. Corrigez-le : c’est ce qu’il lira dès le tour suivant. Un compagnon de lecture suit un livre là où vous en êtes ; sa conversation vit dans l’app Maurice."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Heft ist, was Maurice zu einem Bereich behält und in jedem Gespräch liest, das du allein mit ihm führst. Korrigier es, und genau das liest er ab der nächsten Antwort. Ein Lesebegleiter folgt einem Buch an deiner Lesestelle; sein Gespräch lebt in der Maurice-App."
+            "value": "Ein Heft ist, was Maurice zu einem Thema behält und in jedem Gespräch liest, das du allein mit ihm führst. Korrigier es, und genau das liest er ab der nächsten Antwort. Ein Lesebegleiter folgt einem Buch an deiner Lesestelle; sein Gespräch lebt in der Maurice-App."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un quaderno è ciò che Maurice tiene su un dominio e legge in ogni conversazione che hai da solo con lui. Correggilo, ed è ciò che leggerà dal turno successivo. Un compagno di lettura segue un libro al punto in cui sei arrivato; la sua conversazione vive nell’app Maurice."
+            "value": "Un quaderno è ciò che Maurice tiene su un tema e legge in ogni conversazione che hai da solo con lui. Correggilo, ed è ciò che leggerà dal turno successivo. Un compagno di lettura segue un libro al punto in cui sei arrivato; la sua conversazione vive nell’app Maurice."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un cuaderno es lo que Maurice guarda sobre un dominio y lee en cada conversación que tienes a solas con él. Corrígelo, y eso es lo que leerá desde el siguiente turno. Un compañero de lectura sigue un libro donde vas leyendo; su conversación vive en la app Maurice."
+            "value": "Un cuaderno es lo que Maurice guarda sobre un tema y lee en cada conversación que tienes a solas con él. Corrígelo, y eso es lo que leerá desde el siguiente turno. Un compañero de lectura sigue un libro donde vas leyendo; su conversación vive en la app Maurice."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Een schrift is wat Maurice over een domein bijhoudt en leest in elk gesprek dat je alleen met hem hebt. Verbeter het, en dat leest hij vanaf de volgende beurt. Een leesgezel volgt één boek op de plek waar je bent; zijn gesprek staat in de Maurice-app."
+            "value": "Een schrift is wat Maurice over een thema bijhoudt en leest in elk gesprek dat je alleen met hem hebt. Verbeter het, en dat leest hij vanaf de volgende beurt. Een leesgezel volgt één boek op de plek waar je bent; zijn gesprek staat in de Maurice-app."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um caderno é o que o Maurice guarda sobre um domínio e lê em cada conversa que tem a sós com ele. Corrija-o, e é isso que ele lê a partir da próxima vez. Um companheiro de leitura acompanha um livro no ponto onde vai; a sua conversa vive na app Maurice."
+            "value": "Um caderno é o que o Maurice guarda sobre um tema e lê em cada conversa que tem a sós com ele. Corrija-o, e é isso que ele lê a partir da próxima vez. Um companheiro de leitura acompanha um livro no ponto onde vai; a sua conversa vive na app Maurice."
           }
         }
       }
@@ -29383,43 +29383,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't load your domains.\n%@"
+            "value": "Couldn't load your themes.\n%@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de charger vos domaines.\n%@"
+            "value": "Impossible de charger vos thèmes.\n%@"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine Bereiche konnten nicht geladen werden.\n%@"
+            "value": "Deine Themen konnten nicht geladen werden.\n%@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossibile caricare i tuoi domini.\n%@"
+            "value": "Impossibile caricare i tuoi temi.\n%@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudieron cargar tus dominios.\n%@"
+            "value": "No se pudieron cargar tus temas.\n%@"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Je domeinen konden niet worden geladen.\n%@"
+            "value": "Je thema’s konden niet worden geladen.\n%@"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível carregar os seus domínios.\n%@"
+            "value": "Não foi possível carregar os seus temas.\n%@"
           }
         }
       }

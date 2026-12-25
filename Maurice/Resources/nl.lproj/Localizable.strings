@@ -59,13 +59,13 @@
 "settings.mcp.unavailable" = "Token niet beschikbaar.";
 "settings.mcp.open_browser" = "Openen in browser";
 "error.request_failed" = "Verzoek mislukt";
-"persona.header.edit" = "DOMEIN BEWERKEN";
-"persona.header.new" = "NIEUW DOMEIN";
+"persona.header.edit" = "THEMA BEWERKEN";
+"persona.header.new" = "NIEUW THEMA";
 "persona.header.untitled" = "Naamloos";
 "persona.delete.title" = "Verwijderen";
-"persona.delete.confirm" = "Domein verwijderen";
-"persona.delete.message" = "Dit verwijdert het domein en het schrift dat Maurice erover bijhoudt. Gekoppelde gesprekken behouden hun geschiedenis en gaan gewoon verder met Maurice.";
-"persona.delete.help" = "Dit domein verwijderen";
+"persona.delete.confirm" = "Thema verwijderen";
+"persona.delete.message" = "Dit verwijdert het thema en het schrift dat Maurice erover bijhoudt. Gekoppelde gesprekken behouden hun geschiedenis en gaan gewoon verder met Maurice.";
+"persona.delete.help" = "Dit thema verwijderen";
 "persona.section.identity" = "Naam";
 "persona.section.model" = "Model";
 "persona.section.instructions" = "Waar het over gaat";
@@ -73,12 +73,12 @@
 "persona.section.tools" = "Hulpmiddelen";
 "persona.section.access" = "Wie het mag gebruiken";
 "persona.field.name" = "Naam";
-"persona.error.name_taken" = "Je hebt al een domein ‘%@’. Geef dit een andere naam, of open het bestaande.";
+"persona.error.name_taken" = "Je hebt al een thema ‘%@’. Geef dit een andere naam, of open het bestaande.";
 "persona.error.save_failed" = "Opslaan is mislukt. Probeer het opnieuw.";
 "persona.error.delete_failed" = "Verwijderen is mislukt. Probeer het opnieuw.";
 "persona.field.tagline" = "Eenregelige slogan";
 "persona.field.creativity" = "CREATIVITEIT";
-"persona.instructions.placeholder" = "Wat dit domein omvat, in een paar zinnen. Maurice leest het als de omschrijving van het domein, en het nachtelijke schrift houdt zich eraan.";
+"persona.instructions.placeholder" = "Wat dit thema omvat, in een paar zinnen. Maurice leest het als de omschrijving van het thema, en het nachtelijke schrift houdt zich eraan.";
 "persona.creativity.precise" = "Precies";
 "persona.creativity.balanced" = "Gebalanceerd";
 "persona.creativity.creative" = "Creatief";
@@ -87,7 +87,7 @@
 "persona.reasoning.on" = "Eerst nadenken";
 "persona.reasoning.off" = "Direct antwoorden";
 "persona.reasoning.hint" = "Dit model kan nadenken voor het antwoordt. Die fase overslaan maakt antwoorden veel sneller; erom vragen helpt bij moeilijke vragen.";
-"persona.context.description" = "Ingebouwde kennis — notities, boeken en eerdere gesprekken die Maurice in dit domein altijd bij zich heeft.";
+"persona.context.description" = "Ingebouwde kennis — notities, boeken en eerdere gesprekken die Maurice in dit thema altijd bij zich heeft.";
 "persona.tools.local_hint" = "Kleinere modellen op het apparaat werken het best met een paar families.";
 "model.ondevice" = "Op apparaat";
 "model.cloud" = "Cloud";
@@ -97,7 +97,7 @@
 "tools.section.experimental" = "Experimenteel · %d";
 "tools.count.one" = "%d hulpmiddel";
 "tools.count.other" = "%d hulpmiddelen";
-"persona.preview.untitled" = "Domein zonder titel";
+"persona.preview.untitled" = "Thema zonder titel";
 "persona.preview.model" = "Model";
 "persona.preview.context" = "Context";
 "persona.preview.creativity" = "Creativiteit";
@@ -113,7 +113,7 @@
 "chat.scroll_to_end" = "Naar het einde";
 "chat.tools_help" = "Hulpmiddelen voor dit gesprek";
 "chat.add_someone_help" = "Iemand toevoegen aan deze ruimte";
-"chat.edit_maurice" = "Domein bewerken";
+"chat.edit_maurice" = "Thema bewerken";
 "time.today" = "Vandaag · %@";
 "time.yesterday" = "Gisteren · %@";
 "chat.tools_title" = "Hulpmiddelen";
@@ -515,23 +515,23 @@
 
 // Domain briefs (DomainBriefView.swift)
 "brief.title" = "Schrift";
-"brief.kicker" = "DOMEIN";
+"brief.kicker" = "THEMA";
 "brief.open" = "Schrift";
-"brief.open.help" = "Het schrift lezen dat Maurice over dit domein bijhoudt";
-"brief.none" = "Nog geen schrift. Maurice schrijft het ’s nachts uit je gesprekken over dit domein — of meteen, hieronder.";
+"brief.open.help" = "Het schrift lezen dat Maurice over dit thema bijhoudt";
+"brief.none" = "Nog geen schrift. Maurice schrijft het ’s nachts uit je gesprekken over dit thema — of meteen, hieronder.";
 "brief.by_you" = "In jouw woorden · %@";
 "brief.by_maurice" = "Geschreven door Maurice · %@";
 "brief.sources_one" = "%d gesprek gelezen";
 "brief.sources_other" = "%d gesprekken gelezen";
-"brief.placeholder" = "Wat Maurice over dit domein weet, in een paar alinea’s.";
+"brief.placeholder" = "Wat Maurice over dit thema weet, in een paar alinea’s.";
 "brief.rewrite" = "Nu herschrijven";
 "brief.rewriting" = "Herschrijven…";
 "brief.talk" = "Erover praten";
 "brief.erase" = "Wissen";
 "brief.erase.title" = "Het schrift wissen?";
-"brief.erase.message" = "Maurice vergeet wat hij over dit domein bijhield. De volgende nacht schrijft hij een nieuw schrift uit je gesprekken.";
+"brief.erase.message" = "Maurice vergeet wat hij over dit thema bijhield. De volgende nacht schrijft hij een nieuw schrift uit je gesprekken.";
 "brief.saved" = "Opgeslagen. Dit is wat Maurice voortaan leest.";
-"brief.erased" = "Gewist. Maurice houdt niets over dit domein bij tot het volgende schrift.";
+"brief.erased" = "Gewist. Maurice houdt niets over dit thema bij tot het volgende schrift.";
 "brief.save_failed" = "De server nam de wijziging niet aan. Probeer opnieuw.";
 "brief.unreachable" = "Dit schrift kon niet worden geladen.";
 "brief.outcome.written_one" = "Herschreven uit %d gesprek.";
@@ -539,28 +539,28 @@
 "brief.outcome.unchanged" = "Niets nieuws sinds het vorige schrift.";
 "brief.outcome.capped" = "Het nachtbudget is voor vandaag op; het schrift wordt morgen herschreven.";
 "brief.outcome.failed" = "Het herschrijven is mislukt: %@";
-"brief.explainer" = "Dit schrift is Maurices werkgeheugen over dit domein: hij leest het in elk gesprek dat je alleen met hem voert, nooit in een kamer. Verbeter het — jouw woorden gelden — of wis het.";
+"brief.explainer" = "Dit schrift is Maurices werkgeheugen over dit thema: hij leest het in elk gesprek dat je alleen met hem voert, nooit in een kamer. Verbeter het — jouw woorden gelden — of wis het.";
 
 /* Domains — the list, the editor, the greeting (19 September 2026) */
 "chat.send" = "Naar Maurice sturen";
 "persona.field.icon" = "ICOON";
 "persona.field.kind" = "SOORT";
-"persona.kind.domain" = "Domein";
+"persona.kind.domain" = "Thema";
 "persona.kind.companion" = "Leesgezel";
-"persona.kind.hint" = "Een domein is een deel van je leven dat Maurice volgt, met een schrift dat hij erover bijhoudt. Een leesgezel is een boek dat op de leespositie wordt gevolgd, in een eigen gesprek; die heeft geen schrift.";
-"domains.title" = "Domeinen";
-"domains.open.help" = "Je domeinen en leesgezellen";
-"domains.section.domains" = "Je domeinen";
+"persona.kind.hint" = "Een thema is een deel van je leven dat Maurice volgt, met een schrift dat hij erover bijhoudt. Een leesgezel is een boek dat op de leespositie wordt gevolgd, in een eigen gesprek; die heeft geen schrift.";
+"domains.title" = "Thema’s";
+"domains.open.help" = "Je thema’s en leesgezellen";
+"domains.section.domains" = "Je thema’s";
 "domains.section.companions" = "Leesgezellen";
-"domains.empty" = "Nog geen domein. Een domein is een deel van je leven dat Maurice van dichtbij volgt, met een schrift dat hij erover bijhoudt en leest in elk gesprek dat je alleen met hem hebt.";
-"domains.explainer" = "Eén Maurice, die weet waar hij is: open een domein om te lezen wat hij erover bewaart, of om erover te praten met de context al geladen. Een leesgezel pakt zijn eigen gesprek weer op, boek in de hand. Niets hiervan wordt in een kamer gelezen.";
-"domains.new" = "Nieuw domein";
+"domains.empty" = "Nog geen thema. Een thema is een deel van je leven dat Maurice van dichtbij volgt, met een schrift dat hij erover bijhoudt en leest in elk gesprek dat je alleen met hem hebt.";
+"domains.explainer" = "Eén Maurice, die weet waar hij is: open een thema om te lezen wat hij erover bewaart, of om erover te praten met de context al geladen. Een leesgezel pakt zijn eigen gesprek weer op, boek in de hand. Niets hiervan wordt in een kamer gelezen.";
+"domains.new" = "Nieuw thema";
 "domains.no_brief" = "Nog geen schrift";
 "domains.brief.by_maurice" = "Geschreven door Maurice · %@";
 "domains.brief.by_you" = "In jouw woorden · %@";
 "domains.companion.hint" = "Vastgezet gesprek, boek in de hand";
 "domains.shared.hint" = "Met jou gedeeld";
-"domains.kicker.domain" = "DOMEIN";
+"domains.kicker.domain" = "THEMA";
 "domains.kicker.companion" = "LEESGEZEL";
 "domain.edit" = "Bewerken";
 
@@ -577,7 +577,7 @@
 "settings.import.title" = "Mijn gesprekken importeren";
 "settings.import.value.none" = "Nog niet";
 "settings.import.value.synced" = "Gesynchroniseerd";
-"settings.import.caption" = "Breng je ChatGPT- of Claude-gesprekken mee: ze worden hier gesprekken, doorzoekbaar, en Maurice leest ze om je domeinen voor te stellen.";
+"settings.import.caption" = "Breng je ChatGPT- of Claude-gesprekken mee: ze worden hier gesprekken, doorzoekbaar, en Maurice leest ze om je thema’s voor te stellen.";
 "settings.import.intro" = "Vraag bij %@ je gegevensexport aan (%@) en kies hier de .zip. Incrementeel: een tweede import voegt alleen het nieuwere toe.";
 "settings.import.source.anthropic" = "Claude.ai → Instellingen → Privacy → Gegevens exporteren";
 "settings.import.source.chatgpt" = "ChatGPT → Instellingen → Gegevensbeheer → Exporteren";
@@ -593,10 +593,10 @@
 "settings.import.synced_through" = "gesynchroniseerd tot %@";
 "settings.import.never" = "nog geen import";
 "settings.import.run" = "%d gesprekken · %d berichten";
-"settings.import.night" = "Geïmporteerde gesprekken verschijnen in je lijst met hun herkomst. De nacht erna leest Maurice ze: je domeinen kunnen je 's ochtends worden voorgesteld.";
+"settings.import.night" = "Geïmporteerde gesprekken verschijnen in je lijst met hun herkomst. De nacht erna leest Maurice ze: je thema’s kunnen je 's ochtends worden voorgesteld.";
 
 /* The drawer "Define my domains" under the conversation Maurice opens (P2-D, 20 September 2026) */
-"proposals.rule" = "Een overgenomen domein krijgt zijn schrift, binnen een minuut of twee door Maurice geschreven. Notities worden alleen geschreven waar je erom vraagt, elk gemarkeerd als nog niet nagekeken.";
+"proposals.rule" = "Een overgenomen thema krijgt zijn schrift, binnen een minuut of twee door Maurice geschreven. Notities worden alleen geschreven waar je erom vraagt, elk gemarkeerd als nog niet nagekeken.";
 "proposals.conversations.one" = "%d gesprek";
 "proposals.conversations.other" = "%d gesprekken";
 "proposals.mail.one" = "%d mailgesprek";
@@ -630,14 +630,14 @@
 "pastille.bound.auto" = "%@ — door Maurice gekoppeld";
 "pastille.read" = "%@ — schrift gelezen";
 "pastille.recognised" = "%@ — herkend";
-"pastille.open" = "Domein openen";
+"pastille.open" = "Thema openen";
 "pastille.attach" = "Dit gesprek koppelen";
 "pastille.detach" = "Loskoppelen";
-"chat.details.domain" = "Domein";
+"chat.details.domain" = "Thema";
 "chat.details.domain.none" = "Geen";
 "chat.details.domain.auto" = "Maurice heeft dit gesprek uit zichzelf gekoppeld. Je kunt het loskoppelen: hij koppelt het niet opnieuw.";
 "brief.conversations.auto" = "%d door Maurice gekoppeld";
-"brief.conversations.auto.hint" = "Maurice heeft deze gesprekken uit zichzelf gekoppeld, omdat ze op dit domein lijken. Koppel los wat er niet bij hoort: hij koppelt ze niet opnieuw.";
+"brief.conversations.auto.hint" = "Maurice heeft deze gesprekken uit zichzelf gekoppeld, omdat ze op dit thema lijken. Koppel los wat er niet bij hoort: hij koppelt ze niet opnieuw.";
 "brief.conversations.attach_current" = "Het huidige gesprek koppelen";
 "brief.conversations.detach_current" = "Het huidige gesprek loskoppelen";
 
@@ -911,7 +911,7 @@
 "mydata.clone.rotate" = "Sleutel wijzigen";
 "mydata.clone.rotated" = "Nieuwe sleutel: de oude werkt niet meer. Werk hem bij op je apparaten.";
 "mydata.clone.howto" = "Obsidian: installeer de community-plug-in ‘Git’, voer ‘Git: Clone an existing remote repo’ uit, plak het adres en geef gebruikersnaam en sleutel wanneer daarom gevraagd wordt. Working Copy: ‘Clone repository’, hetzelfde adres, dezelfde sleutel. Op een computer: git clone gevolgd door het adres, en open de map daarna als kluis in Obsidian.";
-"mydata.clone.warning" = "De kopie is niet versleuteld: als privé gemarkeerde notities staan er leesbaar in. Bescherm het apparaat dat hem bewaart. Hij bevat je notities, je fiches en hun geschiedenis en, elke nacht opnieuw geschreven in de map _maurice, je markeringen, leesposities, gearchiveerde items en domeinen. Niet je post, en niet de zoekindex.";
+"mydata.clone.warning" = "De kopie is niet versleuteld: als privé gemarkeerde notities staan er leesbaar in. Bescherm het apparaat dat hem bewaart. Hij bevat je notities, je fiches en hun geschiedenis en, elke nacht opnieuw geschreven in de map _maurice, je markeringen, leesposities, gearchiveerde items en thema’s. Niet je post, en niet de zoekindex.";
 "mydata.clone.conversations" = "Mijn gesprekken opnemen";
 "mydata.clone.conversations_note" = "Elke nacht worden je gesprekken in je notities geschreven, één per bestand, onder _maurice/conversations. In een gedeelde ruimte alleen je eigen berichten.";
 "mydata.clone.no_garden" = "Je hebt nog geen notities in deze Maurice.";
@@ -997,7 +997,7 @@
 "ai.consent.data.context" = "De notities, boeken en bestanden die je in een gesprek laadt";
 "ai.consent.data.mail" = "De post die je Maurice laat lezen";
 "ai.consent.data.imports" = "De ChatGPT- of Claude-gesprekken die je importeert";
-"ai.consent.data.night" = "Het nachtwerk op basis van dezelfde gegevens: samenvattingen, domeinen, onthouden feiten";
+"ai.consent.data.night" = "Het nachtwerk op basis van dezelfde gegevens: samenvattingen, thema’s, onthouden feiten";
 "ai.consent.data.dictation" = "Je dicteringen, alleen als je ze door de server laat uitschrijven";
 "ai.consent.accuracy" = "Maurice is een AI; zijn antwoorden kunnen onjuist zijn. Controleer wat belangrijk is.";
 "ai.consent.local" = "Modellen die op de computer van je Maurice draaien vallen hierbuiten: er gaat niets naar buiten.";
@@ -1008,7 +1008,7 @@
 "ai.consent.declined.banner" = "Je hebt het versturen naar een AI-aanbieder geweigerd: niets van wat je hier schrijft bereikt Maurice, dus hij kan niet antwoorden.";
 "ai.consent.declined.review" = "Mijn keuze bekijken";
 "ai.consent.ask.title" = "Een nieuwe AI-aanbieder";
-"ai.consent.ask.text" = "Dit model wordt aangeboden door %@. Je gesprekken in dit domein, en wat je erin laadt, worden daarheen gestuurd.";
+"ai.consent.ask.text" = "Dit model wordt aangeboden door %@. Je gesprekken in dit thema, en wat je erin laadt, worden daarheen gestuurd.";
 "ai.consent.ask.cancel" = "Annuleren";
 "mydata.ai.title" = "AI-aanbieders";
 "mydata.ai.text" = "Wat je Maurice toevertrouwt, wordt naar deze diensten gestuurd zodat ze kunnen antwoorden. Jij beslist. Maurice is een AI; zijn antwoorden kunnen onjuist zijn.";
@@ -1258,7 +1258,7 @@
 "models.default.use_recommended" = "Het aanbevolen model gebruiken (%@)";
 "models.default.change" = "Wijzigen";
 "models.offered.kicker" = "Ook aangeboden";
-"models.offered.caption" = "Een model kan aan het hele huishouden of alleen aan sommige leden worden aangeboden, in een gesprek of voor een domein. Is er geen aangeboden, dan ziet niemand een keuze van model.";
+"models.offered.caption" = "Een model kan aan het hele huishouden of alleen aan sommige leden worden aangeboden, in een gesprek of voor een thema. Is er geen aangeboden, dan ziet niemand een keuze van model.";
 "models.for.everyone" = "Heel het huishouden";
 "models.for.only" = "Alleen voor";
 "models.for.nobody" = "Niemand";

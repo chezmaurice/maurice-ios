@@ -59,13 +59,13 @@
 "settings.mcp.unavailable" = "Token no disponible.";
 "settings.mcp.open_browser" = "Abrir en el navegador";
 "error.request_failed" = "La solicitud falló";
-"persona.header.edit" = "EDITAR DOMINIO";
-"persona.header.new" = "NUEVO DOMINIO";
+"persona.header.edit" = "EDITAR TEMA";
+"persona.header.new" = "NUEVO TEMA";
 "persona.header.untitled" = "Sin título";
 "persona.delete.title" = "Eliminar";
-"persona.delete.confirm" = "Eliminar dominio";
-"persona.delete.message" = "Elimina el dominio y el cuaderno que Maurice lleva sobre él. Las conversaciones vinculadas conservan su historial y siguen con Maurice como siempre.";
-"persona.delete.help" = "Eliminar este dominio";
+"persona.delete.confirm" = "Eliminar tema";
+"persona.delete.message" = "Elimina el tema y el cuaderno que Maurice lleva sobre él. Las conversaciones vinculadas conservan su historial y siguen con Maurice como siempre.";
+"persona.delete.help" = "Eliminar este tema";
 "persona.section.identity" = "Nombre";
 "persona.section.model" = "Modelo";
 "persona.section.instructions" = "De qué trata";
@@ -73,12 +73,12 @@
 "persona.section.tools" = "Herramientas";
 "persona.section.access" = "Quién puede usarlo";
 "persona.field.name" = "Nombre";
-"persona.error.name_taken" = "Ya tienes un dominio «%@». Ponle otro nombre a este, o abre el que ya existe.";
+"persona.error.name_taken" = "Ya tienes un tema «%@». Ponle otro nombre a este, o abre el que ya existe.";
 "persona.error.save_failed" = "No se pudo guardar. Inténtalo de nuevo.";
 "persona.error.delete_failed" = "No se pudo eliminar. Inténtalo de nuevo.";
 "persona.field.tagline" = "Lema en una línea";
 "persona.field.creativity" = "CREATIVIDAD";
-"persona.instructions.placeholder" = "Lo que abarca este dominio, en unas frases. Maurice lo lee como el enunciado del dominio, y el cuaderno nocturno se ciñe a él.";
+"persona.instructions.placeholder" = "Lo que abarca este tema, en unas frases. Maurice lo lee como el enunciado del tema, y el cuaderno nocturno se ciñe a él.";
 "persona.creativity.precise" = "Preciso";
 "persona.creativity.balanced" = "Equilibrado";
 "persona.creativity.creative" = "Creativo";
@@ -87,7 +87,7 @@
 "persona.reasoning.on" = "Razonar primero";
 "persona.reasoning.off" = "Responder directamente";
 "persona.reasoning.hint" = "Este modelo puede razonar antes de responder. Saltarse esa fase acelera mucho las respuestas; pedirla ayuda en las preguntas difíciles.";
-"persona.context.description" = "Conocimiento integrado — notas, libros y conversaciones pasadas que Maurice lleva siempre consigo en este dominio.";
+"persona.context.description" = "Conocimiento integrado — notas, libros y conversaciones pasadas que Maurice lleva siempre consigo en este tema.";
 "persona.tools.local_hint" = "Los modelos pequeños en el dispositivo rinden mejor con pocas familias.";
 "model.ondevice" = "En el dispositivo";
 "model.cloud" = "En la nube";
@@ -97,7 +97,7 @@
 "tools.section.experimental" = "Experimental · %d";
 "tools.count.one" = "%d herramienta";
 "tools.count.other" = "%d herramientas";
-"persona.preview.untitled" = "Dominio sin título";
+"persona.preview.untitled" = "Tema sin título";
 "persona.preview.model" = "Modelo";
 "persona.preview.context" = "Contexto";
 "persona.preview.creativity" = "Creatividad";
@@ -113,7 +113,7 @@
 "chat.scroll_to_end" = "Ir al final";
 "chat.tools_help" = "Herramientas para esta conversación";
 "chat.add_someone_help" = "Añadir a alguien a esta sala";
-"chat.edit_maurice" = "Editar dominio";
+"chat.edit_maurice" = "Editar tema";
 "time.today" = "Hoy · %@";
 "time.yesterday" = "Ayer · %@";
 "chat.tools_title" = "Herramientas";
@@ -517,23 +517,23 @@
 
 // Domain briefs (DomainBriefView.swift)
 "brief.title" = "Cuaderno";
-"brief.kicker" = "ÁMBITO";
+"brief.kicker" = "TEMA";
 "brief.open" = "Cuaderno";
-"brief.open.help" = "Leer el cuaderno que Maurice lleva sobre este ámbito";
-"brief.none" = "Aún no hay cuaderno. Maurice lo escribe de noche a partir de tus conversaciones sobre este ámbito — o ahora mismo, abajo.";
+"brief.open.help" = "Leer el cuaderno que Maurice lleva sobre este tema";
+"brief.none" = "Aún no hay cuaderno. Maurice lo escribe de noche a partir de tus conversaciones sobre este tema — o ahora mismo, abajo.";
 "brief.by_you" = "Con tus palabras · %@";
 "brief.by_maurice" = "Escrito por Maurice · %@";
 "brief.sources_one" = "%d conversación leída";
 "brief.sources_other" = "%d conversaciones leídas";
-"brief.placeholder" = "Lo que Maurice sabe de este ámbito, en unos pocos párrafos.";
+"brief.placeholder" = "Lo que Maurice sabe de este tema, en unos pocos párrafos.";
 "brief.rewrite" = "Reescribir ahora";
 "brief.rewriting" = "Reescribiendo…";
 "brief.talk" = "Hablar de ello";
 "brief.erase" = "Borrar";
 "brief.erase.title" = "¿Borrar el cuaderno?";
-"brief.erase.message" = "Maurice olvida lo que guardaba sobre este ámbito. La noche siguiente escribe un cuaderno nuevo a partir de tus conversaciones.";
+"brief.erase.message" = "Maurice olvida lo que guardaba sobre este tema. La noche siguiente escribe un cuaderno nuevo a partir de tus conversaciones.";
 "brief.saved" = "Guardado. Es lo que Maurice lee de ahora en adelante.";
-"brief.erased" = "Borrado. Maurice no guarda nada sobre este ámbito hasta el próximo cuaderno.";
+"brief.erased" = "Borrado. Maurice no guarda nada sobre este tema hasta el próximo cuaderno.";
 "brief.save_failed" = "El servidor no aceptó el cambio. Inténtalo de nuevo.";
 "brief.unreachable" = "No se pudo cargar este cuaderno.";
 "brief.outcome.written_one" = "Reescrito a partir de %d conversación.";
@@ -541,28 +541,28 @@
 "brief.outcome.unchanged" = "Nada nuevo desde el último cuaderno.";
 "brief.outcome.capped" = "El presupuesto de la noche se agotó por hoy; el cuaderno se reescribirá mañana.";
 "brief.outcome.failed" = "La reescritura falló: %@";
-"brief.explainer" = "Este cuaderno es la memoria de trabajo de Maurice sobre este ámbito: lo lee en cada conversación que tienes a solas con él, nunca en una sala. Corrígelo — tus palabras prevalecen — o bórralo.";
+"brief.explainer" = "Este cuaderno es la memoria de trabajo de Maurice sobre este tema: lo lee en cada conversación que tienes a solas con él, nunca en una sala. Corrígelo — tus palabras prevalecen — o bórralo.";
 
 /* Domains — the list, the editor, the greeting (19 September 2026) */
 "chat.send" = "Enviar a Maurice";
 "persona.field.icon" = "ICONO";
 "persona.field.kind" = "TIPO";
-"persona.kind.domain" = "Dominio";
+"persona.kind.domain" = "Tema";
 "persona.kind.companion" = "Compañero de lectura";
-"persona.kind.hint" = "Un dominio es una parte de tu vida que Maurice sigue, con un cuaderno que lleva sobre ella. Un compañero de lectura es un libro seguido en la posición de lectura, abierto en su propia conversación; no tiene cuaderno.";
-"domains.title" = "Dominios";
-"domains.open.help" = "Tus dominios y compañeros de lectura";
-"domains.section.domains" = "Tus dominios";
+"persona.kind.hint" = "Un tema es una parte de tu vida que Maurice sigue, con un cuaderno que lleva sobre ella. Un compañero de lectura es un libro seguido en la posición de lectura, abierto en su propia conversación; no tiene cuaderno.";
+"domains.title" = "Temas";
+"domains.open.help" = "Tus temas y compañeros de lectura";
+"domains.section.domains" = "Tus temas";
 "domains.section.companions" = "Compañeros de lectura";
-"domains.empty" = "Aún no hay dominios. Un dominio es una parte de tu vida que Maurice sigue de cerca, con un cuaderno que lleva sobre ella y lee en cada conversación que tienes a solas con él.";
-"domains.explainer" = "Un solo Maurice, que sabe dónde está: abre un dominio para leer lo que guarda de él, o para hablar con su contexto precargado. Un compañero de lectura retoma su propia conversación, libro en mano. Nada de esto se lee en una sala.";
-"domains.new" = "Nuevo dominio";
+"domains.empty" = "Aún no hay temas. Un tema es una parte de tu vida que Maurice sigue de cerca, con un cuaderno que lleva sobre ella y lee en cada conversación que tienes a solas con él.";
+"domains.explainer" = "Un solo Maurice, que sabe dónde está: abre un tema para leer lo que guarda de él, o para hablar con su contexto precargado. Un compañero de lectura retoma su propia conversación, libro en mano. Nada de esto se lee en una sala.";
+"domains.new" = "Nuevo tema";
 "domains.no_brief" = "Aún sin cuaderno";
 "domains.brief.by_maurice" = "Escrito por Maurice · %@";
 "domains.brief.by_you" = "Con tus palabras · %@";
 "domains.companion.hint" = "Conversación fijada, libro en mano";
 "domains.shared.hint" = "Compartido contigo";
-"domains.kicker.domain" = "DOMINIO";
+"domains.kicker.domain" = "TEMA";
 "domains.kicker.companion" = "COMPAÑERO DE LECTURA";
 "domain.edit" = "Editar";
 
@@ -579,7 +579,7 @@
 "settings.import.title" = "Importar mis conversaciones";
 "settings.import.value.none" = "Todavía no";
 "settings.import.value.synced" = "Sincronizado";
-"settings.import.caption" = "Trae tus conversaciones de ChatGPT o Claude: se convierten en conversaciones aquí, con búsqueda, y Maurice las lee para proponerte tus dominios.";
+"settings.import.caption" = "Trae tus conversaciones de ChatGPT o Claude: se convierten en conversaciones aquí, con búsqueda, y Maurice las lee para proponerte tus temas.";
 "settings.import.intro" = "Pide a %@ la exportación de tus datos (%@) y elige aquí el .zip. Incremental: una segunda importación solo añade lo más reciente.";
 "settings.import.source.anthropic" = "Claude.ai → Ajustes → Privacidad → Exportar datos";
 "settings.import.source.chatgpt" = "ChatGPT → Ajustes → Controles de datos → Exportar";
@@ -595,10 +595,10 @@
 "settings.import.synced_through" = "sincronizado hasta el %@";
 "settings.import.never" = "sin importación";
 "settings.import.run" = "%d conversaciones · %d mensajes";
-"settings.import.night" = "Las conversaciones importadas aparecen en tu lista con su origen. La noche siguiente Maurice las lee: tus dominios pueden proponerse por la mañana.";
+"settings.import.night" = "Las conversaciones importadas aparecen en tu lista con su origen. La noche siguiente Maurice las lee: tus temas pueden proponerse por la mañana.";
 
 /* The drawer "Define my domains" under the conversation Maurice opens (P2-D, 20 September 2026) */
-"proposals.rule" = "Un dominio adoptado recibe su cuaderno, escrito por Maurice en uno o dos minutos. Las notas solo se escriben donde las pides, cada una marcada como aún sin revisar.";
+"proposals.rule" = "Un tema adoptado recibe su cuaderno, escrito por Maurice en uno o dos minutos. Las notas solo se escriben donde las pides, cada una marcada como aún sin revisar.";
 "proposals.conversations.one" = "%d conversación";
 "proposals.conversations.other" = "%d conversaciones";
 "proposals.mail.one" = "%d hilo de correo";
@@ -632,14 +632,14 @@
 "pastille.bound.auto" = "%@ — vinculada por Maurice";
 "pastille.read" = "%@ — cuaderno leído";
 "pastille.recognised" = "%@ — reconocido";
-"pastille.open" = "Abrir el dominio";
+"pastille.open" = "Abrir el tema";
 "pastille.attach" = "Vincular esta conversación";
 "pastille.detach" = "Desvincular";
-"chat.details.domain" = "Dominio";
+"chat.details.domain" = "Tema";
 "chat.details.domain.none" = "Ninguno";
 "chat.details.domain.auto" = "Maurice vinculó esta conversación por su cuenta. Puedes desvincularla: no volverá a vincularla.";
 "brief.conversations.auto" = "%d vinculadas por Maurice";
-"brief.conversations.auto.hint" = "Maurice vinculó estas conversaciones por su cuenta, porque se parecen a este dominio. Desvincula las que no lo sean: no volverá a vincularlas.";
+"brief.conversations.auto.hint" = "Maurice vinculó estas conversaciones por su cuenta, porque se parecen a este tema. Desvincula las que no lo sean: no volverá a vincularlas.";
 "brief.conversations.attach_current" = "Vincular la conversación actual";
 "brief.conversations.detach_current" = "Desvincular la conversación actual";
 
@@ -913,7 +913,7 @@
 "mydata.clone.rotate" = "Cambiar la clave";
 "mydata.clone.rotated" = "Nueva clave: la anterior ya no funciona. Actualízala en tus dispositivos.";
 "mydata.clone.howto" = "Obsidian: instala el plugin de la comunidad «Git», ejecuta «Git: Clone an existing remote repo», pega la dirección y luego da el usuario y la clave cuando se pidan. Working Copy: «Clone repository», la misma dirección, la misma clave. En un ordenador: git clone seguido de la dirección y luego abre la carpeta como bóveda en Obsidian.";
-"mydata.clone.warning" = "La copia no está cifrada: las notas marcadas como privadas están ahí en claro. Protege el dispositivo que la guarda. Contiene tus notas, tus fichas y su historial y, reescritos cada noche en la carpeta _maurice, tus subrayados, tus posiciones de lectura, tus entradas archivadas y tus dominios. Ni tu correo ni el índice de búsqueda.";
+"mydata.clone.warning" = "La copia no está cifrada: las notas marcadas como privadas están ahí en claro. Protege el dispositivo que la guarda. Contiene tus notas, tus fichas y su historial y, reescritos cada noche en la carpeta _maurice, tus subrayados, tus posiciones de lectura, tus entradas archivadas y tus temas. Ni tu correo ni el índice de búsqueda.";
 "mydata.clone.conversations" = "Incluir mis conversaciones";
 "mydata.clone.conversations_note" = "Cada noche tus conversaciones se escriben en tus notas, una por archivo, en _maurice/conversations. En una sala compartida, solo tus mensajes.";
 "mydata.clone.no_garden" = "Todavía no tienes notas en este Maurice.";
@@ -1012,7 +1012,7 @@
 "ai.consent.data.context" = "Las notas, libros y archivos que cargas en una conversación";
 "ai.consent.data.mail" = "El correo que dejas leer a Maurice";
 "ai.consent.data.imports" = "Las conversaciones de ChatGPT o Claude que importas";
-"ai.consent.data.night" = "El trabajo nocturno hecho con los mismos datos: resúmenes, dominios, hechos recordados";
+"ai.consent.data.night" = "El trabajo nocturno hecho con los mismos datos: resúmenes, temas, hechos recordados";
 "ai.consent.data.dictation" = "Tus dictados, solo si eliges que los transcriba el servidor";
 "ai.consent.accuracy" = "Maurice es una IA; sus respuestas pueden ser inexactas. Comprueba lo que importa.";
 "ai.consent.local" = "Los modelos que funcionan en la máquina de tu Maurice no están afectados: nada sale de ella.";
@@ -1023,7 +1023,7 @@
 "ai.consent.declined.banner" = "Has rechazado el envío a un proveedor de IA: nada de lo que escribes aquí llega a Maurice, así que no puede responder.";
 "ai.consent.declined.review" = "Revisar mi elección";
 "ai.consent.ask.title" = "Un nuevo proveedor de IA";
-"ai.consent.ask.text" = "Este modelo lo sirve %@. Tus conversaciones en este dominio, y lo que cargues en ellas, se enviarán allí.";
+"ai.consent.ask.text" = "Este modelo lo sirve %@. Tus conversaciones en este tema, y lo que cargues en ellas, se enviarán allí.";
 "ai.consent.ask.cancel" = "Cancelar";
 "mydata.ai.title" = "Proveedores de IA";
 "mydata.ai.text" = "Lo que confías a Maurice se envía a estos servicios para que respondan. Tú decides. Maurice es una IA; sus respuestas pueden ser inexactas.";
@@ -1259,7 +1259,7 @@
 "models.default.use_recommended" = "Usar el modelo recomendado (%@)";
 "models.default.change" = "Cambiar";
 "models.offered.kicker" = "También ofrecidos";
-"models.offered.caption" = "Un modelo puede ofrecerse a todo el hogar o solo a algunos miembros, en una conversación o para un ámbito. Si no se ofrece ninguno, nadie ve una elección de modelo.";
+"models.offered.caption" = "Un modelo puede ofrecerse a todo el hogar o solo a algunos miembros, en una conversación o para un tema. Si no se ofrece ninguno, nadie ve una elección de modelo.";
 "models.for.everyone" = "Todo el hogar";
 "models.for.only" = "Solo para";
 "models.for.nobody" = "Nadie";
