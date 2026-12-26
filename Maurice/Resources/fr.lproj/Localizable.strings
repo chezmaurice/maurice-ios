@@ -1535,6 +1535,8 @@
 "library.copies.done" = "Copies mises à la corbeille : %d.";
 "library.copies.left" = "Copies mises à la corbeille : %d. Laissées en place, car elles ont changé entre-temps : %d.";
 "library.copies.look" = "Aperçu";
+"library.copies.check" = "À vérifier";
+"library.copies.doubt" = "Même contenu que « %@ », sous un autre numéro : il manque peut-être un document. À regarder avant de cocher.";
 "library.copies.in_finder" = "Montrer dans le Finder";
 "library.past" = "Corbeille et rangements de Maurice";
 "library.trash" = "Corbeille";

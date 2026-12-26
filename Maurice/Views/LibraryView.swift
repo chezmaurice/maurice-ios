@@ -944,6 +944,9 @@ private struct LibraryMoveSheet: View {
 struct LibraryCopies: Decodable, Equatable {
     struct Group: Decodable, Equatable, Identifiable {
         let hash: String; let size_bytes: Int; let keep: String; let spare: [String]; let all: Bool; let files: [String]
+        /// Among the spare, those whose name bears another number: the document
+        /// they should hold may be missing.
+        var doubt: [String]? = nil
         var id: String { hash }
     }
     struct Folder: Decodable, Equatable, Identifiable { let id: String; let files: [String] }
@@ -969,6 +972,7 @@ private struct LibraryCopiesSheet: View {
     let changed: () async -> Void
 
     @State private var spared: Set<String> = []   // files the member unticked
+    @State private var ticked: Set<String> = []   // files in doubt the member ticked
     @State private var opening: String?
     @State private var preview: URL?
     @State private var asking = false
@@ -983,8 +987,9 @@ private struct LibraryCopiesSheet: View {
         let whole = copies?.folders ?? []
         let inWhole = Set(whole.flatMap(\.files))
         let sets = (copies?.groups ?? []).filter { !$0.all && !$0.spare.allSatisfy(inWhole.contains) }
+        let doubtful = sets.filter { !($0.doubt ?? []).isEmpty }
         let kept = (copies?.groups ?? []).filter(\.all)
-        let going = (copies?.groups ?? []).flatMap { g in g.spare.filter { !spared.contains($0) }.map { (id: $0, size: g.size_bytes) } }
+        let going = (copies?.groups ?? []).flatMap { g in g.spare.filter(goes).map { (id: $0, size: g.size_bytes) } }
         NavigationStack {
             List {
                 if let notice { Text(notice).font(.scaled(size: 13)).foregroundStyle(theme.ink) }
@@ -996,6 +1001,9 @@ private struct LibraryCopiesSheet: View {
                     }
                     .font(.scaled(size: 13)).foregroundStyle(theme.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
+                ForEach(doubtful) { g in
+                    group(g, session.localized("library.copies.check"), files, folders, inWhole)
+                }
                 if !whole.isEmpty {
                     Section(session.localized("library.copies.folders")) {
                         ForEach(whole) { f in
@@ -1006,25 +1014,8 @@ private struct LibraryCopiesSheet: View {
                         }
                     }
                 }
-                ForEach(sets) { g in
-                    Section {
-                        HStack(spacing: 10) {
-                            Image(systemName: "checkmark.seal").foregroundStyle(accent.legible(onDark: theme.isDark)).frame(width: 22)
-                            words(files[g.keep]?.name ?? "", place(files[g.keep]?.folder_id, folders), session.localized("library.copies.stays"))
-                                .accessibilityElement(children: .combine)
-                            if let f = files[g.keep] { eye(f) }
-                            #if os(macOS)
-                            if finderRoot != nil { more(files[g.keep]?.name ?? "") { finderButton(files[g.keep]?.name, files[g.keep]?.folder_id, folders) } }
-                            #endif
-                        }
-                        ForEach(g.spare.filter { !inWhole.contains($0) }, id: \.self) { id in
-                            row([id], icon: "doc", name: files[id]?.name ?? "", place: place(files[id]?.folder_id, folders), note: nil, file: files[id], hasMenu: true) {
-                                finderButton(files[id]?.name, files[id]?.folder_id, folders)
-                                Button { choose(g, CopyChoice(keep: id)) } label: { Label(session.localized("library.copies.keep_this"), systemImage: "checkmark.seal") }
-                                Button { choose(g, CopyChoice(all: true)) } label: { Label(session.localized("library.copies.keep_all"), systemImage: "square.on.square") }
-                            }
-                        }
-                    } header: { Text(formatBytes(g.size_bytes)) }
+                ForEach(sets.filter { ($0.doubt ?? []).isEmpty }) { g in
+                    group(g, formatBytes(g.size_bytes), files, folders, inWhole)
                 }
                 if !kept.isEmpty {
                     Section(session.localized("library.copies.all")) {
@@ -1069,6 +1060,32 @@ private struct LibraryCopiesSheet: View {
         }
     }
 
+    /// One set: the one that stays, then those that may go.
+    private func group(_ g: LibraryCopies.Group, _ title: String, _ files: [String: LibraryFile], _ folders: [String: LibraryFolder], _ inWhole: Set<String>) -> some View {
+        Section {
+            HStack(spacing: 10) {
+                Image(systemName: "checkmark.seal").foregroundStyle(accent.legible(onDark: theme.isDark)).frame(width: 22)
+                words(files[g.keep]?.name ?? "", place(files[g.keep]?.folder_id, folders), session.localized("library.copies.stays"))
+                    .accessibilityElement(children: .combine)
+                if let f = files[g.keep] { eye(f) }
+                #if os(macOS)
+                if finderRoot != nil { more(files[g.keep]?.name ?? "") { finderButton(files[g.keep]?.name, files[g.keep]?.folder_id, folders) } }
+                #endif
+            }
+            ForEach(g.spare.filter { !inWhole.contains($0) }, id: \.self) { id in
+                row([id], icon: "doc", name: files[id]?.name ?? "", place: place(files[id]?.folder_id, folders), note: (g.doubt ?? []).contains(id) ? session.localized("library.copies.doubt", files[g.keep]?.name ?? "") : nil, file: files[id], hasMenu: true) {
+                    finderButton(files[id]?.name, files[id]?.folder_id, folders)
+                    Button { choose(g, CopyChoice(keep: id)) } label: { Label(session.localized("library.copies.keep_this"), systemImage: "checkmark.seal") }
+                    Button { choose(g, CopyChoice(all: true)) } label: { Label(session.localized("library.copies.keep_all"), systemImage: "square.on.square") }
+                }
+            }
+        } header: { Text(title) }
+    }
+
+    private var doubts: Set<String> { Set((copies?.groups ?? []).flatMap { $0.doubt ?? [] }) }
+    /// What is in doubt goes only when ticked; the rest, unless unticked.
+    private func goes(_ id: String) -> Bool { doubts.contains(id) ? ticked.contains(id) : !spared.contains(id) }
+
     /// The names of the folders down to this one.
     private func trail(_ folder: String?, _ folders: [String: LibraryFolder]) -> [String] {
         var out: [String] = [], at = folder
@@ -1091,9 +1108,9 @@ private struct LibraryCopiesSheet: View {
 
     /// One that may go, ticked until the member unticks it.
     private func row(_ ids: [String], icon: String, name: String, place: String, note: String?, file: LibraryFile?, hasMenu: Bool, @ViewBuilder menu: () -> some View) -> some View {
-        let on = !ids.contains(where: spared.contains)
+        let on = ids.allSatisfy(goes)
         return HStack(spacing: 10) {
-            Button { if on { spared.formUnion(ids) } else { spared.subtract(ids) } } label: {
+            Button { if on { spared.formUnion(ids); ticked.subtract(ids) } else { spared.subtract(ids); ticked.formUnion(ids) } } label: {
                 HStack(spacing: 10) {
                     Image(systemName: on ? "trash.circle.fill" : "circle").font(.scaled(size: 17)).foregroundStyle(on ? theme.inkSoft : theme.inkMute).frame(width: 22)
                     words(name, place, note)

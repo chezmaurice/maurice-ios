@@ -1535,6 +1535,8 @@
 "library.copies.done" = "Copies moved to the trash: %d.";
 "library.copies.left" = "Copies moved to the trash: %d. Left in place, as they changed in the meantime: %d.";
 "library.copies.look" = "Quick Look";
+"library.copies.check" = "To check";
+"library.copies.doubt" = "Same content as “%@” under another number: a document may be missing. Look before ticking it.";
 "library.copies.in_finder" = "Show in Finder";
 "library.past" = "Trash and Maurice's sorting";
 "library.trash" = "Trash";

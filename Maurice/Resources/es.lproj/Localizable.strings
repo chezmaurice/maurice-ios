@@ -1522,6 +1522,8 @@
 "library.copies.done" = "Copias movidas a la papelera: %d.";
 "library.copies.left" = "Copias movidas a la papelera: %d. Dejadas en su sitio porque han cambiado entretanto: %d.";
 "library.copies.look" = "Vista rápida";
+"library.copies.check" = "Por comprobar";
+"library.copies.doubt" = "Mismo contenido que «%@» con otro número: quizá falte un documento. Mírelo antes de marcarlo.";
 "library.copies.in_finder" = "Mostrar en el Finder";
 "library.past" = "Papelera y orden de Maurice";
 "library.trash" = "Papelera";
