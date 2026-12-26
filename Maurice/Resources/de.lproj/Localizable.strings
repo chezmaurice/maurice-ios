@@ -1534,6 +1534,8 @@
 "library.copies.confirm" = "Kopien für den Papierkorb: %d. Je eine bleibt.";
 "library.copies.done" = "Kopien in den Papierkorb gelegt: %d.";
 "library.copies.left" = "Kopien in den Papierkorb gelegt: %d. Unverändert gelassen, da inzwischen geändert: %d.";
+"library.copies.look" = "Übersicht";
+"library.copies.in_finder" = "Im Finder zeigen";
 "library.past" = "Papierkorb und Maurices Ordnung";
 "library.trash" = "Papierkorb";
 "library.trash_none" = "Der Papierkorb ist leer.";

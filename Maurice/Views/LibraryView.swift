@@ -950,6 +950,9 @@ struct LibraryCopies: Decodable, Equatable {
     let groups: [Group]; let folders: [Folder]; let pending: Int
     /// The name of the Finder tag the spare ones carry, where they do.
     let label: String?
+    struct Place: Decodable, Equatable { let host: String; let root: String }
+    /// Where the library is on its Mac, when it is worked in there.
+    var place: Place? = nil
     var spareCount: Int { groups.reduce(0) { $0 + $1.spare.count } }
 }
 private struct CopyChoice: Encodable { var keep: String? = nil; var all = false }
@@ -966,6 +969,8 @@ private struct LibraryCopiesSheet: View {
     let changed: () async -> Void
 
     @State private var spared: Set<String> = []   // files the member unticked
+    @State private var opening: String?
+    @State private var preview: URL?
     @State private var asking = false
     @State private var busy = false
     @State private var notice: String?
@@ -995,7 +1000,9 @@ private struct LibraryCopiesSheet: View {
                     Section(session.localized("library.copies.folders")) {
                         ForEach(whole) { f in
                             row(f.files, icon: "folder", name: folders[f.id]?.name ?? "", place: place(folders[f.id]?.parent_id, folders),
-                                note: session.localized("library.copies.folder_note", f.files.count))
+                                note: session.localized("library.copies.folder_note", f.files.count), file: nil, hasMenu: finderRoot != nil) {
+                                finderButton(folders[f.id]?.name, folders[f.id]?.parent_id, folders)
+                            }
                         }
                     }
                 }
@@ -1004,10 +1011,15 @@ private struct LibraryCopiesSheet: View {
                         HStack(spacing: 10) {
                             Image(systemName: "checkmark.seal").foregroundStyle(accent.legible(onDark: theme.isDark)).frame(width: 22)
                             words(files[g.keep]?.name ?? "", place(files[g.keep]?.folder_id, folders), session.localized("library.copies.stays"))
+                                .accessibilityElement(children: .combine)
+                            if let f = files[g.keep] { eye(f) }
+                            #if os(macOS)
+                            if finderRoot != nil { more(files[g.keep]?.name ?? "") { finderButton(files[g.keep]?.name, files[g.keep]?.folder_id, folders) } }
+                            #endif
                         }
-                        .accessibilityElement(children: .combine)
                         ForEach(g.spare.filter { !inWhole.contains($0) }, id: \.self) { id in
-                            row([id], icon: "doc", name: files[id]?.name ?? "", place: place(files[id]?.folder_id, folders), note: nil) {
+                            row([id], icon: "doc", name: files[id]?.name ?? "", place: place(files[id]?.folder_id, folders), note: nil, file: files[id], hasMenu: true) {
+                                finderButton(files[id]?.name, files[id]?.folder_id, folders)
                                 Button { choose(g, CopyChoice(keep: id)) } label: { Label(session.localized("library.copies.keep_this"), systemImage: "checkmark.seal") }
                                 Button { choose(g, CopyChoice(all: true)) } label: { Label(session.localized("library.copies.keep_all"), systemImage: "square.on.square") }
                             }
@@ -1046,6 +1058,10 @@ private struct LibraryCopiesSheet: View {
             #endif
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L("common.close")) { dismiss() } } }
         }
+        .quickLookPreview($preview)
+        .onChange(of: preview) { was, now in
+            if now == nil, let was { try? FileManager.default.removeItem(at: was.deletingLastPathComponent()) }
+        }
         .presentationBackground(theme.surface)
         .frame(minWidth: 340, idealWidth: 520, minHeight: 360, idealHeight: 620)
         .confirmationDialog(session.localized("library.copies.confirm", going.count), isPresented: $asking, titleVisibility: .visible) {
@@ -1053,9 +1069,14 @@ private struct LibraryCopiesSheet: View {
         }
     }
 
-    private func place(_ folder: String?, _ folders: [String: LibraryFolder]) -> String {
+    /// The names of the folders down to this one.
+    private func trail(_ folder: String?, _ folders: [String: LibraryFolder]) -> [String] {
         var out: [String] = [], at = folder
         while let id = at, let f = folders[id], out.count < 100 { out.insert(f.name, at: 0); at = f.parent_id }
+        return out
+    }
+    private func place(_ folder: String?, _ folders: [String: LibraryFolder]) -> String {
+        let out = trail(folder, folders)
         return out.isEmpty ? session.localized("library.top") : out.joined(separator: " › ")
     }
 
@@ -1069,9 +1090,8 @@ private struct LibraryCopiesSheet: View {
     }
 
     /// One that may go, ticked until the member unticks it.
-    private func row(_ ids: [String], icon: String, name: String, place: String, note: String?, @ViewBuilder more: () -> some View = { EmptyView() }) -> some View {
+    private func row(_ ids: [String], icon: String, name: String, place: String, note: String?, file: LibraryFile?, hasMenu: Bool, @ViewBuilder menu: () -> some View) -> some View {
         let on = !ids.contains(where: spared.contains)
-        let menu = more()
         return HStack(spacing: 10) {
             Button { if on { spared.formUnion(ids) } else { spared.subtract(ids) } } label: {
                 HStack(spacing: 10) {
@@ -1081,14 +1101,57 @@ private struct LibraryCopiesSheet: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
-            if ids.count == 1 {
-                Menu { menu } label: { Image(systemName: "ellipsis").font(.scaled(size: 13)).foregroundStyle(theme.inkSoft).frame(width: TypeScale.scaled(30), height: TypeScale.scaled(34)).contentShape(Rectangle()) }
-                    #if os(macOS)
-                    .menuStyle(.borderlessButton)
-                    #endif
-                    .menuIndicator(.hidden).fixedSize().accessibilityLabel(session.localized("library.actions", name))
-            }
+            if let file { eye(file) }
+            if hasMenu { more(name, menu) }
         }
+    }
+
+    private func more(_ name: String, @ViewBuilder _ menu: () -> some View) -> some View {
+        Menu(content: menu) { Image(systemName: "ellipsis").font(.scaled(size: 13)).foregroundStyle(theme.inkSoft).frame(width: TypeScale.scaled(30), height: TypeScale.scaled(34)).contentShape(Rectangle()) }
+            #if os(macOS)
+            .menuStyle(.borderlessButton)
+            #endif
+            .menuIndicator(.hidden).fixedSize().accessibilityLabel(session.localized("library.actions", name))
+    }
+
+    /// Quick Look, as the space bar gives it in the Finder.
+    private func eye(_ file: LibraryFile) -> some View {
+        Button { Task { await look(at: file) } } label: {
+            Group { if opening == file.id { ProgressView().controlSize(.mini) } else { Image(systemName: "eye").font(.scaled(size: 13)).foregroundStyle(theme.inkSoft) } }
+                .frame(width: TypeScale.scaled(30), height: TypeScale.scaled(34)).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).help(session.localized("library.copies.look")).accessibilityLabel(session.localized("library.copies.look"))
+    }
+    private func look(at file: LibraryFile) async {
+        guard let api, opening == nil else { return }
+        opening = file.id
+        defer { opening = nil }
+        do { preview = try await api.download("/api/files/\(file.id)/raw?download=1", token: token, fallbackName: file.name) }
+        catch { notice = session.libraryWords(error) }
+    }
+
+    /// The library's folder, when this app runs on the very Mac that holds it.
+    private var finderRoot: URL? {
+        #if os(macOS)
+        guard let place = copies?.place else { return nil }
+        var name = [CChar](repeating: 0, count: 256)
+        guard gethostname(&name, name.count - 1) == 0, String(cString: name) == place.host else { return nil }
+        return URL(fileURLWithPath: place.root, isDirectory: true)
+        #else
+        return nil
+        #endif
+    }
+    @ViewBuilder private func finderButton(_ name: String?, _ up: String?, _ folders: [String: LibraryFolder]) -> some View {
+        #if os(macOS)
+        if let root = finderRoot, let name {
+            Button {
+                let at = trail(up, folders).reduce(root) { $0.appendingPathComponent($1) }.appendingPathComponent(name)
+                // Moved a moment ago: the Finder would open on nothing.
+                if FileManager.default.fileExists(atPath: at.path) { NSWorkspace.shared.activateFileViewerSelecting([at]) }
+                else { notice = session.localized("library.error.refused") }
+            } label: { Label(session.localized("library.copies.in_finder"), systemImage: "folder") }
+        }
+        #endif
     }
 
     private func choose(_ g: LibraryCopies.Group, _ what: CopyChoice) {

@@ -1521,6 +1521,8 @@
 "library.copies.confirm" = "Copie da spostare nel cestino: %d. Ne resta una di ciascuna.";
 "library.copies.done" = "Copie spostate nel cestino: %d.";
 "library.copies.left" = "Copie spostate nel cestino: %d. Lasciate al loro posto perché cambiate nel frattempo: %d.";
+"library.copies.look" = "Visualizzazione rapida";
+"library.copies.in_finder" = "Mostra nel Finder";
 "library.past" = "Cestino e riordini di Maurice";
 "library.trash" = "Cestino";
 "library.trash_none" = "Il cestino è vuoto.";

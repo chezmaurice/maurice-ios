@@ -1534,6 +1534,8 @@
 "library.copies.confirm" = "Copies à mettre à la corbeille : %d. Un exemplaire de chacune reste.";
 "library.copies.done" = "Copies mises à la corbeille : %d.";
 "library.copies.left" = "Copies mises à la corbeille : %d. Laissées en place, car elles ont changé entre-temps : %d.";
+"library.copies.look" = "Aperçu";
+"library.copies.in_finder" = "Montrer dans le Finder";
 "library.past" = "Corbeille et rangements de Maurice";
 "library.trash" = "Corbeille";
 "library.trash_none" = "La corbeille est vide.";

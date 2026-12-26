@@ -1521,6 +1521,8 @@
 "library.copies.confirm" = "Copias para la papelera: %d. Queda una de cada.";
 "library.copies.done" = "Copias movidas a la papelera: %d.";
 "library.copies.left" = "Copias movidas a la papelera: %d. Dejadas en su sitio porque han cambiado entretanto: %d.";
+"library.copies.look" = "Vista rápida";
+"library.copies.in_finder" = "Mostrar en el Finder";
 "library.past" = "Papelera y orden de Maurice";
 "library.trash" = "Papelera";
 "library.trash_none" = "La papelera está vacía.";

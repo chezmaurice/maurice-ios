@@ -1535,6 +1535,8 @@
 "library.copies.confirm" = "Kopieën voor de prullenmand: %d. Van elk blijft er één.";
 "library.copies.done" = "Kopieën naar de prullenmand: %d.";
 "library.copies.left" = "Kopieën naar de prullenmand: %d. Blijven staan omdat ze intussen veranderd zijn: %d.";
+"library.copies.look" = "Snelle weergave";
+"library.copies.in_finder" = "Toon in Finder";
 "library.past" = "Prullenmand en Maurices ordening";
 "library.trash" = "Prullenmand";
 "library.trash_none" = "De prullenmand is leeg.";

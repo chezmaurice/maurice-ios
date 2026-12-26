@@ -1522,6 +1522,8 @@
 "library.copies.confirm" = "Cópias a mover para o lixo: %d. Fica uma de cada.";
 "library.copies.done" = "Cópias movidas para o lixo: %d.";
 "library.copies.left" = "Cópias movidas para o lixo: %d. Deixadas no lugar porque mudaram entretanto: %d.";
+"library.copies.look" = "Vista rápida";
+"library.copies.in_finder" = "Mostrar no Finder";
 "library.past" = "Lixo e arrumações do Maurice";
 "library.trash" = "Lixo";
 "library.trash_none" = "O lixo está vazio.";
