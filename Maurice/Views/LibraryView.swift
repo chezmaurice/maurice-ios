@@ -130,8 +130,9 @@ struct FilesLibraryView: View {
     let accent: Color
     @Binding var library: LibraryResponse?
 
-    @State private var collapsed: Set<String> = []
-    @State private var folded = false          // the attachments' folder, once
+    /// Folders are folded until opened: a library can hold thousands of files.
+    @State private var expanded: Set<String> = []
+    @State private var unreachable = false     // the first listing did not come
     @State private var showNewFolder = false
     @State private var newFolderIn: String?
     @State private var newFolderName = ""
@@ -159,6 +160,7 @@ struct FilesLibraryView: View {
     private var token: String? { session.tokenForActiveUser }
 
     var body: some View {
+        let rows = self.rows
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 // Add files — the standing upload affordance (accent). The tap path
@@ -187,15 +189,17 @@ struct FilesLibraryView: View {
                 }
             }
 
-            if rows.isEmpty {
+            if library == nil {
+                loadingZone
+            } else if rows.isEmpty {
                 emptyZone
             } else {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        ForEach(rows) { row in treeRow(row) }
-                    }
-                    .padding(5)
+                // Lazy, in the pane's own scroll view: one more around it would
+                // have every row built at once.
+                LazyVStack(spacing: 0) {
+                    ForEach(rows) { row in treeRow(row) }
                 }
+                .padding(5)
                 .background(theme.surfaceAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(panelTargeted ? accent : theme.rule, lineWidth: panelTargeted ? 1.2 : 0.5))
@@ -280,6 +284,21 @@ struct FilesLibraryView: View {
         .disabled(uploading)
     }
 
+    /// Before the first listing: not the empty library's invitation.
+    private var loadingZone: some View {
+        Group {
+            if unreachable {
+                Text(session.localized("library.error.network"))
+                    .font(.scaled(size: 12)).foregroundStyle(theme.inkSoft).multilineTextAlignment(.center)
+            } else {
+                ProgressView()
+            }
+        }
+        .padding(.horizontal, 28)
+        .frame(maxWidth: .infinity, minHeight: 300)
+        .background(theme.surfaceAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
     // Empty: the panel itself is one full-width drop zone — no separate card.
     private var emptyZone: some View {
         VStack(spacing: 10) {
@@ -335,19 +354,20 @@ struct FilesLibraryView: View {
     private var rows: [LibRow] {
         guard let lib = library else { return [] }
         let theirs = lib.shared ?? LibraryShared(folders: [], files: [])
-        let folders = Dictionary(grouping: lib.folders + theirs.folders) { $0.parent_id }.mapValues { $0.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
-        let files = Dictionary(grouping: lib.files + theirs.files) { $0.folder_id }.mapValues { $0.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
+        let folders = Dictionary(grouping: lib.folders + theirs.folders) { $0.parent_id }
+        let files = Dictionary(grouping: lib.files + theirs.files) { $0.folder_id }
         var out: [LibRow] = []
         func walk(_ up: String?, _ depth: Int, owner: String?) {
-            for f in folders[up] ?? [] where f.owner_id == owner {
+            // Sorted here: only what is open needs it.
+            for f in (folders[up] ?? []).sorted(by: { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) where f.owner_id == owner {
                 let count = (folders[f.id]?.count ?? 0) + (files[f.id]?.count ?? 0)
                 out.append(LibRow(id: f.id, kind: .folder(f, count: count), depth: depth))
-                if !collapsed.contains(f.id) {
+                if expanded.contains(f.id) {
                     if f.id == lib.attachments?.folder_id { out.append(LibRow(id: "note-\(f.id)", kind: .note(session.localized("library.attachments.note")), depth: depth + 1)) }
                     walk(f.id, depth + 1, owner: owner)
                 }
             }
-            for f in files[up] ?? [] where f.owner_id == owner { out.append(LibRow(id: f.id, kind: .file(f), depth: depth)) }
+            for f in (files[up] ?? []).sorted(by: { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) where f.owner_id == owner { out.append(LibRow(id: f.id, kind: .file(f), depth: depth)) }
         }
         walk(nil, 0, owner: nil)
         let owners = Set(theirs.folders.compactMap(\.owner_id) + theirs.files.compactMap(\.owner_id))
@@ -378,7 +398,7 @@ struct FilesLibraryView: View {
             HStack(spacing: 7) {
                 Button { toggle(f.id) } label: {
                     HStack(spacing: 7) {
-                        Image(systemName: collapsed.contains(f.id) ? "chevron.right" : "chevron.down")
+                        Image(systemName: expanded.contains(f.id) ? "chevron.down" : "chevron.right")
                             .font(.scaled(size: 9, weight: .semibold)).foregroundStyle(theme.inkMute).frame(width: 12)
                             .opacity(count == 0 ? 0 : 1)
                         Image(systemName: item.whole ? "shippingbox" : item.closed == true ? "lock" : f.id == library?.attachments?.folder_id ? "paperclip" : "folder").font(.scaled(size: 12)).foregroundStyle(targeted ? accent : theme.inkSoft)
@@ -510,14 +530,22 @@ struct FilesLibraryView: View {
 
     // MARK: actions
 
-    private func toggle(_ id: String) { if collapsed.contains(id) { collapsed.remove(id) } else { collapsed.insert(id) } }
+    private func toggle(_ id: String) { if expanded.contains(id) { expanded.remove(id) } else { expanded.insert(id) } }
+    /// Open a folder and those it is in, to show what has just been put there.
+    private func reveal(_ id: String?) {
+        let up = Dictionary(((library?.folders ?? []) + (library?.shared?.folders ?? [])).map { ($0.id, $0.parent_id) }, uniquingKeysWith: { a, _ in a })
+        var next = id
+        while let f = next { expanded.insert(f); next = up[f] ?? nil }
+    }
     private func startRename(_ item: LibraryItem) { renameText = item.name; renameTarget = item }
 
     private func load() async {
-        guard let api, let resp: LibraryResponse = try? await api.get("/api/files", token: token) else { return }
+        guard let api, let resp: LibraryResponse = try? await api.get("/api/files", token: token) else {
+            // Leaving the screen cancels the request: that is no failure.
+            if library == nil, !Task.isCancelled { unreachable = true }
+            return
+        }
         // Unmoved, it is left alone: an open menu is not redrawn under a finger.
-        // What comes and goes by itself is not laid out unasked.
-        if !folded, let a = resp.attachments { collapsed.insert(a.folder_id); folded = true }
         if library != resp { library = resp }
         // Again when someone unknown shares something: they have just joined.
         let known = Set(people.map(\.id)), owners = Set((resp.shared?.folders.compactMap(\.owner_id) ?? []) + (resp.shared?.files.compactMap(\.owner_id) ?? []))
@@ -542,6 +570,7 @@ struct FilesLibraryView: View {
             await attempt { let _: LibraryFile = try await api.upload(
                 "/api/files/upload", fileName: url.lastPathComponent, fileData: data, fields: fields, token: token) }
         }
+        reveal(folderId)
         await load()
     }
     private func createFolder() async {
@@ -549,7 +578,7 @@ struct FilesLibraryView: View {
         guard !name.isEmpty, let api else { return }
         let up = newFolderIn
         await attempt { let _: LibraryFolder = try await api.post("/api/files/folder", body: NewFolderBody(parent_id: up, name: name), token: token) }
-        if let up { collapsed.remove(up) }
+        reveal(up)
         await load()
     }
     /// Say why when the server will not.
@@ -571,6 +600,7 @@ struct FilesLibraryView: View {
     private func close(_ item: LibraryItem, _ closed: Bool) async {
         guard let api else { return }
         await attempt { let _: Named = try await api.put(item.path + "/private", body: PrivateBody(private: closed), token: token) }
+        if closed { expanded.remove(item.id) }
         await load()
     }
     private func setReading(_ on: Bool) async {
@@ -610,7 +640,7 @@ struct FilesLibraryView: View {
     private func move(_ item: LibraryItem, to folder: String?) async {
         guard let api else { return }
         await attempt { let _: Named = try await api.patch(item.path, body: MoveBody(key: item.isFolder ? "parent_id" : "folder_id", to: folder), token: token) }
-        if let folder { collapsed.remove(folder) }
+        reveal(folder)
         await load()
     }
     private func open(_ file: LibraryFile) async {
