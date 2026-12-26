@@ -131,6 +131,7 @@ struct FilesLibraryView: View {
     @Binding var library: LibraryResponse?
 
     /// Folders are folded until opened: a library can hold thousands of files.
+    /// Which ones are open is this member's, and kept on this device.
     @State private var expanded: Set<String> = []
     @State private var unreachable = false     // the first listing did not come
     @State private var showNewFolder = false
@@ -158,6 +159,7 @@ struct FilesLibraryView: View {
 
     private var api: APIClient? { session.serverURL.map { APIClient(baseURL: $0) } }
     private var token: String? { session.tokenForActiveUser }
+    private var openKey: String? { session.activeUserId.map { "maurice.prefs.\($0).libraryOpen" } }
 
     var body: some View {
         let rows = self.rows
@@ -239,6 +241,8 @@ struct FilesLibraryView: View {
         .onChange(of: preview) { was, now in
             if now == nil, let was { try? FileManager.default.removeItem(at: was.deletingLastPathComponent()) }
         }
+        .onAppear { if let key = openKey { expanded = Set(UserDefaults.standard.stringArray(forKey: key) ?? []) } }
+        .onChange(of: expanded) { _, now in if let key = openKey { UserDefaults.standard.set(now.sorted(), forKey: key) } }
         .sheet(item: $sharing) { item in
             LibraryAccessSheet(item: item, with: library?.shares?[item.id] ?? [], accent: accent) { await load() }
         }
