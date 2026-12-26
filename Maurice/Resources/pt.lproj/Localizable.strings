@@ -1551,6 +1551,8 @@
 "library.reading.unread" = "Não foi possível ler: %d.";
 "library.reading.budget" = "Em pausa: o orçamento esgotou-se.";
 "library.reading.credits" = "Em pausa: a conta do fornecedor de IA ficou sem crédito.";
+"library.reading.spending" = "Em pausa: a leitura estava a custar demasiado. Continua amanhã.";
+"library.reading.goon" = "Continuar agora";
 "library.reading.tomorrow" = "%d lidos, %d à espera. Continua amanhã.";
 "library.reading.consent" = "Aceita primeiro o fornecedor de IA, em Definições → Os meus dados.";
 "library.reading.ask" = "Deixar o Maurice ler os teus documentos?";

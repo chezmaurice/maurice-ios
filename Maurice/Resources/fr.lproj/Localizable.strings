@@ -1563,6 +1563,8 @@
 "library.reading.unread" = "Illisibles : %d.";
 "library.reading.budget" = "En pause : le budget est atteint.";
 "library.reading.credits" = "En pause : le compte de votre fournisseur d’IA n’a plus de crédit.";
+"library.reading.spending" = "En pause : la lecture coûtait anormalement cher. Elle reprendra demain.";
+"library.reading.goon" = "Reprendre maintenant";
 "library.reading.tomorrow" = "%d lus, %d en attente. Il reprendra demain.";
 "library.reading.consent" = "Acceptez d'abord le fournisseur d'IA, dans Réglages → Mes données.";
 "library.reading.ask" = "Laisser Maurice lire vos documents ?";

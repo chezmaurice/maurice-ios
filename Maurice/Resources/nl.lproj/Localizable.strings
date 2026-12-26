@@ -1564,6 +1564,8 @@
 "library.reading.unread" = "Niet te lezen: %d.";
 "library.reading.budget" = "Gepauzeerd: het budget is op.";
 "library.reading.credits" = "Gepauzeerd: het tegoed bij de AI-aanbieder is op.";
+"library.reading.spending" = "Gepauzeerd: het lezen kostte ongewoon veel. Morgen gaat het verder.";
+"library.reading.goon" = "Nu verdergaan";
 "library.reading.tomorrow" = "%d gelezen, %d in de wachtrij. Morgen gaat hij verder.";
 "library.reading.consent" = "Ga eerst akkoord met de AI-aanbieder, in Instellingen → Mijn gegevens.";
 "library.reading.ask" = "Maurice je documenten laten lezen?";

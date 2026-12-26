@@ -1550,6 +1550,8 @@
 "library.reading.unread" = "No se pudieron leer: %d.";
 "library.reading.budget" = "En pausa: se ha agotado el presupuesto.";
 "library.reading.credits" = "En pausa: la cuenta del proveedor de IA se ha quedado sin crédito.";
+"library.reading.spending" = "En pausa: la lectura costaba demasiado. Seguirá mañana.";
+"library.reading.goon" = "Continuar ahora";
 "library.reading.tomorrow" = "%d leídos, %d pendientes. Seguirá mañana.";
 "library.reading.consent" = "Acepta primero el proveedor de IA, en Ajustes → Mis datos.";
 "library.reading.ask" = "¿Dejar que Maurice lea tus documentos?";

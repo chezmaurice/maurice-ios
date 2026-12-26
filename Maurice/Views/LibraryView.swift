@@ -631,23 +631,39 @@ struct FilesLibraryView: View {
         catch { notice = session.libraryWords(error) }
     }
 
+    private func goOnReading() async {
+        guard let api, !switching else { return }
+        switching = true
+        defer { switching = false }
+        do { reading = try await api.post("/api/files/reading/go-on", body: [String: String](), token: token) }
+        catch { notice = session.libraryWords(error) }
+    }
+
     /// The switch, and where the reading stands. It is turned on after its
     /// terms are said: what leaves, to whom, and how to keep a folder out.
     private func readingRow(_ r: LibraryReading) -> some View {
         let state = !r.on ? session.localized("library.reading.off")
             : r.paused == "budget" ? session.localized("library.reading.budget")
+            : r.paused == "spending" ? session.localized("library.reading.spending")
             : r.paused == "credits" ? session.localized("library.reading.credits")
             : r.paused == "tomorrow" ? session.localized("library.reading.tomorrow", r.read, r.waiting)
             : r.paused == "consent" ? session.localized("library.reading.consent")
             : r.waiting > 0 ? session.localized("library.reading.going", r.read, r.waiting) : session.localized("library.reading.done", r.read)
         let missed = r.on ? (r.unread ?? 0) : 0
-        return Toggle(isOn: Binding(get: { r.on }, set: { on in if on { askReading = true } else { Task { await setReading(false) } } })) {
+        return VStack(alignment: .leading, spacing: 8) {
+            Toggle(isOn: Binding(get: { r.on }, set: { on in if on { askReading = true } else { Task { await setReading(false) } } })) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(session.localized("library.reading")).font(.scaled(size: 13, weight: .medium)).foregroundStyle(theme.ink)
                 Text(missed > 0 ? "\(state) \(session.localized("library.reading.unread", missed))" : state).font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute).fixedSize(horizontal: false, vertical: true)
             }
         }
         .toggleStyle(.switch).tint(accent).disabled(switching)
+            // Stopped by the server because it cost too much: an admin may say to go on.
+            if r.on, r.paused == "spending", session.activeDeviceUser?.role == "admin" {
+                Button(session.localized("library.reading.goon")) { Task { await goOnReading() } }
+                    .font(.scaled(size: 12, weight: .medium)).buttonStyle(.plain).foregroundStyle(accent).disabled(switching)
+            }
+        }
         .padding(.horizontal, 12).padding(.vertical, 9)
         .background(theme.surfaceAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(theme.rule, lineWidth: 0.5))
