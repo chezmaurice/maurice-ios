@@ -1597,6 +1597,31 @@
 "project.delete.message" = "Se borrarán sus instrucciones y su lista de documentos. Las conversaciones y los propios documentos se conservan.";
 "project.actions" = "Acciones del proyecto";
 "project.failed" = "No ha funcionado. Compruebe la conexión e inténtelo de nuevo.";
+"project.folder" = "Carpeta";
+"project.folder.none" = "Este proyecto aún no tiene carpeta. Tendrá una con su nombre en su biblioteca, que podrá compartir como las demás.";
+"project.folder.make" = "Darle una carpeta";
+"project.folder.files" = "Archivos: %d";
+"project.folder.shared" = "Compartida con %@";
+"project.folder.gather" = "Buscar los documentos que van ahí";
+"project.gather.title" = "Documentos que van ahí";
+"project.gather.what" = "Lo que Maurice ha leído y es de los tipos elegidos. Lo marcado irá a la carpeta «%@»; el resto no se mueve.";
+"project.gather.shared" = "Esta carpeta está compartida: todo lo que entre será visible para %@.";
+"project.gather.reading_off" = "Maurice no lee sus documentos y no puede decir cuáles van aquí. Se activa en Ajustes, Biblioteca.";
+"project.gather.kinds" = "Tipos de documento";
+"project.gather.choose" = "Elegir los tipos";
+"project.gather.accounts" = "Todo lo relativo a la contabilidad";
+"project.gather.folders" = "Carpetas enteras";
+"project.gather.files" = "Archivos sueltos";
+"project.gather.count" = "Archivos: %d, de estos tipos: %d";
+"project.gather.also" = "También: %@";
+"project.gather.unread" = "Sin leer: %d";
+"project.gather.copy" = "Copia sobrante: el original está en otro lugar";
+"project.gather.nothing" = "Nada de estos tipos fuera de la carpeta.";
+"project.gather.move" = "Mover: %d archivos";
+"project.gather.confirm" = "Archivos que se moverán a «%2$@»: %1$d. Podrá deshacerlo durante treinta días.";
+"project.gather.do" = "Mover";
+"project.gather.done" = "Archivos movidos: %d. Para deshacer: Ajustes, Biblioteca.";
+"project.gather.left" = "Sin mover: %@.";
 
 /* How the themes moved */
 "evolution.tab.list" = "Lista";

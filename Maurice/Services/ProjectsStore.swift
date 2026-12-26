@@ -19,6 +19,10 @@ struct Project: Identifiable, Equatable {
     var state: State = .active
     var contextItems: [TrayItem] = []
     var conversations = 0
+    /// Its place in the member's library. `knowsFolder` is false for a server
+    /// from before projects had one: nothing of it is shown then.
+    var folder: ProjectFolder?
+    var knowsFolder = false
     /// Server time (UTC), parsed with `parseServerDate`.
     var lastActivity: String?
 
@@ -31,9 +35,59 @@ struct Project: Identifiable, Equatable {
                        instructions: d["instructions"] as? String ?? "", state: state,
                        contextItems: (d["context"] as? [[String: Any]] ?? []).compactMap { ComposerStore.itemFromSpec($0) },
                        conversations: d["conversations"] as? Int ?? 0,
+                       folder: (d["folder"] as? [String: Any]).flatMap(ProjectFolder.init), knowsFolder: d.keys.contains("folder"),
                        lastActivity: d["last_activity"] as? String)
     }
 }
+
+struct ProjectFolder: Equatable {
+    let id: String
+    let name: String
+    let path: [String]
+    let files: Int
+    let sharedWith: [String]
+    /// Where it is, and on which Mac, when it is worked in there.
+    let host: String?
+    let place: String?
+
+    init?(_ d: [String: Any]) {
+        guard let id = d["id"] as? String, let name = d["name"] as? String else { return nil }
+        self.id = id; self.name = name
+        path = d["path"] as? [String] ?? []
+        files = d["files"] as? Int ?? 0
+        sharedWith = d["shared_with"] as? [String] ?? []
+        let at = d["place"] as? [String: Any]
+        host = at?["host"] as? String; place = at?["path"] as? String
+    }
+
+    /// On the disk of this very Mac; nil on any other device.
+    var here: URL? {
+        #if os(macOS)
+        guard let host, let place else { return nil }
+        var name = [CChar](repeating: 0, count: 256)
+        guard gethostname(&name, name.count - 1) == 0, String(cString: name) == host else { return nil }
+        return URL(fileURLWithPath: place, isDirectory: true)
+        #else
+        return nil
+        #endif
+    }
+}
+
+/// What of the library belongs in the project's folder, by the kinds of
+/// document chosen: whole folders, and single files elsewhere.
+struct ProjectGathering: Decodable, Equatable {
+    struct Kind: Decodable, Equatable, Identifiable { let kind: String; let name: String; let count: Int; let on: Bool; let accounting: Bool; var id: String { kind } }
+    struct Other: Decodable, Equatable { let name: String; let count: Int }
+    struct Item: Decodable, Equatable, Identifiable {
+        let id: String; let `is`: String; let name: String; let path: [String]; let what: String
+        let files: Int; let matching: Int; let others: [Other]; let unread: Int; let skipped: Bool; let copy: Bool
+        var isFolder: Bool { `is` == "folder" }
+    }
+    let reading: Bool
+    let kinds: [Kind]
+    let items: [Item]
+}
+struct ProjectGathered: Decodable { let moved: Int; let files: Int; let left: [String] }
 
 struct ProjectConversation: Identifiable, Equatable {
     let id: String
@@ -110,6 +164,13 @@ final class ProjectsStore {
     func setState(_ state: Project.State, of p: Project) async -> Project? {
         guard let id = p.rawId else { return nil }
         let (status, json) = await request("PATCH", "/api/projects/\(id)", body: ["state": state.rawValue])
+        return await settled(status, json)
+    }
+
+    /// A folder that bears the project's name (`"new"`), or none (nil).
+    func setFolder(_ folder: String?, of p: Project) async -> Project? {
+        guard let id = p.rawId else { return nil }
+        let (status, json) = await request("PUT", "/api/projects/\(id)/folder", body: ["folder": folder ?? NSNull()])
         return await settled(status, json)
     }
 

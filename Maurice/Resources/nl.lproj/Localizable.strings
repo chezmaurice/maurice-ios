@@ -1611,6 +1611,31 @@
 "project.delete.message" = "De instructies en de documentenlijst worden gewist. De gesprekken en de documenten zelf blijven.";
 "project.actions" = "Projectacties";
 "project.failed" = "Dat is niet gelukt. Controleer de verbinding en probeer het opnieuw.";
+"project.folder" = "Map";
+"project.folder.none" = "Dit project heeft nog geen map. Het krijgt er een met zijn naam in uw bibliotheek, te delen zoals elke andere.";
+"project.folder.make" = "Een map geven";
+"project.folder.files" = "Bestanden: %d";
+"project.folder.shared" = "Gedeeld met %@";
+"project.folder.gather" = "Documenten zoeken die erin horen";
+"project.gather.title" = "Documenten voor deze map";
+"project.gather.what" = "Wat Maurice gelezen heeft en van de gekozen soorten is. Wat aangevinkt is, gaat naar de map ‘%@’; de rest blijft staan.";
+"project.gather.shared" = "Deze map is gedeeld: alles wat erin komt, is zichtbaar voor %@.";
+"project.gather.reading_off" = "Maurice leest uw documenten niet en kan niet zeggen welke hier horen. Zet het aan bij Instellingen, Bibliotheek.";
+"project.gather.kinds" = "Soorten documenten";
+"project.gather.choose" = "Soorten kiezen";
+"project.gather.accounts" = "Alles over de boekhouding";
+"project.gather.folders" = "Hele mappen";
+"project.gather.files" = "Losse bestanden";
+"project.gather.count" = "Bestanden: %d, van deze soorten: %d";
+"project.gather.also" = "Ook: %@";
+"project.gather.unread" = "Niet gelezen: %d";
+"project.gather.copy" = "Overtollige kopie: het origineel staat elders";
+"project.gather.nothing" = "Niets van deze soorten buiten de map.";
+"project.gather.move" = "Verplaatsen: %d bestanden";
+"project.gather.confirm" = "Te verplaatsen naar ‘%2$@’: %1$d bestanden. Dertig dagen lang ongedaan te maken.";
+"project.gather.do" = "Verplaatsen";
+"project.gather.done" = "Verplaatste bestanden: %d. Ongedaan maken: Instellingen, Bibliotheek.";
+"project.gather.left" = "Blijven staan: %@.";
 
 /* How the themes moved */
 "evolution.tab.list" = "Lijst";

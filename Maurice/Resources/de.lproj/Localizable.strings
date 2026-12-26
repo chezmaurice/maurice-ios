@@ -1610,6 +1610,31 @@
 "project.delete.message" = "Die Anweisungen und die Dokumentenliste werden gelöscht. Die Unterhaltungen und die Dokumente selbst bleiben.";
 "project.actions" = "Projektaktionen";
 "project.failed" = "Das hat nicht geklappt. Prüfen Sie die Verbindung und versuchen Sie es erneut.";
+"project.folder" = "Ordner";
+"project.folder.none" = "Dieses Projekt hat noch keinen Ordner. Es bekommt einen mit seinem Namen in Ihrer Bibliothek, den Sie wie jeden anderen teilen können.";
+"project.folder.make" = "Ordner anlegen";
+"project.folder.files" = "Dateien: %d";
+"project.folder.shared" = "Geteilt mit %@";
+"project.folder.gather" = "Passende Dokumente finden";
+"project.gather.title" = "Dokumente für den Ordner";
+"project.gather.what" = "Was Maurice gelesen hat und den gewählten Arten entspricht. Angekreuztes kommt in den Ordner „%@“, der Rest bleibt, wo er ist.";
+"project.gather.shared" = "Dieser Ordner ist geteilt: Alles darin wird für %@ sichtbar.";
+"project.gather.reading_off" = "Maurice liest Ihre Dokumente nicht und kann daher nicht sagen, welche hierher gehören. Einschalten unter Einstellungen, Bibliothek.";
+"project.gather.kinds" = "Dokumentarten";
+"project.gather.choose" = "Arten wählen";
+"project.gather.accounts" = "Alles zur Buchhaltung";
+"project.gather.folders" = "Ganze Ordner";
+"project.gather.files" = "Einzelne Dateien";
+"project.gather.count" = "Dateien: %d, davon passend: %d";
+"project.gather.also" = "Außerdem: %@";
+"project.gather.unread" = "Nicht gelesen: %d";
+"project.gather.copy" = "Überzählige Kopie: Das Original liegt woanders";
+"project.gather.nothing" = "Nichts von diesen Arten außerhalb des Ordners.";
+"project.gather.move" = "Verschieben: %d Dateien";
+"project.gather.confirm" = "Nach „%2$@“ zu verschiebende Dateien: %1$d. Dreißig Tage lang widerrufbar.";
+"project.gather.do" = "Verschieben";
+"project.gather.done" = "Verschobene Dateien: %d. Rückgängig unter Einstellungen, Bibliothek.";
+"project.gather.left" = "Nicht verschoben: %@.";
 
 /* How the themes moved */
 "evolution.tab.list" = "Liste";

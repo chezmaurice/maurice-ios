@@ -1610,6 +1610,31 @@
 "project.delete.message" = "Its instructions and its list of documents will be erased. The conversations and the documents themselves stay.";
 "project.actions" = "Project actions";
 "project.failed" = "That did not work. Check the connection and try again.";
+"project.folder" = "Folder";
+"project.folder.none" = "This project has no folder yet. It will have one of its name in your library, to share like any other.";
+"project.folder.make" = "Give it a folder";
+"project.folder.files" = "Files: %d";
+"project.folder.shared" = "Shared with %@";
+"project.folder.gather" = "Find the documents to put there";
+"project.gather.title" = "Documents to put there";
+"project.gather.what" = "What Maurice has read that is of the kinds chosen. What is ticked goes to the folder “%@”; the rest does not move.";
+"project.gather.shared" = "This folder is shared: all that goes in will be visible to %@.";
+"project.gather.reading_off" = "Maurice does not read your documents, so he cannot tell which belong here. Turn it on in Settings, Library.";
+"project.gather.kinds" = "Kinds of document";
+"project.gather.choose" = "Choose the kinds";
+"project.gather.accounts" = "All that has to do with accounts";
+"project.gather.folders" = "Whole folders";
+"project.gather.files" = "Single files";
+"project.gather.count" = "Files: %d, of these kinds: %d";
+"project.gather.also" = "Also: %@";
+"project.gather.unread" = "Not read: %d";
+"project.gather.copy" = "Spare copy: the original is elsewhere";
+"project.gather.nothing" = "Nothing of these kinds outside the folder.";
+"project.gather.move" = "Move: %d files";
+"project.gather.confirm" = "Files to move to “%2$@”: %1$d. You can undo it for thirty days.";
+"project.gather.do" = "Move";
+"project.gather.done" = "Files moved: %d. To undo: Settings, Library, Maurice’s trash and tidying.";
+"project.gather.left" = "Left in place: %@.";
 
 /* How the themes moved */
 "evolution.tab.list" = "List";

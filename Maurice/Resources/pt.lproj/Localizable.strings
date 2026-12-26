@@ -1598,6 +1598,31 @@
 "project.delete.message" = "As instruções e a lista de documentos serão apagadas. As conversas e os próprios documentos ficam.";
 "project.actions" = "Ações do projeto";
 "project.failed" = "Não funcionou. Verifique a ligação e tente novamente.";
+"project.folder" = "Pasta";
+"project.folder.none" = "Este projeto ainda não tem pasta. Terá uma com o seu nome na sua biblioteca, para partilhar como as outras.";
+"project.folder.make" = "Dar-lhe uma pasta";
+"project.folder.files" = "Ficheiros: %d";
+"project.folder.shared" = "Partilhada com %@";
+"project.folder.gather" = "Encontrar os documentos a pôr aí";
+"project.gather.title" = "Documentos a pôr aí";
+"project.gather.what" = "O que o Maurice leu e é dos tipos escolhidos. O que estiver assinalado irá para a pasta «%@»; o resto não se move.";
+"project.gather.shared" = "Esta pasta é partilhada: tudo o que entrar será visível para %@.";
+"project.gather.reading_off" = "O Maurice não lê os seus documentos e não pode dizer quais vão para aqui. Ativa-se em Definições, Biblioteca.";
+"project.gather.kinds" = "Tipos de documento";
+"project.gather.choose" = "Escolher os tipos";
+"project.gather.accounts" = "Tudo o que diz respeito à contabilidade";
+"project.gather.folders" = "Pastas inteiras";
+"project.gather.files" = "Ficheiros soltos";
+"project.gather.count" = "Ficheiros: %d, destes tipos: %d";
+"project.gather.also" = "Também: %@";
+"project.gather.unread" = "Por ler: %d";
+"project.gather.copy" = "Cópia a mais: o original está noutro lugar";
+"project.gather.nothing" = "Nada destes tipos fora da pasta.";
+"project.gather.move" = "Mover: %d ficheiros";
+"project.gather.confirm" = "Ficheiros a mover para «%2$@»: %1$d. Poderá anular durante trinta dias.";
+"project.gather.do" = "Mover";
+"project.gather.done" = "Ficheiros movidos: %d. Para anular: Definições, Biblioteca.";
+"project.gather.left" = "Ficaram no lugar: %@.";
 
 /* How the themes moved */
 "evolution.tab.list" = "Lista";

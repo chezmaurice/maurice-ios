@@ -1610,6 +1610,31 @@
 "project.delete.message" = "Ses consignes et sa liste de documents seront effacées. Les conversations et les documents eux-mêmes restent.";
 "project.actions" = "Actions du projet";
 "project.failed" = "Cela n’a pas fonctionné. Vérifiez la connexion et réessayez.";
+"project.folder" = "Dossier";
+"project.folder.none" = "Ce projet n’a pas encore de dossier. Il en aura un à son nom, dans votre bibliothèque, à partager comme les autres.";
+"project.folder.make" = "Lui donner un dossier";
+"project.folder.files" = "Fichiers : %d";
+"project.folder.shared" = "Partagé avec %@";
+"project.folder.gather" = "Trouver les documents à y mettre";
+"project.gather.title" = "Documents à y mettre";
+"project.gather.what" = "Ce que Maurice a lu et qui correspond aux types choisis. Ce qui est coché ira dans le dossier « %@ » ; le reste ne bouge pas.";
+"project.gather.shared" = "Ce dossier est partagé : tout ce qui y entre sera visible par %@.";
+"project.gather.reading_off" = "Maurice ne lit pas vos documents : il ne peut pas dire lesquels vont ici. Cela s’active dans Réglages, Bibliothèque.";
+"project.gather.kinds" = "Types de documents";
+"project.gather.choose" = "Choisir les types";
+"project.gather.accounts" = "Tout ce qui touche à la comptabilité";
+"project.gather.folders" = "Dossiers entiers";
+"project.gather.files" = "Fichiers seuls";
+"project.gather.count" = "Fichiers : %d, dont %d de ces types";
+"project.gather.also" = "Aussi : %@";
+"project.gather.unread" = "Non lus : %d";
+"project.gather.copy" = "Copie en trop : l’original est ailleurs";
+"project.gather.nothing" = "Rien de ces types en dehors du dossier.";
+"project.gather.move" = "Déplacer : %d fichiers";
+"project.gather.confirm" = "Fichiers à déplacer dans « %2$@ » : %1$d. Vous pourrez annuler pendant trente jours.";
+"project.gather.do" = "Déplacer";
+"project.gather.done" = "Fichiers déplacés : %d. Pour annuler : Réglages, Bibliothèque, Corbeille et rangements de Maurice.";
+"project.gather.left" = "Restés en place : %@.";
 
 /* How the themes moved */
 "evolution.tab.list" = "Liste";
