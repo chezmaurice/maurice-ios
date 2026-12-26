@@ -1608,6 +1608,11 @@
 "project.delete.message" = "Its instructions and its list of documents will be erased. The conversations and the documents themselves stay.";
 "project.actions" = "Project actions";
 "project.failed" = "That did not work. Check the connection and try again.";
+"project.sidebar.open" = "open";
+"project.sidebar.closed" = "closed";
+"project.sidebar.page" = "Documents and settings";
+"project.sidebar.more" = "Show more";
+"project.sidebar.empty" = "No conversation yet";
 "project.folder" = "Folder";
 "project.folder.none" = "This project has no folder yet. It will have one of its name in your library, to share like any other.";
 "project.folder.make" = "Give it a folder";

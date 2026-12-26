@@ -106,34 +106,39 @@ struct SidebarView: View {
                 .padding(.bottom, 18)
             }
 
-            // GARDENS — your garden first (leaf), then the shared sets, each
-            // named by its people. Collapsible, like the conversations below.
-            if !gardens.gardens.isEmpty {
-                SidebarSectionHead(label: session.localized("gardens.section"),
-                                   count: gardens.gardens.count,
-                                   expanded: gardensExpanded,
-                                   onToggle: { withAnimation(.easeInOut(duration: 0.18)) { gardensExpanded.toggle() } })
-                if gardensExpanded {
-                    VStack(spacing: 1) {
-                        ForEach(gardens.gardens) { g in
-                            GardenRow(garden: g, active: gardens.openGardenId == g.id) {
-                                gardens.openGardenId = g.id
-                                activate()
+            // Gardens, projects and conversations scroll together: a project
+            // unfolds on its own. The list runs to the bottom, with a soft fade
+            // where titles meet the bottom edge.
+            ScrollView {
+                // Out of the way of what a search finds.
+                if !searching {
+                    VStack(alignment: .leading, spacing: 0) {
+                        // GARDENS — your garden first (leaf), then the shared sets, each
+                        // named by its people. Collapsible, like the conversations below.
+                        if !gardens.gardens.isEmpty {
+                            SidebarSectionHead(label: session.localized("gardens.section"),
+                                               count: gardens.gardens.count,
+                                               expanded: gardensExpanded,
+                                               onToggle: { withAnimation(.easeInOut(duration: 0.18)) { gardensExpanded.toggle() } })
+                            if gardensExpanded {
+                                VStack(spacing: 1) {
+                                    ForEach(gardens.gardens) { g in
+                                        GardenRow(garden: g, active: gardens.openGardenId == g.id) {
+                                            gardens.openGardenId = g.id
+                                            activate()
+                                        }
+                                    }
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.bottom, 10)
                             }
                         }
+                        ProjectsSidebarSection(onOpen: activate)
+                        if !gardens.gardens.isEmpty || projects.available {
+                            SidebarSectionHead(label: session.localized("gardens.conversations"))
+                        }
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.bottom, 10)
                 }
-            }
-            ProjectsSidebarSection()
-            if !gardens.gardens.isEmpty || projects.available {
-                SidebarSectionHead(label: session.localized("gardens.conversations"))
-            }
-
-            // Conversation list — runs to the bottom (Settings moved up top), with
-            // a soft fade where titles meet the bottom edge.
-            ScrollView {
                 LazyVStack(spacing: 2) {
                     if searching {
                         if chat.searchResults.isEmpty {

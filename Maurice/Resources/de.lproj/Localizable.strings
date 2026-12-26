@@ -1608,6 +1608,11 @@
 "project.delete.message" = "Die Anweisungen und die Dokumentenliste werden gelöscht. Die Unterhaltungen und die Dokumente selbst bleiben.";
 "project.actions" = "Projektaktionen";
 "project.failed" = "Das hat nicht geklappt. Prüfen Sie die Verbindung und versuchen Sie es erneut.";
+"project.sidebar.open" = "geöffnet";
+"project.sidebar.closed" = "geschlossen";
+"project.sidebar.page" = "Dokumente und Einstellungen";
+"project.sidebar.more" = "Mehr anzeigen";
+"project.sidebar.empty" = "Noch keine Unterhaltung";
 "project.folder" = "Ordner";
 "project.folder.none" = "Dieses Projekt hat noch keinen Ordner. Es bekommt einen mit seinem Namen in Ihrer Bibliothek, den Sie wie jeden anderen teilen können.";
 "project.folder.make" = "Ordner anlegen";

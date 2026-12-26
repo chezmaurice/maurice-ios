@@ -1609,6 +1609,11 @@
 "project.delete.message" = "De instructies en de documentenlijst worden gewist. De gesprekken en de documenten zelf blijven.";
 "project.actions" = "Projectacties";
 "project.failed" = "Dat is niet gelukt. Controleer de verbinding en probeer het opnieuw.";
+"project.sidebar.open" = "open";
+"project.sidebar.closed" = "gesloten";
+"project.sidebar.page" = "Documenten en instellingen";
+"project.sidebar.more" = "Meer tonen";
+"project.sidebar.empty" = "Nog geen gesprek";
 "project.folder" = "Map";
 "project.folder.none" = "Dit project heeft nog geen map. Het krijgt er een met zijn naam in uw bibliotheek, te delen zoals elke andere.";
 "project.folder.make" = "Een map geven";

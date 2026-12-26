@@ -1608,6 +1608,11 @@
 "project.delete.message" = "Ce que Maurice sait du projet et sa liste de documents seront effacés. Les conversations et les documents eux-mêmes restent.";
 "project.actions" = "Actions du projet";
 "project.failed" = "Cela n’a pas fonctionné. Vérifiez la connexion et réessayez.";
+"project.sidebar.open" = "ouvert";
+"project.sidebar.closed" = "fermé";
+"project.sidebar.page" = "Documents et réglages";
+"project.sidebar.more" = "Afficher plus";
+"project.sidebar.empty" = "Pas encore de conversation";
 "project.folder" = "Dossier";
 "project.folder.none" = "Ce projet n’a pas encore de dossier. Il en aura un à son nom, dans votre bibliothèque, à partager comme les autres.";
 "project.folder.make" = "Lui donner un dossier";

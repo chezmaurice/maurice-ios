@@ -1596,6 +1596,11 @@
 "project.delete.message" = "As instruções e a lista de documentos serão apagadas. As conversas e os próprios documentos ficam.";
 "project.actions" = "Ações do projeto";
 "project.failed" = "Não funcionou. Verifique a ligação e tente novamente.";
+"project.sidebar.open" = "aberto";
+"project.sidebar.closed" = "fechado";
+"project.sidebar.page" = "Documentos e definições";
+"project.sidebar.more" = "Mostrar mais";
+"project.sidebar.empty" = "Ainda sem conversas";
 "project.folder" = "Pasta";
 "project.folder.none" = "Este projeto ainda não tem pasta. Terá uma com o seu nome na sua biblioteca, para partilhar como as outras.";
 "project.folder.make" = "Dar-lhe uma pasta";

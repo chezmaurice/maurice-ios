@@ -1595,6 +1595,11 @@
 "project.delete.message" = "Le istruzioni e l’elenco dei documenti saranno cancellati. Le conversazioni e i documenti stessi restano.";
 "project.actions" = "Azioni del progetto";
 "project.failed" = "Non ha funzionato. Controlli la connessione e riprovi.";
+"project.sidebar.open" = "aperto";
+"project.sidebar.closed" = "chiuso";
+"project.sidebar.page" = "Documenti e impostazioni";
+"project.sidebar.more" = "Mostra altro";
+"project.sidebar.empty" = "Ancora nessuna conversazione";
 "project.folder" = "Cartella";
 "project.folder.none" = "Questo progetto non ha ancora una cartella. Ne avrà una con il suo nome nella sua biblioteca, da condividere come le altre.";
 "project.folder.make" = "Dargli una cartella";

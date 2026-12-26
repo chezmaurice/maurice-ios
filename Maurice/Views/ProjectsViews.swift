@@ -75,6 +75,10 @@ struct ProjectsSidebarSection: View {
     @Environment(SessionStore.self) private var session
     @Environment(\.mauriceTheme) private var theme
     @AppStorage("maurice.sidebar.projects") private var expanded = true
+    /// The projects unfolded on their conversations, by id.
+    @AppStorage("maurice.sidebar.projects.open") private var openIds = ""
+    /// Goes to the chat: the compact layout slides to it.
+    let onOpen: () -> Void
     private let shown = 5
 
     var body: some View {
@@ -85,7 +89,7 @@ struct ProjectsSidebarSection: View {
             if expanded {
                 VStack(spacing: 1) {
                     ForEach(store.active.prefix(shown)) { p in
-                        row(p.name, icon: "flag") { store.page = p }
+                        ProjectSidebarRow(project: p, open: isOpen(p), onToggle: { toggle(p) }, onOpen: onOpen)
                     }
                     if !store.suggested.isEmpty {
                         row(String(format: session.localized("projects.suggested_count"), store.suggested.count), icon: "sparkles", quiet: true) { store.showList = true }
@@ -98,6 +102,13 @@ struct ProjectsSidebarSection: View {
                 .padding(.bottom, 10)
             }
         }
+    }
+
+    private func isOpen(_ p: Project) -> Bool { openIds.split(separator: ",").contains(Substring(p.id)) }
+    private func toggle(_ p: Project) {
+        var ids = openIds.split(separator: ",").map(String.init).filter { store.project($0) != nil }
+        if isOpen(p) { ids.removeAll { $0 == p.id } } else { ids.append(p.id) }
+        withAnimation(.easeInOut(duration: 0.18)) { openIds = ids.joined(separator: ",") }
     }
 
     private func row(_ label: String, icon: String, quiet: Bool = false, action: @escaping () -> Void) -> some View {
@@ -119,6 +130,132 @@ struct ProjectsSidebarSection: View {
         }
         .buttonStyle(.plain)
     }
+}
+
+/// One project in the sidebar: its name unfolds its conversations, the + starts
+/// one in it.
+private struct ProjectSidebarRow: View {
+    @Environment(ProjectsStore.self) private var store
+    @Environment(ChatService.self) private var chat
+    @Environment(GardensStore.self) private var gardens
+    @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
+    let project: Project
+    let open: Bool
+    let onToggle: () -> Void
+    let onOpen: () -> Void
+
+    @State private var listed: [ProjectConversation]?
+    @State private var shown = Self.first
+    @State private var busy = false
+    private static let first = 5
+
+    /// The project's conversations, newest first: the server's list, corrected
+    /// by what the chat has seen since (one just begun, renamed or filed).
+    private var conversations: [ProjectConversation] {
+        var all = Dictionary((listed ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        for c in chat.conversations {
+            if c.project_id == project.rawId { all[c.id] = ProjectConversation(id: c.id, title: c.title, updatedAt: c.updated_at) } else { all[c.id] = nil }
+        }
+        return all.values.sorted { ($0.updatedAt, $0.id) > ($1.updatedAt, $1.id) }
+    }
+
+    var body: some View {
+        VStack(spacing: 1) {
+            HStack(spacing: 0) {
+                Button(action: onToggle) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "flag").font(.scaled(size: 13, weight: .medium))
+                            .foregroundStyle((session.activeDeviceUser?.color ?? .blue).legible(onDark: theme.isDark)).frame(width: 26)
+                        Text(project.name).font(.scaled(size: 16)).foregroundStyle(theme.ink).lineLimit(1)
+                        Image(systemName: "chevron.down").font(.scaled(size: 8, weight: .semibold)).foregroundStyle(theme.inkMute)
+                            .rotationEffect(.degrees(open ? 0 : -90))
+                        Spacer(minLength: 0)
+                    }
+                    .frame(minHeight: TypeScale.scaled(36)).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(project.name)
+                .accessibilityValue(session.localized(open ? "project.sidebar.open" : "project.sidebar.closed"))
+                Button(action: begin) {
+                    Image(systemName: "plus").font(.scaled(size: 13, weight: .medium)).foregroundStyle(theme.inkSoft)
+                        .frame(width: TypeScale.scaled(36), height: TypeScale.scaled(36)).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).disabled(busy)
+                .help(session.localized("project.new_conversation"))
+                .accessibilityLabel("\(session.localized("project.new_conversation")), \(project.name)")
+            }
+            .padding(.leading, 8)
+            .contextMenu {
+                Button(action: begin) { Label(session.localized("project.new_conversation"), systemImage: "plus") }
+                Button { store.page = project } label: { Label(session.localized("project.sidebar.page"), systemImage: "folder") }
+            }
+            if open { inside }
+        }
+        .task(id: "\(open)/\(project.conversations)/\(chat.conversations.count)") {
+            guard open, let id = project.rawId else { return }
+            if let now = await store.conversations(of: id) { listed = now }
+        }
+        .onChange(of: open) { if !open { shown = Self.first } }
+    }
+
+    @ViewBuilder
+    private var inside: some View {
+        let all = conversations
+        if all.isEmpty, listed != nil {
+            Text(session.localized("project.sidebar.empty")).font(.scaled(size: 13)).foregroundStyle(theme.inkMute)
+                .frame(maxWidth: .infinity, minHeight: TypeScale.scaled(28), alignment: .leading).padding(.leading, 44)
+        }
+        ForEach(all.prefix(shown)) { c in
+            let here = c.id == chat.activeConversationId && gardens.openGardenId == nil
+            line(c.title ?? session.localized("chat.new_conversation"), ink: here || chat.unread.contains(c.id) ? theme.ink : theme.inkSoft, bold: chat.unread.contains(c.id), here: here) {
+                gardens.openGardenId = nil
+                onOpen()
+                Task { await chat.selectConversation(c.id) }
+            }
+            .contextMenu {
+                Button {
+                    Task { if await chat.setProject(nil, forConversation: c.id) { listed?.removeAll { $0.id == c.id }; await store.load() } }
+                } label: { Label(session.localized("project.take_out"), systemImage: "minus.circle") }
+            }
+        }
+        if all.count > shown {
+            line(session.localized("project.sidebar.more"), icon: "plus", ink: theme.inkMute) { withAnimation(.easeInOut(duration: 0.18)) { shown += 10 } }
+        }
+        line(session.localized("project.sidebar.page"), icon: "folder", ink: theme.inkMute) { store.page = project }
+            .padding(.bottom, 4)
+    }
+
+    private func line(_ text: String, icon: String? = nil, ink: Color, bold: Bool = false, here: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if let icon { Image(systemName: icon).font(.scaled(size: 11, weight: .medium)) }
+                Text(text).font(.scaled(size: 14, weight: bold ? .semibold : .regular)).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(ink)
+            .frame(minHeight: TypeScale.scaled(30))
+            .padding(.leading, 10).padding(.trailing, 8)
+            .background(here ? theme.ink.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).padding(.leading, 34)
+        .accessibilityAddTraits(here ? .isSelected : [])
+    }
+
+    /// A new conversation in the project; the one on screen when it is that
+    /// already and has not begun.
+    private func begin() {
+        let now = chat.conversations.first { $0.id == chat.activeConversationId }
+        if chat.activeConversationIsEmpty, let now, now.project_id == project.rawId { return shownChat() }
+        guard !busy else { return }
+        busy = true
+        Task {
+            if await chat.createConversation(projectId: project.rawId, force: true) { shownChat(); await store.load() }
+            busy = false
+        }
+    }
+    private func shownChat() { gardens.openGardenId = nil; onOpen() }
 }
 
 // MARK: - The list
