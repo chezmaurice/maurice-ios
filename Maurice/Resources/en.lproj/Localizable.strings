@@ -1589,10 +1589,8 @@
 "project.take_out" = "Take out of the project";
 "project.name" = "Name";
 "project.name.hint" = "Prepare the move";
-"project.goal" = "Intended result";
-"project.goal.hint" = "What you want to have achieved by the end";
-"project.instructions" = "Instructions";
-"project.instructions.hint" = "What Maurice should know or respect in this project";
+"project.instructions" = "What Maurice should know";
+"project.instructions.hint" = "Optional. Facts and rules he cannot guess: dates, names, habits.";
 "project.documents" = "Documents";
 "project.documents.hint" = "Notes, books, files and conversations Maurice keeps at hand in every conversation of the project.";
 "project.conversations" = "Conversations";
@@ -1633,7 +1631,14 @@
 "project.gather.move" = "Move: %d files";
 "project.gather.confirm" = "Files to move to “%2$@”: %1$d. You can undo it for thirty days.";
 "project.gather.do" = "Move";
-"project.gather.done" = "Files moved: %d. To undo: Settings, Library, Maurice’s trash and tidying.";
+"project.gather.done" = "Files put away: %d";
+"project.gather.done.where" = "They are in the folder “%@” of your library. You can go back for thirty days.";
+"project.gather.open" = "Open the folder";
+"project.gather.rest" = "See what is left";
+"project.gather.undone" = "Everything is back in its place.";
+"project.gather.elsewhere" = "Documents still outside the folder, by kind.";
+"project.gather.folders.what" = "Moved as a whole, with everything in them.";
+"project.gather.files.what" = "Only the file is moved; its folder stays where it is.";
 "project.gather.left" = "Left in place: %@.";
 
 /* How the themes moved */

@@ -493,6 +493,8 @@ private struct ProjectGatherSheet: View {
 
     private struct Kinds: Encodable { let kinds: [String] }
     private struct Move: Encodable { let items: [String]; let skip: [String] }
+    private struct Nothing: Encodable {}
+    private struct Undone: Decodable { let left: [String] }
 
     @State private var found: ProjectGathering?
     @State private var off: Set<String> = []
@@ -500,44 +502,16 @@ private struct ProjectGatherSheet: View {
     @State private var asking = false
     @State private var busy = false
     @State private var notice: String?
+    /// The move just made: said on a page of its own, where it can be undone.
+    @State private var did: ProjectGathered?
+    @State private var askingUndo = false
     private var going: [ProjectGathering.Item] { (found?.items ?? []).filter { !off.contains($0.id) } }
 
     var body: some View {
         NavigationStack {
-            List {
-                if let notice { Text(notice).font(.scaled(size: 13)).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true) }
-                Section {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(session.localized("project.gather.what", project.folder?.name ?? project.name))
-                        if let who = project.folder?.sharedWith, !who.isEmpty {
-                            Label(session.localized("project.gather.shared", who.joined(separator: ", ")), systemImage: "person.2").foregroundStyle(theme.ink)
-                        }
-                        if found?.reading == false { Text(session.localized("project.gather.reading_off")).foregroundStyle(theme.ink) }
-                    }
-                    .font(.scaled(size: 13)).foregroundStyle(theme.inkSoft).fixedSize(horizontal: false, vertical: true)
-                }
-                if let found, !found.kinds.isEmpty { kinds(found.kinds) }
-                if let found, found.kinds.contains(where: \.on) {
-                    if found.items.isEmpty {
-                        Text(session.localized("project.gather.nothing")).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
-                    }
-                    list("project.gather.folders", found.items.filter(\.isFolder))
-                    list("project.gather.files", found.items.filter { !$0.isFolder })
-                }
-            }
+            Group { if let did { done(did) } else { choices } }
             .overlay { if busy || (found == nil && notice == nil) { ProgressView() } }
             .disabled(busy)
-            .safeAreaInset(edge: .bottom) {
-                if !going.isEmpty {
-                    Button { asking = true } label: {
-                        Text(session.localized("project.gather.move", going.reduce(0) { $0 + $1.files }))
-                            .font(.scaled(size: 14, weight: .medium)).foregroundStyle(theme.surface)
-                            .frame(maxWidth: .infinity, minHeight: TypeScale.scaled(44))
-                            .background(theme.ink, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    }
-                    .buttonStyle(.plain).disabled(busy).padding(.horizontal, 16).padding(.vertical, 10).background(theme.surface)
-                }
-            }
             .navigationTitle(session.localized("project.gather.title"))
             .scrollContentBackground(.hidden).background(theme.surface)
             #if os(iOS)
@@ -553,11 +527,78 @@ private struct ProjectGatherSheet: View {
         .confirmationDialog(session.localized("project.gather.confirm", going.reduce(0) { $0 + $1.files }, project.folder?.name ?? project.name), isPresented: $asking, titleVisibility: .visible) {
             Button(session.localized("project.gather.do")) { move() }
         }
+        .confirmationDialog(session.localized("library.undo_confirm"), isPresented: $askingUndo, titleVisibility: .visible) {
+            Button(session.localized("library.undo")) { undo() }
+        }
         .task { await call { take(try await $0.get("/api/projects/\(project.id)/gather", token: $1)) } }
     }
 
-    private func kinds(_ all: [ProjectGathering.Kind]) -> some View {
-        Section {
+    private func done(_ did: ProjectGathered) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(session.localized("project.gather.done", did.files)).font(.scaled(size: 22, design: .serif)).foregroundStyle(theme.ink)
+                Text(session.localized("project.gather.done.where", project.folder?.name ?? project.name)).font(.scaled(size: 14)).foregroundStyle(theme.inkSoft)
+                if !did.left.isEmpty { Text(session.localized("project.gather.left", did.left.joined(separator: ", "))).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft) }
+                if let notice { Text(notice).font(.scaled(size: 13)).foregroundStyle(theme.ink) }
+                #if os(macOS)
+                if let here = project.folder?.here {
+                    step("project.gather.open", icon: "folder") { if !NSWorkspace.shared.open(here) { notice = session.localized("project.failed") } }
+                }
+                #endif
+                if found?.items.isEmpty == false { step("project.gather.rest", icon: "list.bullet") { self.did = nil; notice = nil } }
+                if did.batch != nil { step("library.undo", icon: "arrow.uturn.backward") { askingUndo = true } }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading).padding(20)
+        }
+    }
+    private func step(_ key: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(session.localized(key), systemImage: icon).font(.scaled(size: 15)).foregroundStyle(accent.legible(onDark: theme.isDark))
+                .padding(.vertical, 4).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var choices: some View {
+        List {
+            if let notice { Text(notice).font(.scaled(size: 13)).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true) }
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(session.localized("project.gather.what", project.folder?.name ?? project.name))
+                    if let who = project.folder?.sharedWith, !who.isEmpty {
+                        Label(session.localized("project.gather.shared", who.joined(separator: ", ")), systemImage: "person.2").foregroundStyle(theme.ink)
+                    }
+                    if found?.reading == false { Text(session.localized("project.gather.reading_off")).foregroundStyle(theme.ink) }
+                }
+                .font(.scaled(size: 13)).foregroundStyle(theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+            if let found, !found.kinds.isEmpty { kinds(found.kinds) }
+            if let found, found.kinds.contains(where: \.on) {
+                if found.items.isEmpty {
+                    Text(session.localized("project.gather.nothing")).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
+                }
+                list("project.gather.folders", found.items.filter(\.isFolder), what: "project.gather.folders.what")
+                list("project.gather.files", found.items.filter { !$0.isFolder }, what: "project.gather.files.what")
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if !going.isEmpty {
+                Button { asking = true } label: {
+                    Text(session.localized("project.gather.move", going.reduce(0) { $0 + $1.files }))
+                        .font(.scaled(size: 14, weight: .medium)).foregroundStyle(theme.surface)
+                        .frame(maxWidth: .infinity, minHeight: TypeScale.scaled(44))
+                        .background(theme.ink, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+                .buttonStyle(.plain).disabled(busy).padding(.horizontal, 16).padding(.vertical, 10).background(theme.surface)
+            }
+        }
+    }
+
+    /// Kinds with nothing left outside the folder are not listed.
+    private func kinds(_ every: [ProjectGathering.Kind]) -> some View {
+        let all = every.filter { $0.count > 0 }
+        return Section {
             Button { withAnimation(.easeInOut(duration: 0.18)) { showKinds.toggle() } } label: {
                 HStack {
                     let on = all.filter(\.on)
@@ -570,12 +611,13 @@ private struct ProjectGatherSheet: View {
             }
             .buttonStyle(.plain)
             let accounts = all.filter(\.accounting)
-            if !accounts.isEmpty, all.allSatisfy({ !$0.on }) {
+            if !accounts.isEmpty, every.allSatisfy({ !$0.on }) {
                 Button(session.localized("project.gather.accounts")) { choose(accounts.map(\.kind)) }.font(.scaled(size: 14)).buttonStyle(.borderless)
             }
             if showKinds {
+                Text(session.localized("project.gather.elsewhere")).font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
                 ForEach(all) { k in
-                    Button { choose(all.filter { $0.kind == k.kind ? !$0.on : $0.on }.map(\.kind)) } label: {
+                    Button { choose(every.filter { $0.kind == k.kind ? !$0.on : $0.on }.map(\.kind)) } label: {
                         HStack(spacing: 10) {
                             mark(k.on)
                             Text(k.name).font(.scaled(size: 14)).foregroundStyle(theme.ink)
@@ -591,9 +633,10 @@ private struct ProjectGatherSheet: View {
     }
 
     @ViewBuilder
-    private func list(_ title: String, _ items: [ProjectGathering.Item]) -> some View {
+    private func list(_ title: String, _ items: [ProjectGathering.Item], what: String) -> some View {
         if !items.isEmpty {
             Section(session.localized(title)) {
+                Text(session.localized(what)).font(.scaled(size: 12)).foregroundStyle(theme.inkMute).fixedSize(horizontal: false, vertical: true)
                 ForEach(items) { x in
                     let on = !off.contains(x.id)
                     Button { if on { off.insert(x.id) } else { off.remove(x.id) } } label: {
@@ -638,9 +681,16 @@ private struct ProjectGatherSheet: View {
     private func move() {
         let items = going.map(\.id), skip = (found?.items ?? []).map(\.id).filter(off.contains)
         run {
-            let did: ProjectGathered = try await $0.post("/api/projects/\(project.id)/gather/move", body: Move(items: items, skip: skip), token: $1)
-            notice = session.localized("project.gather.done", did.files)
-                + (did.left.isEmpty ? "" : " " + session.localized("project.gather.left", did.left.joined(separator: ", ")))
+            did = try await $0.post("/api/projects/\(project.id)/gather/move", body: Move(items: items, skip: skip), token: $1)
+            take(try await $0.get("/api/projects/\(project.id)/gather", token: $1))
+        }
+    }
+    private func undo() {
+        guard let batch = did?.batch else { return }
+        run {
+            let r: Undone = try await $0.post("/api/files/arrangements/\(batch)/undo", body: Nothing(), token: $1)
+            did = nil
+            notice = r.left.isEmpty ? session.localized("project.gather.undone") : session.localized("library.undo_left", r.left.prefix(8).joined(separator: ", "))
             take(try await $0.get("/api/projects/\(project.id)/gather", token: $1))
         }
     }
@@ -665,12 +715,19 @@ struct ProjectEditor: View {
     @State private var draft: Project
     @State private var ctx: ComposerStore
     @State private var showAdd = false
+    @State private var showKnow: Bool
     @State private var saving = false
     @State private var failed = false
     let onSaved: (Project) -> Void
 
     init(draft: Project, session: SessionStore, onSaved: @escaping (Project) -> Void) {
+        // One text about the project: a result written apart, by an earlier app
+        // or in a suggestion, joins what Maurice should know and is saved there.
+        var draft = draft
+        draft.instructions = [draft.goal, draft.instructions].filter { !$0.isEmpty }.joined(separator: "\n\n")
+        draft.goal = ""
         _draft = State(initialValue: draft)
+        _showKnow = State(initialValue: !draft.instructions.isEmpty)
         let ctx = ComposerStore(session: session)
         ctx.items = draft.contextItems
         _ctx = State(initialValue: ctx)
@@ -685,8 +742,18 @@ struct ProjectEditor: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     field("project.name", hint: "project.name.hint", text: $draft.name, lines: 1...2)
-                    field("project.goal", hint: "project.goal.hint", text: $draft.goal, lines: 2...5)
-                    field("project.instructions", hint: "project.instructions.hint", text: $draft.instructions, lines: 4...14)
+                    if showKnow {
+                        field("project.instructions", hint: "project.instructions.hint", text: $draft.instructions, lines: 4...14)
+                    } else {
+                        Button { withAnimation(.easeInOut(duration: 0.18)) { showKnow = true } } label: {
+                            HStack(spacing: 6) {
+                                label("project.instructions")
+                                Image(systemName: "chevron.right").font(.scaled(size: 10, weight: .semibold)).foregroundStyle(theme.inkMute)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
                     VStack(alignment: .leading, spacing: 6) {
                         label("project.documents")
                         Text(session.localized("project.documents.hint")).font(.scaled(size: 12)).foregroundStyle(theme.inkMute)

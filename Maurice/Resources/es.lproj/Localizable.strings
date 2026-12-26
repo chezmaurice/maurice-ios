@@ -1576,10 +1576,8 @@
 "project.take_out" = "Sacar del proyecto";
 "project.name" = "Nombre";
 "project.name.hint" = "Preparar la mudanza";
-"project.goal" = "Resultado buscado";
-"project.goal.hint" = "Lo que quiere haber conseguido al final";
-"project.instructions" = "Instrucciones";
-"project.instructions.hint" = "Lo que Maurice debe saber o respetar en este proyecto";
+"project.instructions" = "Lo que Maurice debe saber";
+"project.instructions.hint" = "Opcional. Hechos y reglas que no puede adivinar: fechas, nombres, costumbres.";
 "project.documents" = "Documentos";
 "project.documents.hint" = "Notas, libros, archivos y conversaciones que Maurice tiene a mano en cada conversación del proyecto.";
 "project.conversations" = "Conversaciones";
@@ -1620,7 +1618,14 @@
 "project.gather.move" = "Mover: %d archivos";
 "project.gather.confirm" = "Archivos que se moverán a «%2$@»: %1$d. Podrá deshacerlo durante treinta días.";
 "project.gather.do" = "Mover";
-"project.gather.done" = "Archivos movidos: %d. Para deshacer: Ajustes, Biblioteca.";
+"project.gather.done" = "Archivos ordenados: %d";
+"project.gather.done.where" = "Están en la carpeta «%@» de su biblioteca. Puede deshacerlo durante treinta días.";
+"project.gather.open" = "Abrir la carpeta";
+"project.gather.rest" = "Ver lo que queda";
+"project.gather.undone" = "Todo ha vuelto a su sitio.";
+"project.gather.elsewhere" = "Documentos aún fuera de la carpeta, por tipo.";
+"project.gather.folders.what" = "Se mueven enteras, con todo lo que contienen.";
+"project.gather.files.what" = "Solo se mueve el archivo; su carpeta se queda donde está.";
 "project.gather.left" = "Sin mover: %@.";
 
 /* How the themes moved */

@@ -1576,10 +1576,8 @@
 "project.take_out" = "Togli dal progetto";
 "project.name" = "Nome";
 "project.name.hint" = "Preparare il trasloco";
-"project.goal" = "Risultato atteso";
-"project.goal.hint" = "Ciò che vuole aver ottenuto alla fine";
-"project.instructions" = "Istruzioni";
-"project.instructions.hint" = "Ciò che Maurice deve sapere o rispettare in questo progetto";
+"project.instructions" = "Ciò che Maurice deve sapere";
+"project.instructions.hint" = "Facoltativo. Fatti e regole che non può indovinare: date, nomi, abitudini.";
 "project.documents" = "Documenti";
 "project.documents.hint" = "Note, libri, file e conversazioni che Maurice tiene a portata di mano in ogni conversazione del progetto.";
 "project.conversations" = "Conversazioni";
@@ -1620,7 +1618,14 @@
 "project.gather.move" = "Spostare: %d file";
 "project.gather.confirm" = "File da spostare in «%2$@»: %1$d. Potrà annullare per trenta giorni.";
 "project.gather.do" = "Spostare";
-"project.gather.done" = "File spostati: %d. Per annullare: Impostazioni, Biblioteca.";
+"project.gather.done" = "File sistemati: %d";
+"project.gather.done.where" = "Sono nella cartella «%@» della sua biblioteca. Può tornare indietro per trenta giorni.";
+"project.gather.open" = "Aprire la cartella";
+"project.gather.rest" = "Vedere ciò che resta";
+"project.gather.undone" = "Tutto è tornato al suo posto.";
+"project.gather.elsewhere" = "Documenti ancora fuori dalla cartella, per tipo.";
+"project.gather.folders.what" = "Spostate in blocco, con tutto ciò che contengono.";
+"project.gather.files.what" = "Si sposta solo il file; la sua cartella resta dov’è.";
 "project.gather.left" = "Rimasti al loro posto: %@.";
 
 /* How the themes moved */

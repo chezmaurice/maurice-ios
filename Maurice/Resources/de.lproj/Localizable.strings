@@ -1589,10 +1589,8 @@
 "project.take_out" = "Aus dem Projekt nehmen";
 "project.name" = "Name";
 "project.name.hint" = "Den Umzug vorbereiten";
-"project.goal" = "Angestrebtes Ergebnis";
-"project.goal.hint" = "Was Sie am Ende erreicht haben möchten";
-"project.instructions" = "Anweisungen";
-"project.instructions.hint" = "Was Maurice in diesem Projekt wissen oder beachten soll";
+"project.instructions" = "Was Maurice wissen soll";
+"project.instructions.hint" = "Optional. Fakten und Regeln, die er nicht erraten kann: Daten, Namen, Gewohnheiten.";
 "project.documents" = "Dokumente";
 "project.documents.hint" = "Notizen, Bücher, Dateien und Unterhaltungen, die Maurice in jeder Unterhaltung des Projekts zur Hand hat.";
 "project.conversations" = "Unterhaltungen";
@@ -1633,7 +1631,14 @@
 "project.gather.move" = "Verschieben: %d Dateien";
 "project.gather.confirm" = "Nach „%2$@“ zu verschiebende Dateien: %1$d. Dreißig Tage lang widerrufbar.";
 "project.gather.do" = "Verschieben";
-"project.gather.done" = "Verschobene Dateien: %d. Rückgängig unter Einstellungen, Bibliothek.";
+"project.gather.done" = "Eingeordnete Dateien: %d";
+"project.gather.done.where" = "Sie liegen im Ordner „%@“ Ihrer Bibliothek. Dreißig Tage lang können Sie dies rückgängig machen.";
+"project.gather.open" = "Ordner öffnen";
+"project.gather.rest" = "Ansehen, was übrig ist";
+"project.gather.undone" = "Alles ist wieder an seinem Platz.";
+"project.gather.elsewhere" = "Dokumente noch außerhalb des Ordners, nach Art.";
+"project.gather.folders.what" = "Als Ganzes verschoben, mit allem, was sie enthalten.";
+"project.gather.files.what" = "Nur die Datei wird verschoben; ihr Ordner bleibt, wo er ist.";
 "project.gather.left" = "Nicht verschoben: %@.";
 
 /* How the themes moved */

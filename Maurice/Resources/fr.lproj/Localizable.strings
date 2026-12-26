@@ -1589,10 +1589,8 @@
 "project.take_out" = "Retirer du projet";
 "project.name" = "Nom";
 "project.name.hint" = "Préparer le déménagement";
-"project.goal" = "Résultat visé";
-"project.goal.hint" = "Ce que vous voulez avoir obtenu à la fin";
-"project.instructions" = "Consignes";
-"project.instructions.hint" = "Ce que Maurice doit savoir ou respecter dans ce projet";
+"project.instructions" = "Ce que Maurice doit savoir";
+"project.instructions.hint" = "Facultatif. Des faits et des règles qu’il ne peut pas deviner : dates, noms, habitudes.";
 "project.documents" = "Documents";
 "project.documents.hint" = "Notes, livres, fichiers et conversations que Maurice garde avec lui dans chaque conversation du projet.";
 "project.conversations" = "Conversations";
@@ -1607,7 +1605,7 @@
 "project.is_done" = "Projet terminé";
 "project.delete" = "Supprimer le projet";
 "project.delete.title" = "Supprimer ce projet ?";
-"project.delete.message" = "Ses consignes et sa liste de documents seront effacées. Les conversations et les documents eux-mêmes restent.";
+"project.delete.message" = "Ce que Maurice sait du projet et sa liste de documents seront effacés. Les conversations et les documents eux-mêmes restent.";
 "project.actions" = "Actions du projet";
 "project.failed" = "Cela n’a pas fonctionné. Vérifiez la connexion et réessayez.";
 "project.folder" = "Dossier";
@@ -1633,7 +1631,14 @@
 "project.gather.move" = "Déplacer : %d fichiers";
 "project.gather.confirm" = "Fichiers à déplacer dans « %2$@ » : %1$d. Vous pourrez annuler pendant trente jours.";
 "project.gather.do" = "Déplacer";
-"project.gather.done" = "Fichiers déplacés : %d. Pour annuler : Réglages, Bibliothèque, Corbeille et rangements de Maurice.";
+"project.gather.done" = "Fichiers rangés : %d";
+"project.gather.done.where" = "Ils sont dans le dossier « %@ » de votre bibliothèque. Vous pouvez revenir en arrière pendant trente jours.";
+"project.gather.open" = "Ouvrir le dossier";
+"project.gather.rest" = "Voir ce qui reste";
+"project.gather.undone" = "Tout est revenu à sa place.";
+"project.gather.elsewhere" = "Documents encore hors du dossier, par type.";
+"project.gather.folders.what" = "Déplacés d’un bloc, avec tout ce qu’ils contiennent.";
+"project.gather.files.what" = "Seul le fichier est déplacé ; son dossier reste où il est.";
 "project.gather.left" = "Restés en place : %@.";
 
 /* How the themes moved */

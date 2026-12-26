@@ -2,9 +2,9 @@ import SwiftUI
 
 // MARK: - Projects
 //
-// What the member works towards (25 December 2026): a name, the result they
-// want, instructions for Maurice and documents, which every conversation of
-// the project carries. Not a theme — Maurice recognises those by himself and
+// What the member works towards (25 December 2026): a name, what
+// Maurice should know and documents, which every conversation of the project
+// carries (`goal`: the result wanted, once a field of its own). Not a theme — Maurice recognises those by himself and
 // they never end; a project is opened by the member and can be finished. A
 // conversation may have one of each. The server owns them (/api/projects); it
 // may also suggest some (`proposed`), which change nothing until accepted.
@@ -87,7 +87,7 @@ struct ProjectGathering: Decodable, Equatable {
     let kinds: [Kind]
     let items: [Item]
 }
-struct ProjectGathered: Decodable { let moved: Int; let files: Int; let left: [String] }
+struct ProjectGathered: Decodable { let moved: Int; let files: Int; let left: [String]; let batch: String? }
 
 struct ProjectConversation: Identifiable, Equatable {
     let id: String

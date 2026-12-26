@@ -1577,10 +1577,8 @@
 "project.take_out" = "Retirar do projeto";
 "project.name" = "Nome";
 "project.name.hint" = "Preparar a mudança";
-"project.goal" = "Resultado pretendido";
-"project.goal.hint" = "O que quer ter conseguido no final";
-"project.instructions" = "Instruções";
-"project.instructions.hint" = "O que o Maurice deve saber ou respeitar neste projeto";
+"project.instructions" = "O que o Maurice deve saber";
+"project.instructions.hint" = "Facultativo. Factos e regras que ele não pode adivinhar: datas, nomes, hábitos.";
 "project.documents" = "Documentos";
 "project.documents.hint" = "Notas, livros, ficheiros e conversas que o Maurice tem à mão em cada conversa do projeto.";
 "project.conversations" = "Conversas";
@@ -1621,7 +1619,14 @@
 "project.gather.move" = "Mover: %d ficheiros";
 "project.gather.confirm" = "Ficheiros a mover para «%2$@»: %1$d. Poderá anular durante trinta dias.";
 "project.gather.do" = "Mover";
-"project.gather.done" = "Ficheiros movidos: %d. Para anular: Definições, Biblioteca.";
+"project.gather.done" = "Ficheiros arrumados: %d";
+"project.gather.done.where" = "Estão na pasta «%@» da sua biblioteca. Pode voltar atrás durante trinta dias.";
+"project.gather.open" = "Abrir a pasta";
+"project.gather.rest" = "Ver o que falta";
+"project.gather.undone" = "Tudo voltou ao seu lugar.";
+"project.gather.elsewhere" = "Documentos ainda fora da pasta, por tipo.";
+"project.gather.folders.what" = "Movidas em bloco, com tudo o que contêm.";
+"project.gather.files.what" = "Só o ficheiro é movido; a pasta dele fica onde está.";
 "project.gather.left" = "Ficaram no lugar: %@.";
 
 /* How the themes moved */

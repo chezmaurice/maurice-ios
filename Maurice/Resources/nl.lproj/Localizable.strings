@@ -1590,10 +1590,8 @@
 "project.take_out" = "Uit het project halen";
 "project.name" = "Naam";
 "project.name.hint" = "De verhuizing voorbereiden";
-"project.goal" = "Beoogd resultaat";
-"project.goal.hint" = "Wat u aan het eind bereikt wilt hebben";
-"project.instructions" = "Instructies";
-"project.instructions.hint" = "Wat Maurice in dit project moet weten of respecteren";
+"project.instructions" = "Wat Maurice moet weten";
+"project.instructions.hint" = "Optioneel. Feiten en regels die hij niet kan raden: data, namen, gewoonten.";
 "project.documents" = "Documenten";
 "project.documents.hint" = "Notities, boeken, bestanden en gesprekken die Maurice in elk gesprek van het project bij de hand heeft.";
 "project.conversations" = "Gesprekken";
@@ -1634,7 +1632,14 @@
 "project.gather.move" = "Verplaatsen: %d bestanden";
 "project.gather.confirm" = "Te verplaatsen naar ‘%2$@’: %1$d bestanden. Dertig dagen lang ongedaan te maken.";
 "project.gather.do" = "Verplaatsen";
-"project.gather.done" = "Verplaatste bestanden: %d. Ongedaan maken: Instellingen, Bibliotheek.";
+"project.gather.done" = "Opgeborgen bestanden: %d";
+"project.gather.done.where" = "Ze staan in de map ‘%@’ van uw bibliotheek. U kunt dit dertig dagen lang ongedaan maken.";
+"project.gather.open" = "Map openen";
+"project.gather.rest" = "Bekijken wat overblijft";
+"project.gather.undone" = "Alles staat weer op zijn plaats.";
+"project.gather.elsewhere" = "Documenten nog buiten de map, per soort.";
+"project.gather.folders.what" = "In hun geheel verplaatst, met alles wat erin zit.";
+"project.gather.files.what" = "Alleen het bestand wordt verplaatst; de map blijft staan.";
 "project.gather.left" = "Blijven staan: %@.";
 
 /* How the themes moved */
