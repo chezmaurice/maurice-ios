@@ -431,6 +431,7 @@
 "chat.activity.webSearchDone" = "Webzoekopdracht";
 "chat.activity.readPage" = "Leest een pagina";
 "chat.activity.readPageDone" = "Pagina gelezen";
+"chat.activity.action" = "Actie van het project";
 "chat.activity.usedTool" = "Gereedschap %@";
 "chat.activity.secs" = "%d s";
 "chat.activity.mins" = "%d min %02d s";

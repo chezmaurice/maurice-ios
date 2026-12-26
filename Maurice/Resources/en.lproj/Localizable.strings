@@ -431,6 +431,7 @@
 "chat.activity.webSearchDone" = "Searched the web";
 "chat.activity.readPage" = "Reading a page";
 "chat.activity.readPageDone" = "Page read";
+"chat.activity.action" = "The project’s action";
 "chat.activity.usedTool" = "Used %@";
 "chat.activity.secs" = "%ds";
 "chat.activity.mins" = "%dm %02ds";

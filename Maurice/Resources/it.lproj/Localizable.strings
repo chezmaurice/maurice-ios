@@ -433,6 +433,7 @@
 "chat.activity.webSearchDone" = "Ricerca web";
 "chat.activity.readPage" = "Legge una pagina";
 "chat.activity.readPageDone" = "Pagina letta";
+"chat.activity.action" = "Azione del progetto";
 "chat.activity.usedTool" = "Strumento %@";
 "chat.activity.secs" = "%d s";
 "chat.activity.mins" = "%d min %02d s";
