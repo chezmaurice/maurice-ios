@@ -636,6 +636,7 @@ struct FilesLibraryView: View {
     private func readingRow(_ r: LibraryReading) -> some View {
         let state = !r.on ? session.localized("library.reading.off")
             : r.paused == "budget" ? session.localized("library.reading.budget")
+            : r.paused == "credits" ? session.localized("library.reading.credits")
             : r.paused == "tomorrow" ? session.localized("library.reading.tomorrow", r.read, r.waiting)
             : r.paused == "consent" ? session.localized("library.reading.consent")
             : r.waiting > 0 ? session.localized("library.reading.going", r.read, r.waiting) : session.localized("library.reading.done", r.read)

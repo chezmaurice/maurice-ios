@@ -1562,6 +1562,7 @@
 "library.reading.done" = "%d read. New ones will be too.";
 "library.reading.unread" = "Could not be read: %d.";
 "library.reading.budget" = "Paused: the budget is spent.";
+"library.reading.credits" = "Paused: your AI provider's account is out of credit.";
 "library.reading.tomorrow" = "%d read, %d waiting. He goes on tomorrow.";
 "library.reading.consent" = "First agree to the AI provider, in Settings → My data.";
 "library.reading.ask" = "Let Maurice read your documents?";

@@ -1549,6 +1549,7 @@
 "library.reading.done" = "%d letti. Leggerà anche i nuovi.";
 "library.reading.unread" = "Non leggibili: %d.";
 "library.reading.budget" = "In pausa: il budget è esaurito.";
+"library.reading.credits" = "In pausa: il conto del fornitore di IA ha esaurito il credito.";
 "library.reading.tomorrow" = "%d letti, %d in attesa. Riprenderà domani.";
 "library.reading.consent" = "Accetta prima il fornitore di IA, in Impostazioni → I miei dati.";
 "library.reading.ask" = "Lasciare che Maurice legga i tuoi documenti?";

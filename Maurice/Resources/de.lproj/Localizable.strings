@@ -1562,6 +1562,7 @@
 "library.reading.done" = "%d gelesen. Neue kommen von selbst dazu.";
 "library.reading.unread" = "Nicht lesbar: %d.";
 "library.reading.budget" = "Pausiert: Das Budget ist aufgebraucht.";
+"library.reading.credits" = "Pausiert: Das Guthaben beim KI-Anbieter ist aufgebraucht.";
 "library.reading.tomorrow" = "%d gelesen, %d ausstehend. Morgen geht es weiter.";
 "library.reading.consent" = "Stimme zuerst dem KI-Anbieter zu: Einstellungen → Meine Daten.";
 "library.reading.ask" = "Maurice deine Dokumente lesen lassen?";
