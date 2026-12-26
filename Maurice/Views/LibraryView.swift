@@ -147,6 +147,9 @@ struct FilesLibraryView: View {
     @State private var moving: LibraryItem?
     @State private var versionsOf: LibraryFile?
     @State private var showPast = false
+    @State private var showCopies = false
+    /// Nil until the server has compared, and with one that does not.
+    @State private var copies: LibraryCopies?
     @State private var notice: String?
     @State private var people: [DeviceUser] = []
     /// Nil until the server has answered, and with one that reads nothing.
@@ -216,15 +219,12 @@ struct FilesLibraryView: View {
                 SetCaption(session.localized("settings.files.caption"))
             }
             if let reading, reading.on || reading.provider != nil { readingRow(reading) }
+            if let copies, !copies.groups.isEmpty {
+                let n = copies.spareCount
+                linkRow("square.on.square", session.localized("library.copies") + (n > 0 ? " · \(n)" : "")) { showCopies = true }
+            }
             if library?.knowsSharing == true {
-                Button { showPast = true } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "clock.arrow.circlepath").font(.scaled(size: 12))
-                        Text(session.localized("library.past")).font(.scaled(size: 12.5))
-                    }
-                    .foregroundStyle(theme.inkSoft).frame(minHeight: TypeScale.scaled(32)).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+                linkRow("clock.arrow.circlepath", session.localized("library.past")) { showPast = true }
             }
         }
         // The detail pane already insets content (.horizontal 18); don't double it.
@@ -250,6 +250,7 @@ struct FilesLibraryView: View {
             LibraryMoveSheet(item: item, library: library, accent: accent, keeping: isProvisional(item)) { to in await move(item, to: to) }
         }
         .sheet(item: $versionsOf) { file in LibraryVersionsSheet(file: file) { await load() } }
+        .sheet(isPresented: $showCopies) { LibraryCopiesSheet(library: library, copies: $copies, accent: accent) { await load() } }
         .sheet(isPresented: $showPast) { LibraryPastSheet { await load() } }
         .environment(\.libraryPeople, people)
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
@@ -271,6 +272,17 @@ struct FilesLibraryView: View {
     }
 
     // MARK: toolbar + empty state
+
+    private func linkRow(_ icon: String, _ words: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: icon).font(.scaled(size: 12)).frame(width: 16)
+                Text(words).font(.scaled(size: 12.5))
+            }
+            .foregroundStyle(theme.inkSoft).frame(minHeight: TypeScale.scaled(32)).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
 
     private func toolbarButton(icon: String, label: String, accent: Bool, action: @escaping () -> Void) -> some View {
         let tint = accent ? self.accent : theme.inkSoft
@@ -550,11 +562,14 @@ struct FilesLibraryView: View {
             return
         }
         // Unmoved, it is left alone: an open menu is not redrawn under a finger.
-        if library != resp { library = resp }
+        let moved = library != resp
+        if moved { library = resp }
         // Again when someone unknown shares something: they have just joined.
         let known = Set(people.map(\.id)), owners = Set((resp.shared?.folders.compactMap(\.owner_id) ?? []) + (resp.shared?.files.compactMap(\.owner_id) ?? []))
         if resp.folders.isEmpty || resp.folders.contains(where: { $0.private != nil }) { reading = try? await api.get("/api/files/reading", token: token) }
         if resp.knowsSharing, people.isEmpty || !owners.isSubset(of: known) { await loadPeople() }
+        // Last: the first time, the server reads the files to compare them.
+        if moved || copies == nil || copies!.pending > 0 { if let c: LibraryCopies = try? await api.get("/api/files/copies", token: token) { copies = c } }
     }
     private func loadPeople() async {
         if let api, let all: [ServerUser] = try? await api.get("/api/users", token: token) { people = all.map { DeviceUser(from: $0) } }
@@ -919,6 +934,180 @@ private struct LibraryMoveSheet: View {
             .font(.scaled(size: 14)).padding(.leading, CGFloat(depth) * 16).contentShape(Rectangle())
         }
         .buttonStyle(.plain).disabled(here)
+    }
+}
+
+// MARK: - Spare copies
+
+/// Files that are the same byte for byte (services/copies.ts): of each set,
+/// the one that stays and those that may go.
+struct LibraryCopies: Decodable, Equatable {
+    struct Group: Decodable, Equatable, Identifiable {
+        let hash: String; let size_bytes: Int; let keep: String; let spare: [String]; let all: Bool; let files: [String]
+        var id: String { hash }
+    }
+    struct Folder: Decodable, Equatable, Identifiable { let id: String; let files: [String] }
+    let groups: [Group]; let folders: [Folder]; let pending: Int
+    /// The name of the Finder tag the spare ones carry, where they do.
+    let label: String?
+    var spareCount: Int { groups.reduce(0) { $0 + $1.spare.count } }
+}
+private struct CopyChoice: Encodable { var keep: String? = nil; var all = false }
+private struct CopiesToTrash: Encodable { let files: [String] }
+private struct CopiesTrashed: Decodable { let trashed: Int; let left: Int }
+
+private struct LibraryCopiesSheet: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
+    @Environment(\.dismiss) private var dismiss
+    let library: LibraryResponse?
+    @Binding var copies: LibraryCopies?
+    let accent: Color
+    let changed: () async -> Void
+
+    @State private var spared: Set<String> = []   // files the member unticked
+    @State private var asking = false
+    @State private var busy = false
+    @State private var notice: String?
+    private var api: APIClient? { session.serverURL.map { APIClient(baseURL: $0) } }
+    private var token: String? { session.tokenForActiveUser }
+
+    var body: some View {
+        let files = Dictionary((library?.files ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let folders = Dictionary((library?.folders ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let whole = copies?.folders ?? []
+        let inWhole = Set(whole.flatMap(\.files))
+        let sets = (copies?.groups ?? []).filter { !$0.all && !$0.spare.allSatisfy(inWhole.contains) }
+        let kept = (copies?.groups ?? []).filter(\.all)
+        let going = (copies?.groups ?? []).flatMap { g in g.spare.filter { !spared.contains($0) }.map { (id: $0, size: g.size_bytes) } }
+        NavigationStack {
+            List {
+                if let notice { Text(notice).font(.scaled(size: 13)).foregroundStyle(theme.ink) }
+                Section {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(session.localized("library.copies.what"))
+                        if let label = copies?.label { Text(session.localized("library.copies.finder", label)) }
+                        if let n = copies?.pending, n > 0 { Text(session.localized("library.copies.pending", n)) }
+                    }
+                    .font(.scaled(size: 13)).foregroundStyle(theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+                if !whole.isEmpty {
+                    Section(session.localized("library.copies.folders")) {
+                        ForEach(whole) { f in
+                            row(f.files, icon: "folder", name: folders[f.id]?.name ?? "", place: place(folders[f.id]?.parent_id, folders),
+                                note: session.localized("library.copies.folder_note", f.files.count))
+                        }
+                    }
+                }
+                ForEach(sets) { g in
+                    Section {
+                        HStack(spacing: 10) {
+                            Image(systemName: "checkmark.seal").foregroundStyle(accent.legible(onDark: theme.isDark)).frame(width: 22)
+                            words(files[g.keep]?.name ?? "", place(files[g.keep]?.folder_id, folders), session.localized("library.copies.stays"))
+                        }
+                        .accessibilityElement(children: .combine)
+                        ForEach(g.spare.filter { !inWhole.contains($0) }, id: \.self) { id in
+                            row([id], icon: "doc", name: files[id]?.name ?? "", place: place(files[id]?.folder_id, folders), note: nil) {
+                                Button { choose(g, CopyChoice(keep: id)) } label: { Label(session.localized("library.copies.keep_this"), systemImage: "checkmark.seal") }
+                                Button { choose(g, CopyChoice(all: true)) } label: { Label(session.localized("library.copies.keep_all"), systemImage: "square.on.square") }
+                            }
+                        }
+                    } header: { Text(formatBytes(g.size_bytes)) }
+                }
+                if !kept.isEmpty {
+                    Section(session.localized("library.copies.all")) {
+                        ForEach(kept) { g in
+                            HStack {
+                                Text("\(files[g.keep]?.name ?? "") · \(g.files.count)").font(.scaled(size: 14)).foregroundStyle(theme.ink).lineLimit(1).truncationMode(.middle)
+                                Spacer(minLength: 6)
+                                Button(session.localized("library.copies.again")) { choose(g, CopyChoice()) }.font(.scaled(size: 13)).buttonStyle(.borderless)
+                            }
+                        }
+                    }
+                }
+            }
+            .overlay { if busy { ProgressView() } }
+            .disabled(busy)
+            .safeAreaInset(edge: .bottom) {
+                if !going.isEmpty {
+                    Button { asking = true } label: {
+                        Text(session.localized("library.copies.trash", going.count, formatBytes(going.reduce(0) { $0 + $1.size })))
+                            .font(.scaled(size: 14, weight: .medium)).foregroundStyle(theme.surface)
+                            .frame(maxWidth: .infinity, minHeight: TypeScale.scaled(44))
+                            .background(theme.ink, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    }
+                    .buttonStyle(.plain).disabled(busy).padding(.horizontal, 16).padding(.vertical, 10).background(theme.surface)
+                }
+            }
+            .navigationTitle(session.localized("library.copies"))
+            .scrollContentBackground(.hidden).background(theme.surface)
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L("common.close")) { dismiss() } } }
+        }
+        .presentationBackground(theme.surface)
+        .frame(minWidth: 340, idealWidth: 520, minHeight: 360, idealHeight: 620)
+        .confirmationDialog(session.localized("library.copies.confirm", going.count), isPresented: $asking, titleVisibility: .visible) {
+            Button(session.localized("library.to_trash"), role: .destructive) { trash(going.map(\.id)) }
+        }
+    }
+
+    private func place(_ folder: String?, _ folders: [String: LibraryFolder]) -> String {
+        var out: [String] = [], at = folder
+        while let id = at, let f = folders[id], out.count < 100 { out.insert(f.name, at: 0); at = f.parent_id }
+        return out.isEmpty ? session.localized("library.top") : out.joined(separator: " › ")
+    }
+
+    private func words(_ name: String, _ place: String, _ note: String?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(name).font(.scaled(size: 14)).foregroundStyle(theme.ink).lineLimit(1).truncationMode(.middle)
+            Text(place).font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute).lineLimit(2).truncationMode(.head)
+            if let note { Text(note).font(.scaled(size: 11.5)).foregroundStyle(theme.inkSoft) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// One that may go, ticked until the member unticks it.
+    private func row(_ ids: [String], icon: String, name: String, place: String, note: String?, @ViewBuilder more: () -> some View = { EmptyView() }) -> some View {
+        let on = !ids.contains(where: spared.contains)
+        let menu = more()
+        return HStack(spacing: 10) {
+            Button { if on { spared.formUnion(ids) } else { spared.subtract(ids) } } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: on ? "trash.circle.fill" : "circle").font(.scaled(size: 17)).foregroundStyle(on ? theme.inkSoft : theme.inkMute).frame(width: 22)
+                    words(name, place, note)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+            if ids.count == 1 {
+                Menu { menu } label: { Image(systemName: "ellipsis").font(.scaled(size: 13)).foregroundStyle(theme.inkSoft).frame(width: TypeScale.scaled(30), height: TypeScale.scaled(34)).contentShape(Rectangle()) }
+                    #if os(macOS)
+                    .menuStyle(.borderlessButton)
+                    #endif
+                    .menuIndicator(.hidden).fixedSize().accessibilityLabel(session.localized("library.actions", name))
+            }
+        }
+    }
+
+    private func choose(_ g: LibraryCopies.Group, _ what: CopyChoice) {
+        act { copies = try await $0.put("/api/files/copies/\(g.hash)", body: what, token: token) }
+    }
+    private func trash(_ ids: [String]) {
+        act {
+            let did: CopiesTrashed = try await $0.post("/api/files/copies/trash", body: CopiesToTrash(files: ids), token: token)
+            notice = did.left > 0 ? session.localized("library.copies.left", did.trashed, did.left) : session.localized("library.copies.done", did.trashed)
+            await changed()
+        }
+    }
+    private func act(_ f: @escaping (APIClient) async throws -> Void) {
+        guard let api, !busy else { return }
+        notice = nil; busy = true
+        Task {
+            do { try await f(api) } catch { notice = session.libraryWords(error) }
+            busy = false
+        }
     }
 }
 
