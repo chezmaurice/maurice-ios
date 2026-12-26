@@ -1622,9 +1622,6 @@
 "project.folder.files" = "Files: %d";
 "project.folder.shared" = "Shared with %@";
 "project.folder.gather" = "Find the documents to put there";
-"project.screens" = "Screens";
-"project.screen.failed" = "The page could not be shown.";
-"project.screen.retry" = "Try again";
 "project.gather.title" = "Documents to put there";
 "project.gather.what" = "What Maurice has read that is of the kinds chosen. What is ticked goes to the folder “%@”; the rest does not move.";
 "project.gather.shared" = "This folder is shared: all that goes in will be visible to %@.";

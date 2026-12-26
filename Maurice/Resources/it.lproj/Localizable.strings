@@ -1609,9 +1609,6 @@
 "project.folder.files" = "File: %d";
 "project.folder.shared" = "Condivisa con %@";
 "project.folder.gather" = "Trovare i documenti da metterci";
-"project.screens" = "Schermate";
-"project.screen.failed" = "Non è stato possibile mostrare la pagina.";
-"project.screen.retry" = "Riprova";
 "project.gather.title" = "Documenti da metterci";
 "project.gather.what" = "Ciò che Maurice ha letto e che è dei tipi scelti. Ciò che è selezionato andrà nella cartella «%@»; il resto non si muove.";
 "project.gather.shared" = "Questa cartella è condivisa: tutto ciò che vi entra sarà visibile a %@.";

@@ -1609,9 +1609,6 @@
 "project.folder.files" = "Archivos: %d";
 "project.folder.shared" = "Compartida con %@";
 "project.folder.gather" = "Buscar los documentos que van ahí";
-"project.screens" = "Pantallas";
-"project.screen.failed" = "No se pudo mostrar la página.";
-"project.screen.retry" = "Reintentar";
 "project.gather.title" = "Documentos que van ahí";
 "project.gather.what" = "Lo que Maurice ha leído y es de los tipos elegidos. Lo marcado irá a la carpeta «%@»; el resto no se mueve.";
 "project.gather.shared" = "Esta carpeta está compartida: todo lo que entre será visible para %@.";

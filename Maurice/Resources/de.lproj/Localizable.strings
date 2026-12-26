@@ -1622,9 +1622,6 @@
 "project.folder.files" = "Dateien: %d";
 "project.folder.shared" = "Geteilt mit %@";
 "project.folder.gather" = "Passende Dokumente finden";
-"project.screens" = "Ansichten";
-"project.screen.failed" = "Die Seite konnte nicht angezeigt werden.";
-"project.screen.retry" = "Erneut versuchen";
 "project.gather.title" = "Dokumente für den Ordner";
 "project.gather.what" = "Was Maurice gelesen hat und den gewählten Arten entspricht. Angekreuztes kommt in den Ordner „%@“, der Rest bleibt, wo er ist.";
 "project.gather.shared" = "Dieser Ordner ist geteilt: Alles darin wird für %@ sichtbar.";

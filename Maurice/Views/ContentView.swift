@@ -174,9 +174,6 @@ struct ContentView: View {
         .sheet(isPresented: Bindable(projects).showList) {
             ProjectsListSheet(onOpen: { preferredColumn = .detail }).environment(\.mauriceTheme, theme)
         }
-        .sheet(item: Bindable(projects).screen) { o in
-            ProjectScreenSheet(projectId: o.projectId, screen: o.screen, accent: session.activeDeviceUser?.color ?? .blue).environment(\.mauriceTheme, theme)
-        }
         .sheet(item: Bindable(projects).page) { p in
             ProjectSheet(project: p, onOpen: { preferredColumn = .detail }).environment(\.mauriceTheme, theme)
         }

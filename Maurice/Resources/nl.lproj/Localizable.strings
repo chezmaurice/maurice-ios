@@ -1623,9 +1623,6 @@
 "project.folder.files" = "Bestanden: %d";
 "project.folder.shared" = "Gedeeld met %@";
 "project.folder.gather" = "Documenten zoeken die erin horen";
-"project.screens" = "Schermen";
-"project.screen.failed" = "De pagina kon niet worden getoond.";
-"project.screen.retry" = "Opnieuw proberen";
 "project.gather.title" = "Documenten voor deze map";
 "project.gather.what" = "Wat Maurice gelezen heeft en van de gekozen soorten is. Wat aangevinkt is, gaat naar de map ‘%@’; de rest blijft staan.";
 "project.gather.shared" = "Deze map is gedeeld: alles wat erin komt, is zichtbaar voor %@.";
