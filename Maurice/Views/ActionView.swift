@@ -27,7 +27,7 @@ struct ActionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             let key = result.json.hashValue, known = height > 0 ? height : Self.heights[key] ?? 0
-            ActionPage(html: data.string("view"), result: result, context: context, resized: { height = $0; Self.heights[key] = $0 }, open: open, run: run)
+            ActionPage(html: data.string("view"), result: result, context: context, resized: { height = $0; Self.heights[key] = $0 }, open: open, run: run, library: library)
                 .frame(height: max(known, 44))
                 .overlay { if known == 0 { ProgressView().controlSize(.small) } }
         }
@@ -77,6 +77,15 @@ struct ActionCard: View {
         return try await APIClient(baseURL: url).postJSON("/api/projects/\(project)/actions/\(slug)", ["input": input], token: session.tokenForActiveUser, timeout: 120)
     }
 
+    /// What the view draws with, Chart.js or D3, asked of the server once.
+    @MainActor private static var libraries: [String: String] = [:]
+    private func library(_ name: String) async -> String? {
+        if let known = Self.libraries[name] { return known }
+        guard let url = session.serverURL, let js = try? await APIClient(baseURL: url).text("/api/projects/libraries/\(name)", token: session.tokenForActiveUser) else { return nil }
+        Self.libraries[name] = js
+        return js
+    }
+
     private func open(_ id: String) async -> Bool {
         guard !opening, let url = session.serverURL else { return false }
         opening = true
@@ -114,6 +123,7 @@ private struct ActionPage {
     let resized: (CGFloat) -> Void
     let open: (String) async -> Bool
     let run: (String, [String: Any]) async throws -> [String: Any]
+    let library: (String) async -> String?
 
     @MainActor func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -162,6 +172,7 @@ private struct ActionPage {
         c.resized = resized
         c.open = open
         c.run = run
+        c.library = library
         c.result = result
         let was = c.context as NSDictionary
         c.context = context
@@ -182,6 +193,7 @@ private struct ActionPage {
         var resized: (CGFloat) -> Void = { _ in }
         var open: (String) async -> Bool = { _ in false }
         var run: (String, [String: Any]) async throws -> [String: Any] = { _, _ in [:] }
+        var library: (String) async -> String? = { _ in nil }
         private var starting = false
         private var ready = false
         private var dark: Bool { context["theme"] as? String == "dark" }
@@ -210,7 +222,24 @@ private struct ActionPage {
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             guard let html else { return }
-            webView.callAsyncJavaScript("show(html, dark)", arguments: ["html": html, "dark": dark], in: nil, in: .page)
+            Task {
+                let page = await filled(html)
+                guard self.html == html else { return }
+                webView.callAsyncJavaScript("show(html, dark)", arguments: ["html": page, "dark": dark], in: nil, in: .page)
+            }
+        }
+
+        /// The libraries the view names, in their place: it has no address to
+        /// fetch them from. One that does not come is left out, and the
+        /// components show the figures themselves.
+        private func filled(_ html: String) async -> String {
+            var page = "", rest = html[...]
+            while let m = rest.firstMatch(of: /<script src="maurice:([a-z0-9.]+@[0-9.]+)"><\/script>/) {
+                page += rest[..<m.range.lowerBound]
+                if let js = await library(String(m.1)) { page += "<script>\(js)</script>" }
+                rest = rest[m.range.upperBound...]
+            }
+            return page + rest
         }
 
         /// The system ended its process: shown again rather than left blank.

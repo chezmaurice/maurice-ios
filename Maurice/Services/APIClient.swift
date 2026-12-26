@@ -43,6 +43,15 @@ final class APIClient: Sendable {
         return try await perform(request)
     }
 
+    func text(_ path: String, token: String?) async throws -> String {
+        let request = buildRequest(path, method: "GET", token: token, timeout: 30)
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw APIError.requestFailed }
+        Self.note(http, for: request)
+        guard http.statusCode == 200 else { throw APIError.server(http.statusCode, "Request failed") }
+        return String(decoding: data, as: UTF8.self)
+    }
+
     /// JSON as it is, both ways: what an action's view asks and is answered.
     func postJSON(_ path: String, _ body: [String: Any], token: String?, timeout: TimeInterval) async throws -> [String: Any] {
         var request = buildRequest(path, method: "POST", token: token, timeout: timeout)
