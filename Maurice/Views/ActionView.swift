@@ -2,7 +2,7 @@ import SwiftUI
 import QuickLook
 import WebKit
 
-// What an action of a project shows under Maurice's answer (27 December 2026):
+// What an action of a project shows under Maurice's answer (26 December 2026):
 // an MCP App (io.modelcontextprotocol/ui, 2026-01-26). The view is a page of
 // the project's own, not of Maurice's: it is held in a sandboxed frame inside
 // a web view of ours, reaches no address, is given no token, and speaks to the
