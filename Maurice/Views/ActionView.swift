@@ -6,8 +6,8 @@ import WebKit
 // an MCP App (io.modelcontextprotocol/ui, 2026-01-26). The view is a page of
 // the project's own, not of Maurice's: it is held in a sandboxed frame inside
 // a web view of ours, reaches no address, is given no token, and speaks to the
-// app by the protocol's messages only. The one tool it may call opens a
-// document of the member's, which the app fetches itself.
+// app by the protocol's messages only. The tools it may call are open_document,
+// for a document the app fetches itself, and the actions of its own project.
 
 struct ActionCard: View {
     @Environment(SessionStore.self) private var session
@@ -27,7 +27,7 @@ struct ActionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             let key = result.json.hashValue, known = height > 0 ? height : Self.heights[key] ?? 0
-            ActionPage(html: data.string("view"), result: result, context: context, resized: { height = $0; Self.heights[key] = $0 }, open: open)
+            ActionPage(html: data.string("view"), result: result, context: context, resized: { height = $0; Self.heights[key] = $0 }, open: open, run: run)
                 .frame(height: max(known, 44))
                 .overlay { if known == 0 { ProgressView().controlSize(.small) } }
         }
@@ -71,6 +71,12 @@ struct ActionCard: View {
     private static let platform = "mobile"
     #endif
 
+    /// An action of the project this answer comes from, and of no other.
+    private func run(_ slug: String, _ input: [String: Any]) async throws -> [String: Any] {
+        guard let url = session.serverURL, let project = URL(string: data.string("resourceUri"))?.host(), UUID(uuidString: project) != nil else { throw APIError.requestFailed }
+        return try await APIClient(baseURL: url).postJSON("/api/projects/\(project)/actions/\(slug)", ["input": input], token: session.tokenForActiveUser, timeout: 120)
+    }
+
     private func open(_ id: String) async -> Bool {
         guard !opening, let url = session.serverURL else { return false }
         opening = true
@@ -107,6 +113,7 @@ private struct ActionPage {
     let context: [String: Any]
     let resized: (CGFloat) -> Void
     let open: (String) async -> Bool
+    let run: (String, [String: Any]) async throws -> [String: Any]
 
     @MainActor func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -154,6 +161,7 @@ private struct ActionPage {
     private func update(_ v: WKWebView, _ c: Coordinator) {
         c.resized = resized
         c.open = open
+        c.run = run
         c.result = result
         let was = c.context as NSDictionary
         c.context = context
@@ -173,6 +181,7 @@ private struct ActionPage {
         var context: [String: Any] = [:]
         var resized: (CGFloat) -> Void = { _ in }
         var open: (String) async -> Bool = { _ in false }
+        var run: (String, [String: Any]) async throws -> [String: Any] = { _, _ in [:] }
         private var starting = false
         private var ready = false
         private var dark: Bool { context["theme"] as? String == "dark" }
@@ -233,14 +242,18 @@ private struct ActionPage {
             case "ping":
                 send(["id": id, "result": [String: Any]()])
             case "tools/call":
-                guard params["name"] as? String == "open_document",
-                      let file = (params["arguments"] as? [String: Any])?["id"] as? String, UUID(uuidString: file) != nil else {
-                    return send(["id": id, "error": ["code": -32602, "message": "The one tool here is open_document, with the id of a document."]])
-                }
-                Task {
-                    let done = await open(file)
-                    send(["id": id, "result": ["content": [["type": "text", "text": done ? "Opened." : "It could not be opened."]], "isError": !done]])
-                }
+                let name = params["name"] as? String ?? "", given = params["arguments"] as? [String: Any] ?? [:]
+                func say(_ text: String, wrong: Bool) { send(["id": id, "result": ["content": [["type": "text", "text": text]], "isError": wrong]]) }
+                if name == "open_document" {
+                    guard let file = given["id"] as? String, UUID(uuidString: file) != nil else { return say("open_document takes the id of a document.", wrong: true) }
+                    Task { let done = await open(file); say(done ? "Opened." : "It could not be opened.", wrong: !done) }
+                } else if name.wholeMatch(of: /[a-z0-9_]{1,48}/) != nil {
+                    Task {
+                        do { send(["id": id, "result": try await run(name, given)]) }
+                        catch APIError.server(404, _) { say("No action named \(name) in this project.", wrong: true) }
+                        catch { say(L("chat.activity.action.failed"), wrong: true) }
+                    }
+                } else { say("No tool named \(name).", wrong: true) }
             default:
                 send(["id": id, "error": ["code": -32601, "message": "Not offered here: \(method)"]])
             }

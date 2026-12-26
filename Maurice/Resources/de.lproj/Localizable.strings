@@ -432,6 +432,7 @@
 "chat.activity.readPage" = "Liest eine Seite";
 "chat.activity.readPageDone" = "Seite gelesen";
 "chat.activity.action" = "Aktion des Projekts";
+"chat.activity.action.failed" = "Das hat nicht geklappt: Der Server antwortet nicht.";
 "chat.activity.usedTool" = "Werkzeug %@";
 "chat.activity.secs" = "%d s";
 "chat.activity.mins" = "%d min %02d s";
@@ -1609,7 +1610,7 @@
 "project.is_done" = "Projekt abgeschlossen";
 "project.delete" = "Projekt löschen";
 "project.delete.title" = "Dieses Projekt löschen?";
-"project.delete.message" = "Die Anweisungen und die Dokumentenliste werden gelöscht. Die Unterhaltungen und die Dokumente selbst bleiben.";
+"project.delete.message" = "Die Anweisungen, die Dokumentenliste und was seine Aktionen gespeichert haben, werden gelöscht. Die Unterhaltungen und die Dokumente selbst bleiben.";
 "project.actions" = "Projektaktionen";
 "project.failed" = "Das hat nicht geklappt. Prüfen Sie die Verbindung und versuchen Sie es erneut.";
 "project.sidebar.open" = "geöffnet";

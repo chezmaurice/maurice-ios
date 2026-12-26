@@ -432,6 +432,7 @@
 "chat.activity.readPage" = "Leest een pagina";
 "chat.activity.readPageDone" = "Pagina gelezen";
 "chat.activity.action" = "Actie van het project";
+"chat.activity.action.failed" = "Dit is niet gelukt: de server antwoordt niet.";
 "chat.activity.usedTool" = "Gereedschap %@";
 "chat.activity.secs" = "%d s";
 "chat.activity.mins" = "%d min %02d s";
@@ -1610,7 +1611,7 @@
 "project.is_done" = "Project afgerond";
 "project.delete" = "Project verwijderen";
 "project.delete.title" = "Dit project verwijderen?";
-"project.delete.message" = "De instructies en de documentenlijst worden gewist. De gesprekken en de documenten zelf blijven.";
+"project.delete.message" = "De instructies, de documentenlijst en wat de acties hebben bewaard worden gewist. De gesprekken en de documenten zelf blijven.";
 "project.actions" = "Projectacties";
 "project.failed" = "Dat is niet gelukt. Controleer de verbinding en probeer het opnieuw.";
 "project.sidebar.open" = "open";
