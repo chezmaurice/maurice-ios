@@ -146,6 +146,7 @@ private struct ProjectSidebarRow: View {
     let onOpen: () -> Void
 
     @State private var listed: [ProjectConversation]?
+    @State private var screens: [ProjectScreen] = []
     @State private var shown = Self.first
     @State private var busy = false
     private static let first = 5
@@ -194,7 +195,7 @@ private struct ProjectSidebarRow: View {
         }
         .task(id: "\(open)/\(project.conversations)/\(chat.conversations.count)") {
             guard open, let id = project.rawId else { return }
-            if let now = await store.conversations(of: id) { listed = now }
+            if let now = await store.page(of: id) { listed = now.conversations; screens = now.screens }
         }
         .onChange(of: open) { if !open { shown = Self.first } }
     }
@@ -202,6 +203,9 @@ private struct ProjectSidebarRow: View {
     @ViewBuilder
     private var inside: some View {
         let all = conversations
+        ForEach(screens) { s in
+            line(s.title, icon: "list.bullet.rectangle", ink: theme.inkSoft) { store.screen = ProjectsStore.OpenScreen(projectId: project.id, screen: s) }
+        }
         if all.isEmpty, listed != nil {
             Text(session.localized("project.sidebar.empty")).font(.scaled(size: 13)).foregroundStyle(theme.inkMute)
                 .frame(maxWidth: .infinity, minHeight: TypeScale.scaled(28), alignment: .leading).padding(.leading, 44)
@@ -369,6 +373,8 @@ struct ProjectPage: View {
     @State private var editing = false
     @State private var confirmDelete = false
     @State private var gathering = false
+    @State private var screens: [ProjectScreen] = []
+    @State private var shownScreen: ProjectScreen?
     @State private var busy = false
     @State private var failed = false
 
@@ -401,6 +407,23 @@ struct ProjectPage: View {
                     Text(session.localized("project.failed")).font(.scaled(size: 12)).foregroundStyle(.red)
                 }
 
+                if !screens.isEmpty {
+                    block("project.screens") {
+                        ForEach(screens) { s in
+                            Button { shownScreen = s } label: {
+                                HStack(spacing: 10) {
+                                    Label(s.title, systemImage: "list.bullet.rectangle").font(.scaled(size: 15)).foregroundStyle(theme.ink)
+                                    Spacer(minLength: 8)
+                                    Image(systemName: "chevron.right").font(.scaled(size: 11, weight: .semibold)).foregroundStyle(theme.inkMute)
+                                }
+                                .padding(12)
+                                .background(RoundedRectangle(cornerRadius: 10).fill(theme.surfaceAlt))
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
                 if !project.instructions.isEmpty {
                     block("project.instructions") {
                         Text(project.instructions).font(.scaled(size: 14)).foregroundStyle(theme.ink)
@@ -453,6 +476,9 @@ struct ProjectPage: View {
         }
         .sheet(isPresented: $gathering, onDismiss: { Task { await store.load(); refresh() } }) {
             ProjectGatherSheet(project: project, accent: accent).environment(\.mauriceTheme, theme)
+        }
+        .sheet(item: $shownScreen) { s in
+            ProjectScreenSheet(projectId: project.id, screen: s, accent: accent).environment(\.mauriceTheme, theme)
         }
         .alert(session.localized("project.delete.title"), isPresented: $confirmDelete) {
             Button(session.localized("project.delete"), role: .destructive) {
@@ -566,7 +592,9 @@ struct ProjectPage: View {
 
     private func reload() async {
         guard let id = project.rawId else { return }
-        conversations = await store.conversations(of: id) ?? conversations ?? []
+        let page = await store.page(of: id)
+        conversations = page?.conversations ?? conversations ?? []
+        if let page { screens = page.screens }
         await store.load()
         refresh()
     }

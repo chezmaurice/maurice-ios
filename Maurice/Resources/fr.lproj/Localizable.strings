@@ -1622,6 +1622,9 @@
 "project.folder.files" = "Fichiers : %d";
 "project.folder.shared" = "Partagé avec %@";
 "project.folder.gather" = "Trouver les documents à y mettre";
+"project.screens" = "Écrans";
+"project.screen.failed" = "La page n’a pas pu être affichée.";
+"project.screen.retry" = "Réessayer";
 "project.gather.title" = "Documents à y mettre";
 "project.gather.what" = "Ce que Maurice a lu et qui correspond aux types choisis. Ce qui est coché ira dans le dossier « %@ » ; le reste ne bouge pas.";
 "project.gather.shared" = "Ce dossier est partagé : tout ce qui y entre sera visible par %@.";

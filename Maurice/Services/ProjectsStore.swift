@@ -107,6 +107,9 @@ final class ProjectsStore {
     // Which sheet is open.
     var showList = false
     var page: Project?
+    /// The screen opened from the sidebar.
+    var screen: OpenScreen?
+    struct OpenScreen: Identifiable { let projectId: String; let screen: ProjectScreen; var id: String { "\(projectId)/\(screen.id)" } }
     var draft: Project?
 
     init(session: SessionStore) { self.session = session }
@@ -140,14 +143,20 @@ final class ProjectsStore {
         showList = false; page = nil; draft = nil
     }
 
-    func conversations(of id: String) async -> [ProjectConversation]? {
+    /// What its page shows beside the project: its conversations, and the
+    /// screens its folder gives it (none from a server that knows of none).
+    func page(of id: String) async -> (conversations: [ProjectConversation], screens: [ProjectScreen])? {
         let (status, json) = await request("GET", "/api/projects/\(id)")
         guard (200..<300).contains(status), let d = json as? [String: Any],
               let rows = d["items"] as? [[String: Any]] else { return nil }
-        return rows.compactMap { r in
+        let screens = (d["screens"] as? [[String: Any]] ?? []).compactMap { s -> ProjectScreen? in
+            guard let id = s["id"] as? String, let title = s["title"] as? String else { return nil }
+            return ProjectScreen(id: id, title: title)
+        }
+        return (rows.compactMap { r in
             guard let id = r["id"] as? String else { return nil }
             return ProjectConversation(id: id, title: r["title"] as? String, updatedAt: r["updated_at"] as? String ?? "")
-        }
+        }, screens)
     }
 
     /// Create or save. Nil when the server refused it or could not be reached.

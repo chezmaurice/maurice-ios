@@ -1610,6 +1610,9 @@
 "project.folder.files" = "Ficheiros: %d";
 "project.folder.shared" = "Partilhada com %@";
 "project.folder.gather" = "Encontrar os documentos a pôr aí";
+"project.screens" = "Ecrãs";
+"project.screen.failed" = "Não foi possível mostrar a página.";
+"project.screen.retry" = "Tentar de novo";
 "project.gather.title" = "Documentos a pôr aí";
 "project.gather.what" = "O que o Maurice leu e é dos tipos escolhidos. O que estiver assinalado irá para a pasta «%@»; o resto não se move.";
 "project.gather.shared" = "Esta pasta é partilhada: tudo o que entrar será visível para %@.";
