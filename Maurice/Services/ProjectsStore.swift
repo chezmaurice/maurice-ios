@@ -89,6 +89,17 @@ struct ProjectGathering: Decodable, Equatable {
 }
 struct ProjectGathered: Decodable { let moved: Int; let files: Int; let left: [String]; let batch: String? }
 
+/// Something the project's folder teaches Maurice to do. It runs only as the
+/// member approved it; `hash` is what it holds, as it is shown here.
+struct ProjectAction: Decodable, Equatable, Identifiable {
+    struct File: Decodable, Equatable, Identifiable { let name: String; let text: String; var id: String { name } }
+    let id: String; let name: String; let description: String; let hash: String
+    /// yes, changed or new.
+    let approved: String
+    let files: [File]
+    var waits: Bool { approved != "yes" }
+}
+
 struct ProjectConversation: Identifiable, Equatable {
     let id: String
     let title: String?
@@ -148,6 +159,21 @@ final class ProjectsStore {
             guard let id = r["id"] as? String else { return nil }
             return ProjectConversation(id: id, title: r["title"] as? String, updatedAt: r["updated_at"] as? String ?? "")
         }
+    }
+
+    /// Nil for a server that does not ask for the member's yes.
+    func actions(of id: String) async -> [ProjectAction]? {
+        struct Answer: Decodable { let actions: [ProjectAction] }
+        let (status, json) = await request("GET", "/api/projects/\(id)/actions")
+        guard (200..<300).contains(status), let json, let d = try? JSONSerialization.data(withJSONObject: json) else { return nil }
+        return try? JSONDecoder().decode(Answer.self, from: d).actions
+    }
+
+    enum Approval { case done, changed, failed }
+    /// The member's yes to an action as it was shown to them, and to nothing else.
+    func approve(_ a: ProjectAction, of id: String) async -> Approval {
+        let (status, _) = await request("PUT", "/api/projects/\(id)/approvals/\(a.id)", body: ["hash": a.hash])
+        return (200..<300).contains(status) ? .done : status == 409 ? .changed : .failed
     }
 
     /// Create or save. Nil when the server refused it or could not be reached.

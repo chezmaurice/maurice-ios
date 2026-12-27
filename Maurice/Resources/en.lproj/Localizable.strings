@@ -1630,6 +1630,14 @@
 "project.sidebar.page" = "Documents and settings";
 "project.sidebar.more" = "Show more";
 "project.sidebar.empty" = "No conversation yet";
+"project.teach" = "What Maurice has learned to do here";
+"project.teach.new" = "New: waiting for your approval";
+"project.teach.changed" = "Changed: waiting for your approval";
+"project.teach.yes" = "Approved";
+"project.teach.what" = "Once approved, it can read this project’s files, add its own and keep the project’s database. It reaches neither the Internet nor your other files. If it changes, you will be asked again.";
+"project.teach.files" = "What it holds";
+"project.teach.approve" = "Approve this action";
+"project.teach.moved" = "It changed in the meantime. Read it again before approving it.";
 "project.folder" = "Folder";
 "project.folder.none" = "This project has no folder yet. It will have one of its name in your library, to share like any other.";
 "project.folder.make" = "Give it a folder";

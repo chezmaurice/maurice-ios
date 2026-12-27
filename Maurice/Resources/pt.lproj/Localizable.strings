@@ -1631,6 +1631,14 @@
 "project.sidebar.page" = "Documentos e definições";
 "project.sidebar.more" = "Mostrar mais";
 "project.sidebar.empty" = "Ainda sem conversas";
+"project.teach" = "O que o Maurice sabe fazer aqui";
+"project.teach.new" = "Nova: aguarda a sua aprovação";
+"project.teach.changed" = "Alterada: aguarda a sua aprovação";
+"project.teach.yes" = "Aprovada";
+"project.teach.what" = "Depois de aprovada, pode ler os ficheiros deste projeto, acrescentar os seus e manter a base de dados do projeto. Não acede nem à Internet nem aos seus outros ficheiros. Se for alterada, a sua aprovação será pedida de novo.";
+"project.teach.files" = "O que contém";
+"project.teach.approve" = "Aprovar esta ação";
+"project.teach.moved" = "Mudou entretanto. Leia-a de novo antes de a aprovar.";
 "project.folder" = "Pasta";
 "project.folder.none" = "Este projeto ainda não tem pasta. Terá uma com o seu nome na sua biblioteca, para partilhar como as outras.";
 "project.folder.make" = "Dar-lhe uma pasta";

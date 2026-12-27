@@ -366,6 +366,8 @@ struct ProjectPage: View {
 
     @State private var project: Project
     @State private var conversations: [ProjectConversation]?
+    @State private var taught: [ProjectAction] = []
+    @State private var reading: ProjectAction?
     @State private var editing = false
     @State private var confirmDelete = false
     @State private var gathering = false
@@ -408,6 +410,7 @@ struct ProjectPage: View {
                     }
                 }
                 if project.knowsFolder, project.state != .proposed { block("project.folder") { folderRows } }
+                if !taught.isEmpty { block("project.teach") { taughtRows } }
                 if !project.contextItems.isEmpty {
                     block("project.documents") {
                         ForEach(project.contextItems) { item in
@@ -453,6 +456,9 @@ struct ProjectPage: View {
         }
         .sheet(isPresented: $gathering, onDismiss: { Task { await store.load(); refresh() } }) {
             ProjectGatherSheet(project: project, accent: accent).environment(\.mauriceTheme, theme)
+        }
+        .sheet(item: $reading) { a in
+            ProjectActionSheet(project: project, action: a, accent: accent) { Task { await reload() } }.environment(\.mauriceTheme, theme)
         }
         .alert(session.localized("project.delete.title"), isPresented: $confirmDelete) {
             Button(session.localized("project.delete"), role: .destructive) {
@@ -507,6 +513,28 @@ struct ProjectPage: View {
             link("project.folder.make", icon: "folder.badge.plus") {
                 act { if let saved = await store.setFolder("new", of: project) { project = saved } else { failed = true } }
             }
+        }
+    }
+
+    /// Those that wait for a yes first.
+    private var taughtRows: some View {
+        ForEach(taught.filter(\.waits) + taught.filter { !$0.waits }) { a in
+            Button { reading = a } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Image(systemName: a.waits ? "exclamationmark.circle" : "checkmark.circle")
+                        .foregroundStyle(a.waits ? accent.legible(onDark: theme.isDark) : theme.inkMute)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(a.name).font(.scaled(size: 15)).foregroundStyle(theme.ink)
+                        Text(session.localized("project.teach.\(a.approved)")).font(.scaled(size: 12))
+                            .foregroundStyle(a.waits ? accent.legible(onDark: theme.isDark) : theme.inkMute)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right").font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
+                }
+                .padding(.vertical, 5).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
         }
     }
 
@@ -566,7 +594,9 @@ struct ProjectPage: View {
 
     private func reload() async {
         guard let id = project.rawId else { return }
+        async let known = store.actions(of: id)
         conversations = await store.conversations(of: id) ?? conversations ?? []
+        if let known = await known { taught = known }
         await store.load()
         refresh()
     }
@@ -613,6 +643,87 @@ struct ProjectPage: View {
         case .file: return "doc"
         case .folder: return "folder"
         case .fiche: return "bookmark"
+        }
+    }
+}
+
+// MARK: - An action, and the member's yes to it
+
+/// What an action says it does, what it would be allowed, and all it holds:
+/// the very text the yes is given to.
+private struct ProjectActionSheet: View {
+    @Environment(ProjectsStore.self) private var store
+    @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
+    @Environment(\.dismiss) private var dismiss
+    let project: Project
+    @State var action: ProjectAction
+    let accent: Color
+    let approved: () -> Void
+    @State private var busy = false
+    @State private var notice: String?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(action.name).font(.scaled(size: 24, design: .serif)).foregroundStyle(theme.ink)
+                    Text(action.description).font(.scaled(size: 15)).foregroundStyle(theme.ink)
+                    Text(session.localized("project.teach.what")).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
+                    if let notice { Text(session.localized(notice)).font(.scaled(size: 13)).foregroundStyle(.red) }
+                    if action.waits {
+                        Button(action: approve) {
+                            Text(session.localized("project.teach.approve")).font(.scaled(size: 14, weight: .semibold)).foregroundStyle(.white)
+                                .padding(.horizontal, 18).padding(.vertical, 10)
+                                .background(Capsule().fill(accent.opacity(busy ? 0.4 : 1)))
+                        }
+                        .buttonStyle(.plain).disabled(busy)
+                    } else {
+                        Label(session.localized("project.teach.yes"), systemImage: "checkmark.circle").font(.scaled(size: 14)).foregroundStyle(theme.inkSoft)
+                    }
+                    Text(session.localized("project.teach.files"))
+                        .font(.scaled(size: 10, design: .monospaced)).tracking(1.1).textCase(.uppercase).foregroundStyle(theme.inkMute)
+                    ForEach(action.files) { f in
+                        DisclosureGroup {
+                            // By lines: a program may be long.
+                            LazyVStack(alignment: .leading, spacing: 1) {
+                                ForEach(Array(f.text.split(separator: "\n", omittingEmptySubsequences: false).enumerated()), id: \.offset) { _, line in
+                                    Text(line.isEmpty ? " " : String(line)).font(.scaled(size: 12, design: .monospaced)).foregroundStyle(theme.ink)
+                                }
+                            }
+                            .padding(.top, 6)
+                        } label: { Text(f.name).font(.scaled(size: 14)).foregroundStyle(theme.ink) }
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(18)
+            }
+            .background(theme.surface)
+            .navigationTitle(session.localized("chat.activity.action"))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(session.localized("common.close")) { dismiss() }.tint(theme.ink) } }
+        }
+        #if os(macOS)
+        .frame(minWidth: 460, idealWidth: 560, minHeight: 460, idealHeight: 640)
+        #endif
+    }
+
+    private func approve() {
+        guard let id = project.rawId, !busy else { return }
+        busy = true; notice = nil
+        Task {
+            defer { busy = false }
+            switch await store.approve(action, of: id) {
+            case .done: approved(); dismiss()
+            case .failed: notice = "project.failed"
+            case .changed:
+                // Shown as it is now, for the yes to be to that.
+                guard let now = await store.actions(of: id)?.first(where: { $0.id == action.id }) else { approved(); return dismiss() }
+                action = now; notice = "project.teach.moved"
+            }
         }
     }
 }

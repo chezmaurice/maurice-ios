@@ -1630,6 +1630,14 @@
 "project.sidebar.page" = "Dokumente und Einstellungen";
 "project.sidebar.more" = "Mehr anzeigen";
 "project.sidebar.empty" = "Noch keine Unterhaltung";
+"project.teach" = "Was Maurice hier gelernt hat";
+"project.teach.new" = "Neu: wartet auf Ihre Zustimmung";
+"project.teach.changed" = "Geändert: wartet auf Ihre Zustimmung";
+"project.teach.yes" = "Genehmigt";
+"project.teach.what" = "Nach Ihrer Zustimmung kann sie die Dateien dieses Projekts lesen, eigene hinzufügen und die Datenbank des Projekts führen. Sie erreicht weder das Internet noch Ihre anderen Dateien. Wird sie geändert, werden Sie erneut gefragt.";
+"project.teach.files" = "Was sie enthält";
+"project.teach.approve" = "Diese Aktion genehmigen";
+"project.teach.moved" = "Sie hat sich inzwischen geändert. Lesen Sie sie noch einmal, bevor Sie sie genehmigen.";
 "project.folder" = "Ordner";
 "project.folder.none" = "Dieses Projekt hat noch keinen Ordner. Es bekommt einen mit seinem Namen in Ihrer Bibliothek, den Sie wie jeden anderen teilen können.";
 "project.folder.make" = "Ordner anlegen";

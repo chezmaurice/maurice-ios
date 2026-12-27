@@ -1630,6 +1630,14 @@
 "project.sidebar.page" = "Documents et réglages";
 "project.sidebar.more" = "Afficher plus";
 "project.sidebar.empty" = "Pas encore de conversation";
+"project.teach" = "Ce que Maurice sait y faire";
+"project.teach.new" = "Nouvelle : elle attend votre accord";
+"project.teach.changed" = "Modifiée : elle attend votre accord";
+"project.teach.yes" = "Approuvée";
+"project.teach.what" = "Une fois approuvée, elle peut lire les fichiers de ce projet, y ajouter les siens et tenir la base de données du projet. Elle n’atteint ni Internet, ni vos autres fichiers. Si elle est modifiée, votre accord vous sera redemandé.";
+"project.teach.files" = "Ce qu’elle contient";
+"project.teach.approve" = "Approuver cette action";
+"project.teach.moved" = "Elle a changé entre-temps. Relisez-la avant de l’approuver.";
 "project.folder" = "Dossier";
 "project.folder.none" = "Ce projet n’a pas encore de dossier. Il en aura un à son nom, dans votre bibliothèque, à partager comme les autres.";
 "project.folder.make" = "Lui donner un dossier";

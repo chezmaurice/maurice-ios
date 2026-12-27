@@ -134,11 +134,22 @@ private struct ActionPage {
     <style>html,body{margin:0;height:100%;background:transparent;overflow:hidden}iframe{border:0;width:100%;height:100%;display:block;background:transparent}</style>
     <script>
     let frame;
-    function show(html, dark) { document.documentElement.style.colorScheme = dark ? "dark" : "light"; if (frame) frame.remove(); frame = document.createElement("iframe"); frame.sandbox = "allow-scripts"; frame.style.colorScheme = dark ? "dark" : "light"; frame.srcdoc = html; document.body.append(frame); }
+    function show(html, dark) { if (typeof RTCPeerConnection !== "undefined") return; document.documentElement.style.colorScheme = dark ? "dark" : "light"; if (frame) frame.remove(); frame = document.createElement("iframe"); frame.sandbox = "allow-scripts"; frame.style.colorScheme = dark ? "dark" : "light"; frame.srcdoc = html; document.body.append(frame); }
     function scheme(dark) { for (const e of [document.documentElement, frame]) if (e) e.style.colorScheme = dark ? "dark" : "light"; }
     function deliver(m) { if (frame) frame.contentWindow.postMessage(JSON.parse(m), "*"); }
     addEventListener("message", (e) => { if (frame && e.source === frame.contentWindow) webkit.messageHandlers.maurice.postMessage(JSON.stringify(e.data)); });
     </script><body></body>
+    """
+
+    /// The page's policy closes every address to a view, but WebKit does not
+    /// count WebRTC among them: a connection names the server it asks, and what
+    /// it says to it. So it is taken away, before anything runs, from our page
+    /// and from every frame within; `show` draws nothing where it is still there.
+    static let noWebRTC = """
+    for (const n of Object.getOwnPropertyNames(window)) if (/^(webkit)?RTC|^WebTransport/.test(n)) {
+      try { delete window[n]; } catch {}
+      try { Object.defineProperty(window, n, { value: undefined, writable: false, configurable: false }); } catch {}
+    }
     """
 
     #if os(macOS)
@@ -153,6 +164,7 @@ private struct ActionPage {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
         config.userContentController.add(c, name: "maurice")
+        config.userContentController.addUserScript(WKUserScript(source: Self.noWebRTC, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         let v = Web(frame: .zero, configuration: config)
         v.navigationDelegate = c
         #if os(iOS)

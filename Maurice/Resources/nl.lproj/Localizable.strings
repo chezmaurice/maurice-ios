@@ -1631,6 +1631,14 @@
 "project.sidebar.page" = "Documenten en instellingen";
 "project.sidebar.more" = "Meer tonen";
 "project.sidebar.empty" = "Nog geen gesprek";
+"project.teach" = "Wat Maurice hier heeft geleerd";
+"project.teach.new" = "Nieuw: wacht op uw goedkeuring";
+"project.teach.changed" = "Gewijzigd: wacht op uw goedkeuring";
+"project.teach.yes" = "Goedgekeurd";
+"project.teach.what" = "Na uw goedkeuring kan ze de bestanden van dit project lezen, eigen bestanden toevoegen en de database van het project bijhouden. Ze bereikt noch het internet, noch uw andere bestanden. Als ze wordt gewijzigd, wordt uw goedkeuring opnieuw gevraagd.";
+"project.teach.files" = "Wat ze bevat";
+"project.teach.approve" = "Deze actie goedkeuren";
+"project.teach.moved" = "Ze is intussen gewijzigd. Lees haar opnieuw voordat u haar goedkeurt.";
 "project.folder" = "Map";
 "project.folder.none" = "Dit project heeft nog geen map. Het krijgt er een met zijn naam in uw bibliotheek, te delen zoals elke andere.";
 "project.folder.make" = "Een map geven";

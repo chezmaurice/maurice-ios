@@ -1630,6 +1630,14 @@
 "project.sidebar.page" = "Documentos y ajustes";
 "project.sidebar.more" = "Mostrar más";
 "project.sidebar.empty" = "Todavía no hay conversaciones";
+"project.teach" = "Lo que Maurice sabe hacer aquí";
+"project.teach.new" = "Nueva: espera su aprobación";
+"project.teach.changed" = "Modificada: espera su aprobación";
+"project.teach.yes" = "Aprobada";
+"project.teach.what" = "Una vez aprobada, puede leer los archivos de este proyecto, añadir los suyos y llevar la base de datos del proyecto. No accede ni a Internet ni a sus demás archivos. Si se modifica, se le volverá a pedir su aprobación.";
+"project.teach.files" = "Lo que contiene";
+"project.teach.approve" = "Aprobar esta acción";
+"project.teach.moved" = "Ha cambiado mientras tanto. Vuelva a leerla antes de aprobarla.";
 "project.folder" = "Carpeta";
 "project.folder.none" = "Este proyecto aún no tiene carpeta. Tendrá una con su nombre en su biblioteca, que podrá compartir como las demás.";
 "project.folder.make" = "Darle una carpeta";
