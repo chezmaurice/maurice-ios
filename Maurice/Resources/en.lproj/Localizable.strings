@@ -1348,6 +1348,18 @@
 "models.provider.error" = "The change could not be made. Try again in a moment.";
 "models.provider.too_many" = "Too many changes today. Try again tomorrow.";
 "models.provider.unavailable" = "This provider is not available right now.";
+/* The key an admin brings for a provider (ProviderKeySheet) */
+"signup.provider.inference-coop" = "With your own key · gateway in Switzerland, servers in the European Union";
+"models.provider.key_saved" = "Your key is saved · tap to replace it";
+"models.provider.key_forgotten" = "Your key will be erased from your Maurice.";
+"providerkey.intro" = "Maurice can think with the Inference Cooperative on your own key. Paste here the API key the cooperative gave you.";
+"providerkey.field" = "API key";
+"providerkey.uses" = "Your household’s conversations, and what Maurice prepares on its own, will all use this key. Dictation and the search of your notes stay with Scaleway (Paris).";
+"providerkey.kept" = "The key is kept in your Maurice, never on this device. Whoever hosts your Maurice could technically read it. It is erased when you change provider.";
+"providerkey.save" = "Check and use";
+"providerkey.checking" = "Checking…";
+"providerkey.refused" = "The cooperative does not accept this key. Check that you copied all of it.";
+"providerkey.unchecked" = "The cooperative is not answering, so the key was not saved. Try again in a moment.";
 
 /* A conversation's documents */
 "document.open_help" = "Document";
@@ -1474,7 +1486,7 @@
 
 /* The provider, chosen before the first conversation */
 "providerchoice.title" = "Where Maurice thinks";
-"providerchoice.intro" = "Maurice is an AI: to answer you, it sends what you give it to a company whose AI works for it. Nothing is chosen for you: choose it before your first conversation. All three are European, and you can change later in Settings → Models.";
+"providerchoice.intro" = "Maurice is an AI: to answer you, it sends what you give it to a company whose AI works for it. Nothing is chosen for you: choose it before your first conversation. You can change later in Settings → Models.";
 "providerchoice.member" = "The person who made this Maurice has not yet chosen the company whose AI will answer. Once that is done you can talk to Maurice; meanwhile your notes and your notebook are yours.";
 "providerchoice.note" = "Whatever you choose, dictation and the search in your notes go through Scaleway (Paris). Each member will then agree to the provider chosen.";
 "providerchoice.choose" = "Choose %@";

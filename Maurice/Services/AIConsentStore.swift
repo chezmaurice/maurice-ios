@@ -42,6 +42,8 @@ struct AIConsentState: Decodable {
     /// those on offer (alphabetical, none ahead).
     var provider_to_choose: Bool? = nil
     var offered: [String]? = nil
+    /// Those that take a key of the owner's own (ProviderKeySheet).
+    var offered_own_key: [String]? = nil
 }
 
 /// Consent to send what the member gives Maurice to AI providers (App Review
@@ -65,6 +67,7 @@ final class AIConsentStore {
     /// before anyone's first conversation (ProviderChoiceView).
     var providerToChoose: Bool { loaded && state?.provider_to_choose == true }
     var offered: [String] { state?.offered ?? [] }
+    var offeredOwnKey: [String] { state?.offered_own_key ?? [] }
     /// The choice was put off to look around first; the composer says so.
     var providerPostponed = false
     var showsProviderChoice: Bool { providerToChoose && !providerPostponed }

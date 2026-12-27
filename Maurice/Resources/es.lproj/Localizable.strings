@@ -1350,6 +1350,18 @@
 "models.provider.error" = "No se ha podido hacer el cambio. Inténtelo de nuevo en un momento.";
 "models.provider.too_many" = "Demasiados cambios hoy. Inténtelo mañana.";
 "models.provider.unavailable" = "Este proveedor no está disponible por ahora.";
+/* The key an admin brings for a provider (ProviderKeySheet) */
+"signup.provider.inference-coop" = "Con su propia clave · pasarela en Suiza, servidores en la Unión Europea";
+"models.provider.key_saved" = "Su clave está guardada · toque para cambiarla";
+"models.provider.key_forgotten" = "Su clave se borrará de su Maurice.";
+"providerkey.intro" = "Maurice puede pensar con la Inference Cooperative, con su propia clave. Pegue aquí la clave de API que le dio la cooperativa.";
+"providerkey.field" = "Clave de API";
+"providerkey.uses" = "Las conversaciones de su hogar, y lo que Maurice prepara por su cuenta, usarán esta clave. El dictado y la búsqueda en sus notas siguen en Scaleway (París).";
+"providerkey.kept" = "La clave se guarda en su Maurice, nunca en este dispositivo. Quien aloja su Maurice podría técnicamente leerla. Se borra cuando cambia de proveedor.";
+"providerkey.save" = "Comprobar y usar";
+"providerkey.checking" = "Comprobando…";
+"providerkey.refused" = "La cooperativa no acepta esta clave. Compruebe que la ha copiado entera.";
+"providerkey.unchecked" = "La cooperativa no responde: la clave no se ha guardado. Inténtelo de nuevo en un momento.";
 
 /* A conversation's documents */
 "document.open_help" = "Documento";
@@ -1461,7 +1473,7 @@
 
 /* The provider, chosen before the first conversation */
 "providerchoice.title" = "Dónde piensa Maurice";
-"providerchoice.intro" = "Maurice es una IA: para responderte, envía lo que le confías a una empresa cuya IA trabaja para él. Nada se elige por ti: elígela antes de tu primera conversación. Las tres son europeas, y podrás cambiar en Ajustes → Modelos.";
+"providerchoice.intro" = "Maurice es una IA: para responderte, envía lo que le confías a una empresa cuya IA trabaja para él. Nada se elige por ti: elígela antes de tu primera conversación. Podrás cambiar en Ajustes → Modelos.";
 "providerchoice.member" = "La persona que creó este Maurice aún no ha elegido la empresa cuya IA responderá. En cuanto lo haga podrás hablar con Maurice; mientras tanto, tus notas y tu cuaderno son tuyos.";
 "providerchoice.note" = "Elijas lo que elijas, el dictado y la búsqueda en tus notas pasan por Scaleway (París). Después, cada miembro dará su acuerdo al proveedor elegido.";
 "providerchoice.choose" = "Elegir %@";

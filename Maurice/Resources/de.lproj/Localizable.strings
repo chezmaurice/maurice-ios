@@ -1348,6 +1348,18 @@
 "models.provider.error" = "Der Wechsel ist nicht gelungen. Versuchen Sie es gleich noch einmal.";
 "models.provider.too_many" = "Zu viele Wechsel heute. Versuchen Sie es morgen wieder.";
 "models.provider.unavailable" = "Dieser Anbieter ist im Moment nicht verfügbar.";
+/* The key an admin brings for a provider (ProviderKeySheet) */
+"signup.provider.inference-coop" = "Mit Ihrem eigenen Schlüssel · Gateway in der Schweiz, Server in der Europäischen Union";
+"models.provider.key_saved" = "Ihr Schlüssel ist gespeichert · zum Ersetzen antippen";
+"models.provider.key_forgotten" = "Ihr Schlüssel wird aus Ihrem Maurice gelöscht.";
+"providerkey.intro" = "Maurice kann mit der Inference Cooperative denken, über Ihren eigenen Schlüssel. Fügen Sie hier den API-Schlüssel ein, den Sie von der Genossenschaft erhalten haben.";
+"providerkey.field" = "API-Schlüssel";
+"providerkey.uses" = "Die Gespräche Ihres Haushalts und alles, was Maurice von sich aus vorbereitet, laufen über diesen Schlüssel. Diktat und die Suche in Ihren Notizen bleiben bei Scaleway (Paris).";
+"providerkey.kept" = "Der Schlüssel wird in Ihrem Maurice aufbewahrt, nie auf diesem Gerät. Wer Ihren Maurice hostet, könnte ihn technisch lesen. Er wird gelöscht, wenn Sie den Anbieter wechseln.";
+"providerkey.save" = "Prüfen und verwenden";
+"providerkey.checking" = "Wird geprüft…";
+"providerkey.refused" = "Die Genossenschaft akzeptiert diesen Schlüssel nicht. Prüfen Sie, ob Sie ihn vollständig kopiert haben.";
+"providerkey.unchecked" = "Die Genossenschaft antwortet nicht; der Schlüssel wurde nicht gespeichert. Versuchen Sie es gleich noch einmal.";
 
 /* A conversation's documents */
 "document.open_help" = "Dokument";
@@ -1474,7 +1486,7 @@
 
 /* The provider, chosen before the first conversation */
 "providerchoice.title" = "Wo Maurice denkt";
-"providerchoice.intro" = "Maurice ist eine KI: Um dir zu antworten, schickt er, was du ihm anvertraust, an ein Unternehmen, dessen KI für ihn arbeitet. Nichts wird für dich gewählt: Wähle es vor deinem ersten Gespräch. Alle drei sind europäisch, und du kannst später unter Einstellungen → Modelle wechseln.";
+"providerchoice.intro" = "Maurice ist eine KI: Um dir zu antworten, schickt er, was du ihm anvertraust, an ein Unternehmen, dessen KI für ihn arbeitet. Nichts wird für dich gewählt: Wähle es vor deinem ersten Gespräch. Du kannst später unter Einstellungen → Modelle wechseln.";
 "providerchoice.member" = "Wer diesen Maurice angelegt hat, hat noch nicht gewählt, welches Unternehmen mit seiner KI antwortet. Sobald das geschehen ist, kannst du mit Maurice sprechen; bis dahin gehören deine Notizen und dein Notizbuch dir.";
 "providerchoice.note" = "Wie auch immer du wählst: Diktat und die Suche in deinen Notizen laufen über Scaleway (Paris). Jedes Mitglied stimmt danach dem gewählten Anbieter zu.";
 "providerchoice.choose" = "%@ wählen";

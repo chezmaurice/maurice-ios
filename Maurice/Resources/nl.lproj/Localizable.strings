@@ -1349,6 +1349,18 @@
 "models.provider.error" = "De overstap is niet gelukt. Probeer het zo meteen opnieuw.";
 "models.provider.too_many" = "Te veel wijzigingen vandaag. Probeer het morgen opnieuw.";
 "models.provider.unavailable" = "Deze aanbieder is op dit moment niet beschikbaar.";
+/* The key an admin brings for a provider (ProviderKeySheet) */
+"signup.provider.inference-coop" = "Met je eigen sleutel · gateway in Zwitserland, servers in de Europese Unie";
+"models.provider.key_saved" = "Je sleutel is opgeslagen · tik om hem te vervangen";
+"models.provider.key_forgotten" = "Je sleutel wordt uit je Maurice gewist.";
+"providerkey.intro" = "Maurice kan denken met de Inference Cooperative, op je eigen sleutel. Plak hier de API-sleutel die je van de coöperatie hebt gekregen.";
+"providerkey.field" = "API-sleutel";
+"providerkey.uses" = "De gesprekken van je huishouden, en wat Maurice uit zichzelf voorbereidt, lopen allemaal via deze sleutel. Dicteren en het zoeken in je notities blijven bij Scaleway (Parijs).";
+"providerkey.kept" = "De sleutel wordt in je Maurice bewaard, nooit op dit apparaat. Wie je Maurice host, zou hem technisch kunnen lezen. Hij wordt gewist als je van aanbieder verandert.";
+"providerkey.save" = "Controleren en gebruiken";
+"providerkey.checking" = "Controleren…";
+"providerkey.refused" = "De coöperatie accepteert deze sleutel niet. Controleer of je hem helemaal hebt gekopieerd.";
+"providerkey.unchecked" = "De coöperatie antwoordt niet; de sleutel is niet opgeslagen. Probeer het zo opnieuw.";
 
 /* A conversation's documents */
 "document.open_help" = "Document";
@@ -1475,7 +1487,7 @@
 
 /* The provider, chosen before the first conversation */
 "providerchoice.title" = "Waar Maurice nadenkt";
-"providerchoice.intro" = "Maurice is een AI: om je te antwoorden stuurt hij wat je hem toevertrouwt naar een bedrijf waarvan de AI voor hem werkt. Er wordt niets voor je gekozen: kies het vóór je eerste gesprek. Alle drie zijn Europees, en je kunt later wisselen in Instellingen → Modellen.";
+"providerchoice.intro" = "Maurice is een AI: om je te antwoorden stuurt hij wat je hem toevertrouwt naar een bedrijf waarvan de AI voor hem werkt. Er wordt niets voor je gekozen: kies het vóór je eerste gesprek. Je kunt later wisselen in Instellingen → Modellen.";
 "providerchoice.member" = "Wie deze Maurice heeft gemaakt, heeft nog niet gekozen welk bedrijf met zijn AI antwoordt. Zodra dat gebeurd is kun je met Maurice praten; intussen zijn je notities en je schrift van jou.";
 "providerchoice.note" = "Wat je ook kiest, dicteren en zoeken in je notities lopen via Scaleway (Parijs). Elk lid geeft daarna akkoord voor de gekozen aanbieder.";
 "providerchoice.choose" = "%@ kiezen";
