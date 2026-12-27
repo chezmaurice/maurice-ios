@@ -683,7 +683,7 @@ struct FilesLibraryView: View {
         guard let api, opening == nil else { return }
         opening = file.id
         defer { opening = nil }
-        await attempt { preview = try await api.download("/api/files/\(file.id)/raw?download=1", token: token, fallbackName: file.name) }
+        await attempt { preview = try await api.downloadToShow("/api/files/\(file.id)/raw?download=1", token: token, fallbackName: file.name) }
     }
 }
 private struct Named: Decodable { let id: String }
@@ -747,7 +747,7 @@ struct FilesCard: View {
         guard let url = session.serverURL, opening == nil else { return }
         opening = id; error = nil
         defer { opening = nil }
-        do { preview = try await APIClient(baseURL: url).download("/api/files/\(id)/raw?download=1", token: session.tokenForActiveUser, fallbackName: name) }
+        do { preview = try await APIClient(baseURL: url).downloadToShow("/api/files/\(id)/raw?download=1", token: session.tokenForActiveUser, fallbackName: name) }
         catch { self.error = session.localized("library.gone") }
     }
 }
@@ -1160,7 +1160,7 @@ private struct LibraryCopiesSheet: View {
         guard let api, opening == nil else { return }
         opening = file.id
         defer { opening = nil }
-        do { preview = try await api.download("/api/files/\(file.id)/raw?download=1", token: token, fallbackName: file.name) }
+        do { preview = try await api.downloadToShow("/api/files/\(file.id)/raw?download=1", token: token, fallbackName: file.name) }
         catch { notice = session.libraryWords(error) }
     }
 
@@ -1270,7 +1270,7 @@ private struct LibraryVersionsSheet: View {
         }
     }
     private func look(_ v: LibraryVersion) async {
-        do { preview = try await api?.download("/api/files/\(file.id)/raw?download=1&version=\(v.version)", token: session.tokenForActiveUser, fallbackName: file.name) }
+        do { preview = try await api?.downloadToShow("/api/files/\(file.id)/raw?download=1&version=\(v.version)", token: session.tokenForActiveUser, fallbackName: file.name) }
         catch { self.error = session.libraryWords(error) }
     }
     private func restore(_ v: LibraryVersion) async {

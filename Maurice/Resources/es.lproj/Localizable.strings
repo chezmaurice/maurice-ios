@@ -435,6 +435,7 @@
 "chat.activity.readPageDone" = "Página leída";
 "chat.activity.action" = "Acción del proyecto";
 "chat.activity.action.failed" = "No se ha podido hacer: el servidor no responde.";
+"chat.activity.action.not_shown" = "Este tipo de documento no se abre desde aquí. Ábralo desde la biblioteca.";
 "chat.activity.usedTool" = "Herramienta %@";
 "chat.activity.secs" = "%d s";
 "chat.activity.mins" = "%d min %02d s";

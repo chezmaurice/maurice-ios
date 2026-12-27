@@ -166,6 +166,31 @@ final class APIClient: Sendable {
         return dest
     }
 
+    /// A document to be shown by the system's preview, which fetches what a web
+    /// page or a drawing names: images, styles, frames. Its author would learn
+    /// that it was opened, and be told whatever they wrote in the address. So
+    /// one of those is shown as the text it is, and so is any kind not known
+    /// here that is text. `plainOnly`, for what a page asks to open and not the
+    /// member: nil for all but a PDF, a picture or a text.
+    func downloadToShow(_ path: String, token: String?, fallbackName: String, plainOnly: Bool = false) async throws -> URL? {
+        let got = try await download(path, token: token, fallbackName: fallbackName)
+        let ext = got.pathExtension.lowercased()
+        if Self.shown.contains(ext) || (!plainOnly && Self.office.contains(ext)) { return got }
+        let web = ["html", "htm", "xhtml", "xht", "shtml", "svg", "svgz", "webarchive", "mht", "mhtml", "eml", "emlx", "md", "markdown"].contains(ext)
+        let text = (try? Data(contentsOf: got, options: .mappedIfSafe)).map { !$0.contains(0) && String(data: $0, encoding: .utf8) != nil } ?? false
+        guard web || text else {
+            guard plainOnly else { return got }
+            try? FileManager.default.removeItem(at: got.deletingLastPathComponent())
+            return nil
+        }
+        let plain = got.appendingPathExtension("txt")
+        try FileManager.default.moveItem(at: got, to: plain)
+        return plain
+    }
+    /// By the name the file is given, which is what the preview goes by.
+    private static let shown: Set<String> = ["pdf", "jpg", "jpeg", "png", "gif", "heic", "heif", "tif", "tiff", "bmp", "webp", "avif", "txt", "csv", "tsv"]
+    private static let office: Set<String> = ["doc", "docx", "xls", "xlsx", "ppt", "pptx", "pages", "numbers", "key", "rtf"]
+
     // MARK: - Streaming (ndjson)
 
     /// Sends a message and returns an AsyncStream of parsed events.

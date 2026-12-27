@@ -18,6 +18,7 @@ struct ActionCard: View {
     @State private var height: CGFloat = 0
     @State private var opening = false
     @State private var gone = false
+    @State private var notShown = false
     @State private var preview: URL?
 
     /// Kept for the session: scrolling back to an answer does not make it jump.
@@ -41,6 +42,7 @@ struct ActionCard: View {
             if now == nil, let was { try? FileManager.default.removeItem(at: was.deletingLastPathComponent()) }
         }
         .alert(session.localized("library.gone"), isPresented: $gone) { Button("OK") {} }
+        .alert(session.localized("chat.activity.action.not_shown"), isPresented: $notShown) { Button("OK") {} }
     }
 
     /// The host context of the protocol: the theme's colours, under its names.
@@ -91,8 +93,9 @@ struct ActionCard: View {
         opening = true
         defer { opening = false }
         do {
-            preview = try await APIClient(baseURL: url).download("/api/files/\(id)/raw?download=1&as=pdf", token: session.tokenForActiveUser, fallbackName: "document")
-            return true
+            preview = try await APIClient(baseURL: url).downloadToShow("/api/files/\(id)/raw?download=1&as=pdf", token: session.tokenForActiveUser, fallbackName: "document", plainOnly: true)
+            notShown = preview == nil
+            return !notShown
         } catch { gone = true; return false }
     }
 }
@@ -141,8 +144,20 @@ private struct ActionPage {
     </script><body></body>
     """
 
-    /// The page's policy closes every address to a view, but WebKit does not
-    /// count WebRTC among them: a connection names the server it asks, and what
+    /// The page's policy closes every address to a view, but WebKit opens some
+    /// connections outside it (`<link rel="preconnect">`), whose very name may
+    /// say something. This list stops every request before it is made; without
+    /// it no view is loaded.
+    @MainActor static var closed: WKContentRuleList?
+    @MainActor static func close() async -> WKContentRuleList? {
+        if closed == nil {
+            closed = try? await WKContentRuleListStore.default()?.compileContentRuleList(
+                forIdentifier: "maurice.view.closed", encodedContentRuleList: #"[{"trigger":{"url-filter":".*"},"action":{"type":"block"}}]"#)
+        }
+        return closed
+    }
+
+    /// Neither counts WebRTC: a connection names the server it asks, and what
     /// it says to it. So it is taken away, before anything runs, from our page
     /// and from every frame within; `show` draws nothing where it is still there.
     static let noWebRTC = """
@@ -208,9 +223,18 @@ private struct ActionPage {
         var library: (String) async -> String? = { _ in nil }
         private var starting = false
         private var ready = false
+        private var closing = false
         private var dark: Bool { context["theme"] as? String == "dark" }
 
         func start() {
+            guard let closed = ActionPage.closed else {
+                guard !closing else { return }
+                closing = true
+                Task { if await ActionPage.close() != nil { closing = false; start() } }
+                return
+            }
+            // Once in the list, adding it again changes nothing.
+            web?.configuration.userContentController.add(closed)
             starting = true
             ready = false
             web?.loadHTMLString(ActionPage.shell, baseURL: nil)
