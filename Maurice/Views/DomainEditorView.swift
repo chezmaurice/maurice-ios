@@ -554,6 +554,7 @@ enum ProviderStyle {
         case "mistral":           return Color(hex: "fa500f") // orange
         case "zai":               return Color(hex: "2d2d2d") // charcoal — the GLM mark's own ground
         case "scaleway":          return Color(hex: "4f0599") // Scaleway purple
+        case "inference-coop":    return Color(hex: "5b8c5a") // the mark's green
         case "lyceum":            return Color(hex: "00021a") // the mark's own night blue
         case "gemini", "google":  return Color(hex: "4d83ef") // blue
         case "ollama":            return Color(hex: "00ff00") // pure green — local/on-device
@@ -599,6 +600,7 @@ enum ProviderStyle {
         case "mistral":           return "MISTRAL"
         case "zai":               return "Z.AI"
         case "scaleway":          return "SCALEWAY"
+        case "inference-coop":    return "INFERENCE COOPERATIVE"
         case "lyceum":            return "LYCEUM"
         case "gemini", "google":  return "GEMINI"
         case "ollama":            return L("persona.provider.ollama")

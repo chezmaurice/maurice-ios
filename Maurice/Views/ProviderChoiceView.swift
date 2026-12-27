@@ -20,6 +20,7 @@ struct ProviderChoiceView: View {
 
     @State private var picked: String?
     @State private var busy = false
+    @State private var askingKey = false
     @State private var problem: String?
 
     private var accent: Color { session.activeDeviceUser?.color ?? .blue }
@@ -27,11 +28,18 @@ struct ProviderChoiceView: View {
 
     static func name(_ id: String) -> String {
         switch id {
+        case "inference-coop": return "Inference Cooperative"
         case "lyceum": return "Lyceum"
         case "mistral": return "Mistral"
         case "scaleway": return "Scaleway"
         default: return id.capitalized
         }
+    }
+
+    /// Those the host has a key for and those the owner brings one for, in one
+    /// list: alphabetical by name.
+    static func listed(_ hosted: [String], _ ownKey: [String]) -> [String] {
+        (hosted + ownKey).sorted { name($0).localizedCaseInsensitiveCompare(name($1)) == .orderedAscending }
     }
 
     var body: some View {
@@ -53,7 +61,7 @@ struct ProviderChoiceView: View {
                         }
                         if owner {
                             VStack(spacing: 10) {
-                                ForEach(consent.offered, id: \.self) { id in row(id) }
+                                ForEach(Self.listed(consent.offered, consent.offeredOwnKey), id: \.self) { id in row(id) }
                             }
                             Text(session.localized("providerchoice.note"))
                                 .font(.scaled(size: 12.5)).foregroundStyle(theme.inkMute)
@@ -70,6 +78,13 @@ struct ProviderChoiceView: View {
                     .frame(maxWidth: .infinity)
                 }
                 actions
+            }
+        }
+        .sheet(isPresented: $askingKey) {
+            if let picked {
+                ProviderKeySheet(provider: picked, accent: accent) { await consent.refresh(session) }
+                    .environment(session)
+                    .environment(\.mauriceTheme, theme)
             }
         }
     }
@@ -101,7 +116,9 @@ struct ProviderChoiceView: View {
     private var actions: some View {
         VStack(spacing: 10) {
             if owner {
-                Button { Task { await choose() } } label: {
+                Button {
+                    if let picked, consent.offeredOwnKey.contains(picked) { askingKey = true } else { Task { await choose() } }
+                } label: {
                     HStack(spacing: 8) {
                         if busy { ProgressView().controlSize(.small) }
                         Text(busy ? session.localized("providerchoice.pending")
