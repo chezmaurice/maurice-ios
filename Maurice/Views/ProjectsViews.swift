@@ -79,6 +79,7 @@ struct ProjectsSidebarSection: View {
     @AppStorage("maurice.sidebar.projects.open") private var openIds = ""
     /// Goes to the chat: the compact layout slides to it.
     let onOpen: () -> Void
+    @State private var invitation: ProjectInvitation?
     private let shown = 5
 
     var body: some View {
@@ -86,6 +87,16 @@ struct ProjectsSidebarSection: View {
             SidebarSectionHead(label: session.localized("projects.title"),
                                count: store.active.count, expanded: expanded,
                                onToggle: { withAnimation(.easeInOut(duration: 0.18)) { expanded.toggle() } })
+            // Whatever is folded away: someone waits for an answer.
+            if !store.invitations.isEmpty {
+                VStack(spacing: 1) {
+                    ForEach(store.invitations) { i in row(session.localized("project.invitation.row", i.name), icon: "person.crop.circle.badge.plus") { invitation = i } }
+                }
+                .padding(.horizontal, 10)
+                .sheet(item: $invitation) { i in
+                    ProjectInvitationSheet(invitation: i) { store.page = $0 }.environment(\.mauriceTheme, theme)
+                }
+            }
             if expanded {
                 VStack(spacing: 1) {
                     ForEach(store.active.prefix(shown)) { p in
@@ -168,6 +179,9 @@ private struct ProjectSidebarRow: View {
                         Image(systemName: "flag").font(.scaled(size: 13, weight: .medium))
                             .foregroundStyle((session.activeDeviceUser?.color ?? .blue).legible(onDark: theme.isDark)).frame(width: 26)
                         Text(project.name).font(.scaled(size: 16)).foregroundStyle(theme.ink).lineLimit(1)
+                        if !project.mine || project.people?.contains(where: \.isIn) == true {
+                            Image(systemName: "person.2").font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
+                        }
                         Image(systemName: "chevron.down").font(.scaled(size: 8, weight: .semibold)).foregroundStyle(theme.inkMute)
                             .rotationEffect(.degrees(open ? 0 : -90))
                         Spacer(minLength: 0)
@@ -266,11 +280,21 @@ struct ProjectsListSheet: View {
     @Environment(\.mauriceTheme) private var theme
     @Environment(\.dismiss) private var dismiss
     var onOpen: () -> Void = {}
+    @State private var invitation: ProjectInvitation?
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
+                    ForEach(store.invitations) { i in
+                        Button { invitation = i } label: {
+                            Label(session.localized("project.invitation.row", i.name), systemImage: "person.crop.circle.badge.plus")
+                                .font(.scaled(size: 15, weight: .medium)).foregroundStyle(theme.ink)
+                                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12).padding(.vertical, 12)
+                                .background(RoundedRectangle(cornerRadius: 12).fill(theme.bg)).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
                     group("projects.section.suggested", store.suggested, hint: "projects.suggested_hint")
                     group("projects.section.active", store.active)
                     group("projects.section.done", store.finished)
@@ -299,6 +323,7 @@ struct ProjectsListSheet: View {
         #if os(macOS)
         .frame(minWidth: 460, idealWidth: 520, minHeight: 460, idealHeight: 640)
         #endif
+        .sheet(item: $invitation) { ProjectInvitationSheet(invitation: $0).environment(\.mauriceTheme, theme) }
         .task { await store.load() }
     }
 
@@ -374,6 +399,9 @@ struct ProjectPage: View {
     @State private var editing = false
     @State private var confirmDelete = false
     @State private var gathering = false
+    @State private var sharing = false
+    @State private var leaving = false
+    @State private var changes: [ProjectChange] = []
     @State private var busy = false
     @State private var failed = false
 
@@ -394,6 +422,10 @@ struct ProjectPage: View {
                     if !project.goal.isEmpty {
                         Text(project.goal).font(.scaled(size: 15)).foregroundStyle(theme.inkSoft)
                     }
+                    if let owner = project.owner {
+                        Label(session.localized("library.shared_by", owner), systemImage: "person.2")
+                            .font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
+                    }
                     if project.state == .done {
                         Label(session.localized("project.is_done"), systemImage: "checkmark")
                             .font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
@@ -413,6 +445,7 @@ struct ProjectPage: View {
                     }
                 }
                 if project.knowsFolder, project.state != .proposed { block("project.folder") { folderRows } }
+                if let people = project.people, project.mine, project.state == .active, project.folder != nil { block("project.share.people") { peopleRows(people) } }
                 if !taught.isEmpty { block("project.teach") { taughtRows } }
                 if !project.contextItems.isEmpty {
                     block("project.documents") {
@@ -423,6 +456,9 @@ struct ProjectPage: View {
                     }
                 }
                 block("project.conversations") { conversationRows }
+                if !changes.isEmpty, !project.mine || project.people?.contains(where: \.isIn) == true {
+                    block("project.changes") { changeRows }
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(18)
@@ -441,6 +477,9 @@ struct ProjectPage: View {
             if project.state != .proposed {
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
+                        if !project.mine {
+                            Button(role: .destructive) { leaving = true } label: { Label(session.localized("project.leave"), systemImage: "rectangle.portrait.and.arrow.right") }
+                        } else {
                         Button { editing = true } label: { Label(session.localized("project.edit"), systemImage: "pencil") }
                         if project.state == .done {
                             Button { set(.active) } label: { Label(session.localized("project.resume"), systemImage: "arrow.uturn.backward") }
@@ -448,6 +487,7 @@ struct ProjectPage: View {
                             Button { set(.done) } label: { Label(session.localized("project.finish"), systemImage: "checkmark") }
                         }
                         Button(role: .destructive) { confirmDelete = true } label: { Label(session.localized("project.delete"), systemImage: "trash") }
+                        }
                     } label: { Image(systemName: "ellipsis") }
                     .accessibilityLabel(session.localized("project.actions"))
                 }
@@ -460,6 +500,15 @@ struct ProjectPage: View {
         .sheet(isPresented: $gathering, onDismiss: { Task { await store.load(); refresh() } }) {
             ProjectGatherSheet(project: project, accent: accent).environment(\.mauriceTheme, theme)
         }
+        .sheet(isPresented: $sharing, onDismiss: { Task { await reload() } }) {
+            ProjectShareSheet(project: project, accent: accent).environment(\.mauriceTheme, theme)
+        }
+        .alert(session.localized("project.leave"), isPresented: $leaving) {
+            Button(session.localized("project.leave"), role: .destructive) {
+                Task { if let me = session.activeUserId, await store.takeOut(me, of: project) { onClose() } else { failed = true } }
+            }
+            Button(session.localized("common.cancel"), role: .cancel) {}
+        } message: { Text(session.localized("project.leave.message")) }
         .sheet(item: $reading) { a in
             ProjectActionSheet(action: a).environment(\.mauriceTheme, theme)
         }
@@ -497,12 +546,12 @@ struct ProjectPage: View {
             VStack(alignment: .leading, spacing: 3) {
                 Label((f.path + [f.name]).joined(separator: " › "), systemImage: "folder").font(.scaled(size: 15)).foregroundStyle(theme.ink)
                 Text(session.localized("project.folder.files", f.files)).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft)
-                if !f.sharedWith.isEmpty {
+                if !f.sharedWith.isEmpty, project.mine, project.people?.isEmpty != false {
                     Text(session.localized("project.folder.shared", f.sharedWith.joined(separator: ", "))).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
-            link("project.folder.gather", icon: "tray.and.arrow.down") { gathering = true }
+            if project.mine { link("project.folder.gather", icon: "tray.and.arrow.down") { gathering = true } }
             #if os(macOS)
             if let here = f.here {
                 link("library.copies.in_finder", icon: "macwindow") {
@@ -510,7 +559,7 @@ struct ProjectPage: View {
                 }
             }
             #endif
-        } else {
+        } else if project.mine {
             Text(session.localized("project.folder.none")).font(.scaled(size: 13)).foregroundStyle(theme.inkMute)
                 .fixedSize(horizontal: false, vertical: true)
             link("project.folder.make", icon: "folder.badge.plus") {
@@ -519,10 +568,33 @@ struct ProjectPage: View {
         }
     }
 
+    @ViewBuilder private func peopleRows(_ people: [ProjectPerson]) -> some View {
+        ForEach(people) { p in
+            HStack(spacing: 8) {
+                Text(p.name).font(.scaled(size: 15)).foregroundStyle(theme.ink)
+                if !p.isIn { Text(session.localized("project.share.waiting")).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft) }
+            }
+        }
+        link(people.isEmpty ? "project.share" : "project.share.change", icon: "person.crop.circle.badge.plus") { sharing = true }
+    }
+
+    @ViewBuilder private var changeRows: some View {
+        ForEach(Array(changes.prefix(8).enumerated()), id: \.offset) { _, c in
+            HStack {
+                Text("\(c.who) · \(c.action)").font(.scaled(size: 14)).foregroundStyle(theme.ink).lineLimit(1)
+                Spacer(minLength: 8)
+                if let at = parseServerDate(c.at) {
+                    Text(at.formatted(date: .abbreviated, time: .shortened)).font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
+                }
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
     /// Those that wait first, with one yes for them all; then those that run.
     @ViewBuilder private var taughtRows: some View {
         let waiting = taught.filter(\.waits)
-        Text(session.localized("project.teach.what")).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
+        Text(project.owner.map { session.localized("project.teach.what_shared", $0) } ?? session.localized("project.teach.what")).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
             .fixedSize(horizontal: false, vertical: true)
         ForEach(waiting) { taughtRow($0) }
         if !waiting.isEmpty {
@@ -651,6 +723,7 @@ struct ProjectPage: View {
         if let known = await known { taught = known }
         await store.load()
         refresh()
+        if project.people?.isEmpty == false || !project.mine { changes = await store.changes(of: id) }
     }
 
     private func set(_ state: Project.State) {
@@ -695,6 +768,152 @@ struct ProjectPage: View {
         case .file: return "doc"
         case .folder: return "folder"
         case .fiche: return "bookmark"
+        }
+    }
+}
+
+// MARK: - Shared with others
+
+/// The people of the household, each asked into the project or taken out of it.
+private struct ProjectShareSheet: View {
+    @Environment(ProjectsStore.self) private var store
+    @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
+    @Environment(\.dismiss) private var dismiss
+    @State var project: Project
+    let accent: Color
+    @State private var everyone: [DeviceUser]?
+    @State private var busy: String?
+    @State private var removing: DeviceUser?
+    @State private var failed = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text(project.name).font(.scaled(size: 24, design: .serif)).foregroundStyle(theme.ink)
+                    Text(session.localized("project.share.hint")).font(.scaled(size: 14)).foregroundStyle(theme.inkSoft)
+                    if let everyone {
+                        let all = session.libraryOthers(everyone)
+                        if all.isEmpty { Text(session.localized("library.no_one")).font(.scaled(size: 14)).foregroundStyle(theme.inkMute) }
+                        ForEach(all) { row($0) }
+                    } else if !failed { ProgressView().controlSize(.small) }
+                    if failed { Text(session.localized("project.failed")).font(.scaled(size: 13)).foregroundStyle(.red) }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(18)
+            }
+            .background(theme.surface)
+            .navigationTitle(session.localized("project.share"))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(session.localized("common.done")) { dismiss() }.tint(theme.ink) } }
+        }
+        #if os(macOS)
+        .frame(minWidth: 420, idealWidth: 460, minHeight: 380, idealHeight: 460)
+        #endif
+        .alert(removing?.displayName ?? "", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) {
+            Button(session.localized("gardens.remove_member"), role: .destructive) { if let m = removing { set(m, in: false) } }
+            Button(session.localized("common.cancel"), role: .cancel) {}
+        } message: { Text(session.localized("project.share.remove")) }
+        .task {
+            guard let url = session.serverURL, let all: [ServerUser] = try? await APIClient(baseURL: url).get("/api/users", token: session.tokenForActiveUser) else { failed = true; return }
+            everyone = all.map { DeviceUser(from: $0) }
+        }
+    }
+
+    private func row(_ m: DeviceUser) -> some View {
+        let person = project.people?.first { $0.id == m.id }, tint = accent.legible(onDark: theme.isDark)
+        return HStack(spacing: 11) {
+            UserAvatar(avatarURL: m.avatarURL, serverURL: session.serverURL, initial: String(m.displayName.prefix(1)), color: Color(hex: m.avatarColor), size: 28)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(m.displayName).font(.scaled(size: 15)).foregroundStyle(theme.ink)
+                if m.role == "guest" { Text(session.localized("settings.user.guest")).font(.scaled(size: 11)).foregroundStyle(theme.inkMute) }
+                if person?.isIn == false { Text(session.localized("project.share.waiting")).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft) }
+            }
+            Spacer(minLength: 8)
+            if busy == m.id { ProgressView().controlSize(.small) } else {
+                Button { if person == nil { set(m, in: true) } else { removing = m } } label: {
+                    Text(session.localized(person == nil ? "project.share.invite" : "gardens.remove_member"))
+                        .font(.scaled(size: 14, weight: .medium)).foregroundStyle(person == nil ? tint : .red)
+                        .frame(minHeight: TypeScale.scaled(44)).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).disabled(busy != nil)
+                .accessibilityLabel("\(session.localized(person == nil ? "project.share.invite" : "gardens.remove_member")) \(m.displayName)")
+            }
+        }
+    }
+
+    private func set(_ m: DeviceUser, in isIn: Bool) {
+        busy = m.id; failed = false; removing = nil
+        Task {
+            defer { busy = nil }
+            if isIn {
+                if let now = await store.invite(m.id, to: project) { project = now } else { failed = true }
+            } else if await store.takeOut(m.id, of: project) { project.people?.removeAll { $0.id == m.id } } else { failed = true }
+        }
+    }
+}
+
+/// What it is to say yes: said before it is said.
+private struct ProjectInvitationSheet: View {
+    @Environment(ProjectsStore.self) private var store
+    @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
+    @Environment(\.dismiss) private var dismiss
+    let invitation: ProjectInvitation
+    var onAccepted: (Project) -> Void = { _ in }
+    @State private var busy = false
+    @State private var wrong: String?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text(invitation.name).font(.scaled(size: 24, design: .serif)).foregroundStyle(theme.ink)
+                    Label(session.localized("library.shared_by", invitation.from), systemImage: "person.2").font(.scaled(size: 14)).foregroundStyle(theme.inkSoft)
+                    Text(session.localized("project.invitation.text")).font(.scaled(size: 15)).foregroundStyle(theme.ink)
+                    if let wrong { Text(session.localized(wrong)).font(.scaled(size: 14)).foregroundStyle(.red) }
+                    HStack(spacing: 10) {
+                        Button { answer(true) } label: {
+                            Text(session.localized("project.invitation.accept")).font(.scaled(size: 14, weight: .semibold)).foregroundStyle(.white)
+                                .padding(.horizontal, 18).padding(.vertical, 10)
+                                .background(Capsule().fill((session.activeDeviceUser?.color ?? .blue).opacity(busy ? 0.4 : 1)))
+                        }
+                        Button { answer(false) } label: {
+                            Text(session.localized("project.invitation.refuse")).font(.scaled(size: 14)).foregroundStyle(theme.inkSoft)
+                                .padding(.horizontal, 8).padding(.vertical, 10).contentShape(Rectangle())
+                        }
+                    }
+                    .buttonStyle(.plain).disabled(busy)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(18)
+            }
+            .background(theme.surface)
+            .navigationTitle(session.localized("project.invitation"))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(session.localized("common.close")) { dismiss() }.tint(theme.ink) } }
+        }
+        #if os(macOS)
+        .frame(minWidth: 420, idealWidth: 460, minHeight: 320, idealHeight: 380)
+        #endif
+    }
+
+    private func answer(_ accept: Bool) {
+        busy = true; wrong = nil
+        Task {
+            defer { busy = false }
+            switch await store.answer(invitation, accept: accept) {
+            case .done(let project): dismiss(); if let project { onAccepted(project) }
+            case .provider: wrong = "project.invitation.provider"
+            case .failed: wrong = "project.failed"
+            }
         }
     }
 }

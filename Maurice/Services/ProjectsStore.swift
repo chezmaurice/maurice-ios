@@ -26,6 +26,12 @@ struct Project: Identifiable, Equatable {
     /// Its actions are Maurice's in every conversation alone with him, not in
     /// its own only. Nil for a server that knows no such choice.
     var actionsEverywhere: Bool?
+    /// Whose it is, when somebody else shares it: used by the member, and
+    /// changed by its owner alone.
+    var owner: String?
+    /// The others it is shared with. Nil for a server that shares no project.
+    var people: [ProjectPerson]?
+    var mine: Bool { owner == nil }
     /// Server time (UTC), parsed with `parseServerDate`.
     var lastActivity: String?
 
@@ -40,9 +46,23 @@ struct Project: Identifiable, Equatable {
                        conversations: d["conversations"] as? Int ?? 0,
                        folder: (d["folder"] as? [String: Any]).flatMap(ProjectFolder.init), knowsFolder: d.keys.contains("folder"),
                        actionsEverywhere: d["actions_everywhere"] as? Bool,
+                       owner: d["mine"] as? Bool == false ? (d["owner"] as? [String: Any])?["name"] as? String ?? "?" : nil,
+                       people: (d["people"] as? [[String: Any]])?.compactMap { x in
+                           guard let id = x["id"] as? String, let name = x["name"] as? String, let state = x["state"] as? String else { return nil }
+                           return ProjectPerson(id: id, name: name, state: state)
+                       },
                        lastActivity: d["last_activity"] as? String)
     }
 }
+
+struct ProjectPerson: Decodable, Equatable, Identifiable {
+    let id: String; let name: String; let state: String
+    var isIn: Bool { state == "in" }
+}
+/// A project someone shares with the member, who has not answered yet.
+struct ProjectInvitation: Decodable, Equatable, Identifiable { let id: String; let name: String; let from: String; let files: Int }
+/// Who had an action of a shared project keep or write something.
+struct ProjectChange: Decodable, Equatable { let who: String; let action: String; let at: String }
 
 struct ProjectFolder: Equatable {
     let id: String
@@ -115,6 +135,7 @@ final class ProjectsStore {
     private let session: SessionStore
 
     var projects: [Project] = []
+    var invitations: [ProjectInvitation] = []
     /// False until a server that has projects answered: an older household
     /// shows nothing of them.
     var available = false
@@ -143,6 +164,10 @@ final class ProjectsStore {
         if (200..<300).contains(status), let rows = json as? [[String: Any]] {
             projects = rows.compactMap(Project.parse)
             available = true
+            struct Answer: Decodable { let invitations: [ProjectInvitation] }
+            let asked: Answer? = await read("/api/projects/invitations")
+            guard member == session.activeUserId else { return }
+            invitations = asked?.invitations ?? []
         } else if status != 0 {
             projects = []
             available = false
@@ -151,7 +176,7 @@ final class ProjectsStore {
 
     /// Nothing of the previous member's stays on screen while theirs loads.
     func reset() {
-        projects = []; available = false
+        projects = []; invitations = []; available = false
         showList = false; page = nil; draft = nil
     }
 
@@ -201,6 +226,41 @@ final class ProjectsStore {
         guard let id = p.rawId else { return nil }
         let (status, json) = await request("PATCH", "/api/projects/\(id)", body: ["actions_everywhere": on])
         return await settled(status, json)
+    }
+
+    // MARK: Shared with others
+
+    /// The project as it is once they are asked in, or taken out.
+    func invite(_ member: String, to p: Project) async -> Project? {
+        guard let id = p.rawId else { return nil }
+        let (status, json) = await request("POST", "/api/projects/\(id)/people", body: ["member_id": member])
+        return await settled(status, json)
+    }
+    /// The owner takes someone out, or the member leaves.
+    func takeOut(_ member: String, of p: Project) async -> Bool {
+        guard let id = p.rawId else { return false }
+        let (status, _) = await request("DELETE", "/api/projects/\(id)/people/\(member)")
+        await load()
+        return (200..<300).contains(status)
+    }
+    enum Answered { case done(Project?), provider, failed }
+    func answer(_ i: ProjectInvitation, accept: Bool) async -> Answered {
+        let (status, json) = await request("POST", "/api/projects/invitations/\(i.id)", body: ["accept": accept])
+        await load()
+        if status == 409 { return .provider }
+        guard (200..<300).contains(status) else { return .failed }
+        return .done(((json as? [String: Any])?["project"] as? [String: Any]).flatMap(Project.parse))
+    }
+    func changes(of id: String) async -> [ProjectChange] {
+        struct Answer: Decodable { let changes: [ProjectChange] }
+        let a: Answer? = await read("/api/projects/\(id)/changes")
+        return a?.changes ?? []
+    }
+
+    private func read<T: Decodable>(_ path: String) async -> T? {
+        let (status, json) = await request("GET", path)
+        guard (200..<300).contains(status), let json, let d = try? JSONSerialization.data(withJSONObject: json) else { return nil }
+        return try? JSONDecoder().decode(T.self, from: d)
     }
 
     /// A folder that bears the project's name (`"new"`), or none (nil).
