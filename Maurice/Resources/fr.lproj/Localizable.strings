@@ -696,6 +696,11 @@
 "mail.remove" = "Retirer";
 "mail.remove.confirm" = "Maurice ne lira plus %@. Vous pouvez aussi révoquer le mot de passe chez votre fournisseur.";
 "mail.forget" = "Oublier";
+"mail.search_default.title" = "Recherches";
+"mail.search_default" = "Chercher ici d’office";
+"mail.search_default.on" = "Maurice regarde dans cette boîte chaque fois que vous l’interrogez sur vos mails.";
+"mail.search_default.off" = "Maurice ne regarde dans cette boîte que si vous la nommez.";
+"mail.search_default.badge" = "Cherchée seulement si vous la nommez";
 "mail.forget.title" = "Oublier cette boîte ?";
 "mail.forget.message" = "Ce que Maurice a lu de %@, et de nulle part ailleurs, est retiré du serveur de votre Maurice, et les lignes qui en viennent sont retirées de vos notes. Ce que vous avez corrigé vous-même est allégé, jamais supprimé. Effacer aussi l'historique réécrit l'historique de vos notes : une copie déjà récupérée ailleurs garde l'ancien.";
 "mail.forget.history" = "Oublier et effacer l'historique";

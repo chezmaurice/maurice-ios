@@ -698,6 +698,11 @@
 "mail.remove" = "Rimuovi";
 "mail.remove.confirm" = "Maurice smetterà di leggere %@. Puoi anche revocare la password presso il tuo provider.";
 "mail.forget" = "Dimentica";
+"mail.search_default.title" = "Ricerche";
+"mail.search_default" = "Cerca qui in automatico";
+"mail.search_default.on" = "Maurice guarda in questa casella ogni volta che chiedi della tua posta.";
+"mail.search_default.off" = "Maurice guarda in questa casella solo quando la nomini.";
+"mail.search_default.badge" = "Cercata solo se la nomini";
 "mail.forget.title" = "Dimenticare questa casella?";
 "mail.forget.message" = "Ciò che Maurice ha letto da %@, e da nessun'altra parte, lascia il server del tuo Maurice, e le righe che ne derivano lasciano le tue note. Ciò che hai corretto tu viene alleggerito, mai eliminato. Cancellare anche la cronologia riscrive la cronologia delle tue note: una copia già scaricata altrove tiene la vecchia.";
 "mail.forget.history" = "Dimentica e cancella la cronologia";

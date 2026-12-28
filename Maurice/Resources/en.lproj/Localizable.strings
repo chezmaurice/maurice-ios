@@ -696,6 +696,11 @@
 "mail.remove" = "Remove";
 "mail.remove.confirm" = "Maurice will stop reading %@. You can also revoke the password at your provider.";
 "mail.forget" = "Forget";
+"mail.search_default.title" = "Searches";
+"mail.search_default" = "Search here by default";
+"mail.search_default.on" = "Maurice looks in this mailbox whenever you ask about your mail.";
+"mail.search_default.off" = "Maurice only looks in this mailbox when you name it.";
+"mail.search_default.badge" = "Searched only when named";
 "mail.forget.title" = "Forget this mailbox?";
 "mail.forget.message" = "What Maurice read from %@, and from nowhere else, leaves your Maurice’s server, and the lines drawn from it leave your notes. What you corrected yourself is trimmed, never removed. Also erasing the history rewrites your notes' history: a copy already fetched elsewhere keeps the old one.";
 "mail.forget.history" = "Forget and erase the history";

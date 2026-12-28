@@ -698,6 +698,11 @@
 "mail.remove" = "Remover";
 "mail.remove.confirm" = "O Maurice deixará de ler %@. Também podes revogar a palavra-passe no teu fornecedor.";
 "mail.forget" = "Esquecer";
+"mail.search_default.title" = "Pesquisas";
+"mail.search_default" = "Procurar aqui por predefinição";
+"mail.search_default.on" = "O Maurice procura nesta caixa sempre que perguntas pelo teu correio.";
+"mail.search_default.off" = "O Maurice só procura nesta caixa quando a nomeias.";
+"mail.search_default.badge" = "Só pesquisada quando a nomeias";
 "mail.forget.title" = "Esquecer esta caixa?";
 "mail.forget.message" = "O que o Maurice leu de %@, e de mais nenhum lado, sai do servidor do teu Maurice, e as linhas que daí vêm saem das tuas notas. O que corrigiste tu é aparado, nunca apagado. Apagar também o histórico reescreve o histórico das tuas notas: uma cópia já obtida noutro lado guarda o antigo.";
 "mail.forget.history" = "Esquecer e apagar o histórico";

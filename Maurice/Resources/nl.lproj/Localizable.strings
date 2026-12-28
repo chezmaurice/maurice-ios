@@ -696,6 +696,11 @@
 "mail.remove" = "Verwijderen";
 "mail.remove.confirm" = "Maurice leest %@ niet meer. Je kunt het wachtwoord ook bij je provider intrekken.";
 "mail.forget" = "Vergeten";
+"mail.search_default.title" = "Zoeken";
+"mail.search_default" = "Hier standaard zoeken";
+"mail.search_default.on" = "Maurice kijkt in deze mailbox telkens als je naar je mail vraagt.";
+"mail.search_default.off" = "Maurice kijkt alleen in deze mailbox als je die noemt.";
+"mail.search_default.badge" = "Alleen doorzocht als je die noemt";
 "mail.forget.title" = "Deze mailbox vergeten?";
 "mail.forget.message" = "Wat Maurice uit %@ las, en nergens anders vandaan, verlaat de server van je Maurice, en de regels die eruit komen verlaten je notities. Wat je zelf verbeterde wordt ingekort, nooit verwijderd. Ook de geschiedenis wissen herschrijft de geschiedenis van je notities: een kopie die elders al is opgehaald houdt de oude.";
 "mail.forget.history" = "Vergeten en geschiedenis wissen";

@@ -1461,7 +1461,11 @@ struct MailAccountRow: Decodable, Identifiable, Equatable {
     let host: String?
     let state: String        // unchecked | ok | error
     let last_error: String?
+    /// Whether a search that names no mailbox looks here; nil from a server
+    /// that does not know the setting yet.
+    var search_default: Bool?
 }
+private struct SearchDefaultBody: Encodable { let on: Bool }
 struct MailAccountsResponse: Decodable { let accounts: [MailAccountRow] }
 /// Where the header walk is (`/api/mail-accounts/scan`): the job's state
 /// (running, paused, done, failed, idle, none), what the store holds, and
@@ -1853,6 +1857,9 @@ private struct MailPane: View {
                         Text(account.address).font(.scaled(size: 13.5)).foregroundStyle(theme.ink)
                             .lineLimit(1).truncationMode(.middle)
                         stateLine(account)
+                        if account.search_default == false {
+                            Text(session.localized("mail.search_default.badge")).font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute)
+                        }
                         if let box = box(of: account) {
                             Text(summary(box)).font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute)
                                 .lineLimit(2)
@@ -1936,6 +1943,7 @@ private struct MailPane: View {
                         Text(reason).font(.scaled(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
                             .textSelection(.enabled)
                     }
+                    searchDefault(account)
                     if let box = box(of: account) {
                         detailSection(session.localized("mail.detail.scan.title")) {
                             Text(session.localized("mail.detail.scan", num(box.messages)))
@@ -2068,6 +2076,37 @@ private struct MailPane: View {
     }
 
     /// What used to be four buttons on the card, one per line.
+    /// "Search here by default". The drawer holds the row as it was when it
+    /// opened: the current value is read from the list.
+    @ViewBuilder private func searchDefault(_ account: MailAccountRow) -> some View {
+        let current = accounts?.first { $0.id == account.id } ?? account
+        if let on = current.search_default {
+            detailSection(session.localized("mail.search_default.title")) {
+                Toggle(isOn: Binding(get: { on }, set: { value in Task { await setSearchDefault(current, on: value) } })) {
+                    Text(session.localized("mail.search_default")).font(.scaled(size: 14)).foregroundStyle(theme.ink)
+                }
+                .tint(accent)
+                Text(session.localized(on ? "mail.search_default.on" : "mail.search_default.off"))
+            }
+        }
+    }
+
+    /// Shown at once, put back if the server did not take it.
+    private func setSearchDefault(_ account: MailAccountRow, on: Bool) async {
+        guard let api, let token = session.tokenForActiveUser else { return }
+        var changed = account
+        changed.search_default = on
+        replace(changed)
+        do {
+            let row: MailAccountRow = try await api.put("/api/mail-accounts/\(account.id)/search-default",
+                                                        body: SearchDefaultBody(on: on), token: token)
+            replace(row)
+        } catch {
+            replace(account)
+            show(error)
+        }
+    }
+
     @ViewBuilder private func actions(_ account: MailAccountRow) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Button { Task { await check(account) } } label: {
