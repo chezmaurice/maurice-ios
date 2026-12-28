@@ -170,9 +170,9 @@ final class ProjectsStore {
     }
 
     enum Approval { case done, changed, failed }
-    /// The member's yes to an action as it was shown to them, and to nothing else.
-    func approve(_ a: ProjectAction, of id: String) async -> Approval {
-        let (status, _) = await request("PUT", "/api/projects/\(id)/approvals/\(a.id)", body: ["hash": a.hash])
+    /// The member's yes to the actions as they were shown to them, all at once, and to nothing else.
+    func approve(_ shown: [ProjectAction], of id: String) async -> Approval {
+        let (status, _) = await request("PUT", "/api/projects/\(id)/approvals", body: ["actions": shown.map { ["id": $0.id, "hash": $0.hash] }])
         return (200..<300).contains(status) ? .done : status == 409 ? .changed : .failed
     }
 

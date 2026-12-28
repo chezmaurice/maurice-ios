@@ -368,6 +368,9 @@ struct ProjectPage: View {
     @State private var conversations: [ProjectConversation]?
     @State private var taught: [ProjectAction] = []
     @State private var reading: ProjectAction?
+    @State private var approving = false
+    /// Why the yes was not taken.
+    @State private var moved: String?
     @State private var editing = false
     @State private var confirmDelete = false
     @State private var gathering = false
@@ -458,7 +461,7 @@ struct ProjectPage: View {
             ProjectGatherSheet(project: project, accent: accent).environment(\.mauriceTheme, theme)
         }
         .sheet(item: $reading) { a in
-            ProjectActionSheet(project: project, action: a, accent: accent) { Task { await reload() } }.environment(\.mauriceTheme, theme)
+            ProjectActionSheet(action: a).environment(\.mauriceTheme, theme)
         }
         .alert(session.localized("project.delete.title"), isPresented: $confirmDelete) {
             Button(session.localized("project.delete"), role: .destructive) {
@@ -516,25 +519,59 @@ struct ProjectPage: View {
         }
     }
 
-    /// Those that wait for a yes first.
-    private var taughtRows: some View {
-        ForEach(taught.filter(\.waits) + taught.filter { !$0.waits }) { a in
-            Button { reading = a } label: {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Image(systemName: a.waits ? "exclamationmark.circle" : "checkmark.circle")
-                        .foregroundStyle(a.waits ? accent.legible(onDark: theme.isDark) : theme.inkMute)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(a.name).font(.scaled(size: 15)).foregroundStyle(theme.ink)
-                        Text(session.localized("project.teach.\(a.approved)")).font(.scaled(size: 12))
-                            .foregroundStyle(a.waits ? accent.legible(onDark: theme.isDark) : theme.inkMute)
-                    }
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.right").font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
-                }
-                .padding(.vertical, 5).contentShape(Rectangle())
+    /// Those that wait first, with one yes for them all; then those that run.
+    @ViewBuilder private var taughtRows: some View {
+        let waiting = taught.filter(\.waits)
+        Text(session.localized("project.teach.what")).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
+            .fixedSize(horizontal: false, vertical: true)
+        ForEach(waiting) { taughtRow($0) }
+        if !waiting.isEmpty {
+            if let moved { Text(session.localized(moved)).font(.scaled(size: 13)).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
+            Button { approve(waiting) } label: {
+                Text(session.localized(waiting.count == taught.count ? "project.teach.approve" : "project.teach.approve_changes"))
+                    .font(.scaled(size: 14, weight: .semibold)).foregroundStyle(.white)
+                    .padding(.horizontal, 18).padding(.vertical, 10)
+                    .background(Capsule().fill(accent.opacity(approving ? 0.4 : 1)))
             }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
+            .buttonStyle(.plain).disabled(approving).padding(.vertical, 6)
+        }
+        ForEach(taught.filter { !$0.waits }) { taughtRow($0) }
+    }
+
+    private func taughtRow(_ a: ProjectAction) -> some View {
+        Button { reading = a } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Image(systemName: a.waits ? "exclamationmark.circle" : "checkmark.circle")
+                    .foregroundStyle(a.waits ? accent.legible(onDark: theme.isDark) : theme.inkMute)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(a.name).font(.scaled(size: 15)).foregroundStyle(theme.ink)
+                    Text(a.description).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft).lineLimit(2)
+                    if a.waits {
+                        Text(session.localized("project.teach.\(a.approved)")).font(.scaled(size: 12))
+                            .foregroundStyle(accent.legible(onDark: theme.isDark))
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
+            }
+            .padding(.vertical, 5).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func approve(_ shown: [ProjectAction]) {
+        guard let id = project.rawId, !approving else { return }
+        approving = true; moved = nil
+        Task {
+            defer { approving = false }
+            switch await store.approve(shown, of: id) {
+            case .done: await reload()
+            case .failed: moved = "project.failed"
+            // Shown as they are now, for the yes to be to that.
+            case .changed: await reload(); moved = "project.teach.moved"
+            }
         }
     }
 
@@ -652,16 +689,10 @@ struct ProjectPage: View {
 /// What an action says it does, what it would be allowed, and all it holds:
 /// the very text the yes is given to.
 private struct ProjectActionSheet: View {
-    @Environment(ProjectsStore.self) private var store
     @Environment(SessionStore.self) private var session
     @Environment(\.mauriceTheme) private var theme
     @Environment(\.dismiss) private var dismiss
-    let project: Project
-    @State var action: ProjectAction
-    let accent: Color
-    let approved: () -> Void
-    @State private var busy = false
-    @State private var notice: String?
+    let action: ProjectAction
 
     var body: some View {
         NavigationStack {
@@ -669,18 +700,8 @@ private struct ProjectActionSheet: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Text(action.name).font(.scaled(size: 24, design: .serif)).foregroundStyle(theme.ink)
                     Text(action.description).font(.scaled(size: 15)).foregroundStyle(theme.ink)
-                    Text(session.localized("project.teach.what")).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
-                    if let notice { Text(session.localized(notice)).font(.scaled(size: 13)).foregroundStyle(.red) }
-                    if action.waits {
-                        Button(action: approve) {
-                            Text(session.localized("project.teach.approve")).font(.scaled(size: 14, weight: .semibold)).foregroundStyle(.white)
-                                .padding(.horizontal, 18).padding(.vertical, 10)
-                                .background(Capsule().fill(accent.opacity(busy ? 0.4 : 1)))
-                        }
-                        .buttonStyle(.plain).disabled(busy)
-                    } else {
-                        Label(session.localized("project.teach.yes"), systemImage: "checkmark.circle").font(.scaled(size: 14)).foregroundStyle(theme.inkSoft)
-                    }
+                    Label(session.localized("project.teach.\(action.approved)"), systemImage: action.waits ? "exclamationmark.circle" : "checkmark.circle")
+                        .font(.scaled(size: 14)).foregroundStyle(theme.inkSoft)
                     Text(session.localized("project.teach.files"))
                         .font(.scaled(size: 10, design: .monospaced)).tracking(1.1).textCase(.uppercase).foregroundStyle(theme.inkMute)
                     ForEach(action.files) { f in
@@ -709,22 +730,6 @@ private struct ProjectActionSheet: View {
         #if os(macOS)
         .frame(minWidth: 460, idealWidth: 560, minHeight: 460, idealHeight: 640)
         #endif
-    }
-
-    private func approve() {
-        guard let id = project.rawId, !busy else { return }
-        busy = true; notice = nil
-        Task {
-            defer { busy = false }
-            switch await store.approve(action, of: id) {
-            case .done: approved(); dismiss()
-            case .failed: notice = "project.failed"
-            case .changed:
-                // Shown as it is now, for the yes to be to that.
-                guard let now = await store.actions(of: id)?.first(where: { $0.id == action.id }) else { approved(); return dismiss() }
-                action = now; notice = "project.teach.moved"
-            }
-        }
     }
 }
 
