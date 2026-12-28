@@ -1637,6 +1637,8 @@
 "project.teach.changed" = "Gewijzigd";
 "project.teach.yes" = "Goedgekeurd";
 "project.teach.what" = "Na uw goedkeuring kunnen deze acties de bestanden van dit project lezen, eigen bestanden toevoegen en de database van het project bijhouden. Ze bereiken noch het internet, noch uw andere bestanden. Nieuwe of gewijzigde wachten op uw goedkeuring.";
+"project.teach.everywhere" = "Te gebruiken in al uw gesprekken";
+"project.teach.everywhere_note" = "Behalve in gedeelde gesprekken. Anders gebruikt Maurice ze alleen in dit project.";
 "project.teach.files" = "Wat ze bevat";
 "project.teach.approve" = "De acties van dit project toestaan";
 "project.teach.approve_changes" = "Deze wijzigingen toestaan";

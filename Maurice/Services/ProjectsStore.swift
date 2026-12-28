@@ -23,6 +23,9 @@ struct Project: Identifiable, Equatable {
     /// from before projects had one: nothing of it is shown then.
     var folder: ProjectFolder?
     var knowsFolder = false
+    /// Its actions are Maurice's in every conversation alone with him, not in
+    /// its own only. Nil for a server that knows no such choice.
+    var actionsEverywhere: Bool?
     /// Server time (UTC), parsed with `parseServerDate`.
     var lastActivity: String?
 
@@ -36,6 +39,7 @@ struct Project: Identifiable, Equatable {
                        contextItems: (d["context"] as? [[String: Any]] ?? []).compactMap { ComposerStore.itemFromSpec($0) },
                        conversations: d["conversations"] as? Int ?? 0,
                        folder: (d["folder"] as? [String: Any]).flatMap(ProjectFolder.init), knowsFolder: d.keys.contains("folder"),
+                       actionsEverywhere: d["actions_everywhere"] as? Bool,
                        lastActivity: d["last_activity"] as? String)
     }
 }
@@ -190,6 +194,12 @@ final class ProjectsStore {
     func setState(_ state: Project.State, of p: Project) async -> Project? {
         guard let id = p.rawId else { return nil }
         let (status, json) = await request("PATCH", "/api/projects/\(id)", body: ["state": state.rawValue])
+        return await settled(status, json)
+    }
+
+    func setActionsEverywhere(_ on: Bool, of p: Project) async -> Project? {
+        guard let id = p.rawId else { return nil }
+        let (status, json) = await request("PATCH", "/api/projects/\(id)", body: ["actions_everywhere": on])
         return await settled(status, json)
     }
 

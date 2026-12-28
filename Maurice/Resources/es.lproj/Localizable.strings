@@ -1636,6 +1636,8 @@
 "project.teach.changed" = "Modificada";
 "project.teach.yes" = "Aprobada";
 "project.teach.what" = "Una vez autorizadas, estas acciones pueden leer los archivos de este proyecto, añadir los suyos y llevar la base de datos del proyecto. No acceden ni a Internet ni a sus demás archivos. Las nuevas o modificadas esperan su aprobación.";
+"project.teach.everywhere" = "Utilizables en todas sus conversaciones";
+"project.teach.everywhere_note" = "Salvo las conversaciones compartidas. Si no, Maurice solo las usa en este proyecto.";
 "project.teach.files" = "Lo que contiene";
 "project.teach.approve" = "Autorizar las acciones de este proyecto";
 "project.teach.approve_changes" = "Autorizar estos cambios";

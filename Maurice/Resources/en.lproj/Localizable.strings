@@ -1636,6 +1636,8 @@
 "project.teach.changed" = "Changed";
 "project.teach.yes" = "Approved";
 "project.teach.what" = "Once allowed, these actions can read this project’s files, add their own and keep the project’s database. They reach neither the Internet nor your other files. New or changed ones wait for your approval.";
+"project.teach.everywhere" = "Usable in all your conversations";
+"project.teach.everywhere_note" = "Except shared conversations. Off, Maurice uses them only in this project.";
 "project.teach.files" = "What it holds";
 "project.teach.approve" = "Allow this project’s actions";
 "project.teach.approve_changes" = "Allow these changes";

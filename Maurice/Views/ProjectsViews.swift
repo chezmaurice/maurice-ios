@@ -536,6 +536,21 @@ struct ProjectPage: View {
             .buttonStyle(.plain).disabled(approving).padding(.vertical, 6)
         }
         ForEach(taught.filter { !$0.waits }) { taughtRow($0) }
+        if let everywhere = project.actionsEverywhere {
+            Toggle(isOn: Binding(get: { everywhere }, set: { on in
+                project.actionsEverywhere = on
+                act {
+                    if let saved = await store.setActionsEverywhere(on, of: project) { project = saved } else { project.actionsEverywhere = !on; failed = true }
+                }
+            })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(session.localized("project.teach.everywhere")).font(.scaled(size: 15)).foregroundStyle(theme.ink)
+                    Text(session.localized("project.teach.everywhere_note")).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .tint(accent).disabled(busy).padding(.top, 6)
+        }
     }
 
     private func taughtRow(_ a: ProjectAction) -> some View {
