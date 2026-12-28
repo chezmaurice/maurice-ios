@@ -1678,6 +1678,15 @@
 "project.gone" = "Já não está no projeto; as suas notas ficaram.";
 "project.gone.paused" = "Já não está no projeto e não aceita o seu fornecedor de IA. As notas dessa pessoa ficaram: enquanto lá estiverem, o Maurice não usa as ações do projeto.";
 "project.gone.erase" = "Apagar as notas dessa pessoa";
+"project.version.renamed" = "O projeto chama-se agora «%@».";
+"project.dev.start" = "Ativar durante quatro horas";
+"project.dev.runs" = "Vão funcionar sem terem sido publicadas: %@. O que alterar depois também funcionará, sem mais perguntas.";
+"project.gone.erased" = "Conta apagada";
+"project.gone.held" = "Ficaram notas escritas com outras pessoas. O Maurice pode dispensar as ações do projeto até que decida.";
+"project.gone.decide" = "Decidir sobre estas notas";
+"project.gone.keep" = "Manter estas linhas";
+"project.gone.erase_all" = "Apagar estas linhas";
+"project.gone.together" = "Linhas escritas por várias pessoas: %d. Uma só pode conter uma lista inteira. Apagá-las retira também o que os outros lá escreveram, no projeto e nas suas cópias. É definitivo.";
 "project.gone.message" = "O que esta pessoa acrescentou desaparecerá do projeto e das suas cópias. O que outros copiaram fica, tal como os ficheiros dela. É definitivo.";
 "project.folder" = "Pasta";
 "project.folder.none" = "Este projeto ainda não tem pasta. Terá uma com o seu nome na sua biblioteca, para partilhar como as outras.";

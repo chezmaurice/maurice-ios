@@ -1677,6 +1677,15 @@
 "project.gone" = "Non è più nel progetto; le sue note sono rimaste.";
 "project.gone.paused" = "Non è più nel progetto e non accetta il fornitore di IA di casa. Le sue note sono rimaste: finché ci sono, Maurice non usa le azioni del progetto.";
 "project.gone.erase" = "Cancella le sue note";
+"project.version.renamed" = "Il progetto si chiama ora “%@”.";
+"project.dev.start" = "Attiva per quattro ore";
+"project.dev.runs" = "Funzioneranno senza essere state pubblicate: %@. Anche ciò che cambierà in seguito funzionerà, senza altre domande.";
+"project.gone.erased" = "Account cancellato";
+"project.gone.held" = "Sono rimaste note scritte con altri. Maurice può fare a meno delle azioni del progetto finché Lei non decide.";
+"project.gone.decide" = "Decidere delle sue note";
+"project.gone.keep" = "Conserva queste righe";
+"project.gone.erase_all" = "Cancella queste righe";
+"project.gone.together" = "Righe scritte da più persone: %d. Una sola può contenere un intero elenco. Cancellarle toglie anche ciò che gli altri vi hanno scritto, nel progetto e nelle sue copie. È definitivo.";
 "project.gone.message" = "Ciò che questa persona ha aggiunto sparirà dal progetto e dalle sue copie. Ciò che altri ne hanno ricopiato resta, e così i suoi file. È definitivo.";
 "project.folder" = "Cartella";
 "project.folder.none" = "Questo progetto non ha ancora una cartella. Ne avrà una con il suo nome nella sua biblioteca, da condividere come le altre.";

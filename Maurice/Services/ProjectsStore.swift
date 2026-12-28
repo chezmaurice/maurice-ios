@@ -73,9 +73,9 @@ struct ProjectInvitation: Decodable, Equatable, Identifiable { let id: String; l
 struct ProjectNews: Decodable, Equatable {
     struct Note: Decodable, Equatable { let number: Int; let note: String }
     let number: Int; let first: Bool
-    let added: [String]; let changed: [String]; let removed: [String]; let instructions: Bool
+    let added: [String]; let changed: [String]; let removed: [String]; let instructions: Bool; let renamed: Bool?
     let notes: [Note]
-    let goal: String; let instructions_text: String
+    let name: String?; let goal: String; let instructions_text: String
     let actions: [ProjectAction]
     var words: String { [goal, instructions_text].filter { !$0.isEmpty }.joined(separator: "\n\n") }
 }
@@ -83,9 +83,10 @@ struct ProjectNews: Decodable, Equatable {
 /// to see, `waiting` everybody else's.
 struct ProjectVersion: Decodable, Equatable {
     struct Published: Decodable, Equatable { let number: Int; let published_at: String }
-    struct Pending: Decodable, Equatable { let hash: String; let added: [String]; let changed: [String]; let removed: [String]; let instructions: Bool }
-    /// Someone who left, and whose notes are there still.
-    struct Gone: Decodable, Equatable, Identifiable { let id: String; let name: String; let agreed: Bool }
+    struct Pending: Decodable, Equatable { let hash: String; let added: [String]; let changed: [String]; let removed: [String]; let instructions: Bool; let renamed: Bool? }
+    /// Someone who left, or whose account is erased, and whose notes are there
+    /// still: in `together` rows with those of others.
+    struct Gone: Decodable, Equatable, Identifiable { let id: String; let name: String; let agreed: Bool; let erased: Bool?; let alone: Int?; let together: Int? }
     let version: Published?; let pending: Pending?; let waiting: ProjectNews?; let shared: Bool; let gone: [Gone]
 }
 /// Who had an action of a shared project keep or write something.
@@ -239,14 +240,17 @@ final class ProjectsStore {
     }
     private func said(_ answer: (Int, Any?)) -> Said { (200..<300).contains(answer.0) ? .done : answer.0 == 409 ? .changed : .failed }
 
-    func setDeveloping(_ on: Bool, of p: Project) async -> Project? {
+    /// `hash`: what will run without having been published, as it was shown.
+    func setDeveloping(_ on: Bool, hash: String? = nil, of p: Project) async -> Project? {
         guard let id = p.rawId else { return nil }
-        let (status, json) = await request("PUT", "/api/projects/\(id)/developing", body: ["on": on])
+        let (status, json) = await request("PUT", "/api/projects/\(id)/developing", body: ["on": on, "hash": hash ?? ""])
         return await settled(status, json)
     }
-    /// The notes of someone who left, out of the project and its copies.
-    func eraseNotes(of member: String, in id: String) async -> Bool {
-        (200..<300).contains(await request("DELETE", "/api/projects/\(id)/people/\(member)/notes").0)
+    /// The notes of someone who left, out of the project and its copies; and what
+    /// becomes of the rows they wrote with others (nil: these wait).
+    enum Together: String { case keep, erase }
+    func eraseNotes(of member: String, in id: String, together: Together? = nil) async -> Bool {
+        (200..<300).contains(await request("DELETE", "/api/projects/\(id)/people/\(member)/notes" + (together.map { "?together=\($0.rawValue)" } ?? "")).0)
     }
 
     /// Create or save. Nil when the server refused it or could not be reached.

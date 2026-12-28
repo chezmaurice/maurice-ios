@@ -402,6 +402,7 @@ struct ProjectPage: View {
     @State private var note = ""
     @State private var approving = false
     @State private var forgetting: ProjectVersion.Gone?
+    @State private var toDevelop: ProjectVersion.Pending?
     /// Why the yes was not taken.
     @State private var moved: String?
     @State private var editing = false
@@ -519,12 +520,19 @@ struct ProjectPage: View {
             }
             Button(session.localized("common.cancel"), role: .cancel) {}
         } message: { Text(session.localized("project.leave.message")) }
-        .alert(forgetting?.name ?? "", isPresented: Binding(get: { forgetting != nil }, set: { if !$0 { forgetting = nil } }), presenting: forgetting) { g in
-            Button(session.localized("project.gone.erase"), role: .destructive) {
-                act { if let id = project.rawId, await store.eraseNotes(of: g.id, in: id) { await reload() } else { failed = true } }
+        .alert(session.localized("project.dev"), isPresented: Binding(get: { toDevelop != nil }, set: { if !$0 { toDevelop = nil } }), presenting: toDevelop) { p in
+            Button(session.localized("project.dev.start")) { develop(true, hash: p.hash) }
+            Button(session.localized("common.cancel"), role: .cancel) {}
+        } message: { p in Text(session.localized("project.dev.runs", (p.added + p.changed).joined(separator: ", "))) }
+        .alert(forgetting.map(goneName) ?? "", isPresented: Binding(get: { forgetting != nil }, set: { if !$0 { forgetting = nil } }), presenting: forgetting) { g in
+            if g.settling {
+                Button(session.localized("project.gone.keep")) { forget(g, .keep) }
+                Button(session.localized("project.gone.erase_all"), role: .destructive) { forget(g, .erase) }
+            } else {
+                Button(session.localized("project.gone.erase"), role: .destructive) { forget(g, nil) }
             }
             Button(session.localized("common.cancel"), role: .cancel) {}
-        } message: { _ in Text(session.localized("project.gone.message")) }
+        } message: { g in Text(g.settling ? session.localized("project.gone.together", g.together ?? 0) : session.localized("project.gone.message")) }
         .sheet(item: $reading) { a in
             ProjectActionSheet(action: a).environment(\.mauriceTheme, theme)
         }
@@ -593,10 +601,10 @@ struct ProjectPage: View {
         }
         ForEach(version?.gone ?? []) { g in
             VStack(alignment: .leading, spacing: 3) {
-                Text(g.name).font(.scaled(size: 15)).foregroundStyle(theme.inkSoft)
-                Text(session.localized(g.agreed ? "project.gone" : "project.gone.paused")).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft)
+                Text(goneName(g)).font(.scaled(size: 15)).foregroundStyle(theme.inkSoft)
+                Text(session.localized(g.erased == true ? "project.gone.held" : g.agreed ? "project.gone" : "project.gone.paused")).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
-                link("project.gone.erase", icon: "eraser") { forgetting = g }
+                link(g.settling ? "project.gone.decide" : "project.gone.erase", icon: "eraser") { forgetting = g }
             }
         }
         link(people.isEmpty ? "project.share" : "project.share.change", icon: "person.crop.circle.badge.plus") { sharing = true }
@@ -613,6 +621,15 @@ struct ProjectPage: View {
             }
             .accessibilityElement(children: .combine)
         }
+    }
+
+    private func goneName(_ g: ProjectVersion.Gone) -> String { g.erased == true ? session.localized("project.gone.erased") : g.name }
+    private func forget(_ g: ProjectVersion.Gone, _ together: ProjectsStore.Together?) {
+        act { if let id = project.rawId, await store.eraseNotes(of: g.id, in: id, together: together) { await reload() } else { failed = true } }
+    }
+    private func develop(_ on: Bool, hash: String? = nil) {
+        // Refused when the files changed since they were shown: shown again.
+        act { if let saved = await store.setDeveloping(on, hash: hash, of: project) { project = saved } else { failed = true; await reload() } }
     }
 
     private func developingBanner(_ until: Date) -> some View {
@@ -661,6 +678,7 @@ struct ProjectPage: View {
         if let pending = version?.pending {
             ForEach(pending.removed, id: \.self) { Text(session.localized("project.version.removed", $0)).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft) }
             if pending.instructions { Text(session.localized("project.version.words")).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft).fixedSize(horizontal: false, vertical: true) }
+            if pending.renamed == true { Text(session.localized("project.version.renamed", project.name)).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft) }
             if version?.shared == true {
                 TextField(session.localized("project.version.note"), text: $note, axis: .vertical).lineLimit(1...4)
                     .textFieldStyle(.plain).font(.scaled(size: 14)).foregroundStyle(theme.ink)
@@ -687,7 +705,7 @@ struct ProjectPage: View {
         }
         if project.mine, version != nil {
             Toggle(isOn: Binding(get: { project.developingUntil != nil }, set: { on in
-                act { if let saved = await store.setDeveloping(on, of: project) { project = saved } else { failed = true } }
+                if on, let pending = version?.pending { toDevelop = pending } else { develop(on) }
             })) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(session.localized("project.dev")).font(.scaled(size: 15)).foregroundStyle(theme.ink)
@@ -980,6 +998,11 @@ private struct ProjectInvitationSheet: View {
     }
 }
 
+private extension ProjectVersion.Gone {
+    /// Nothing is left of theirs alone: what they wrote with others is to be decided.
+    var settling: Bool { (alone ?? 0) == 0 && (together ?? 0) > 0 }
+}
+
 // MARK: - What a version brings
 
 /// The owner's words as theirs, and apart from them what Maurice himself sees:
@@ -1019,6 +1042,7 @@ private struct ProjectNewsView: View {
                 .buttonStyle(.plain).accessibilityElement(children: .combine)
             }
             ForEach(news.removed, id: \.self) { Text(session.localized("project.version.removed", $0)).font(.scaled(size: 14)).foregroundStyle(theme.ink) }
+            if news.renamed == true, let name = news.name { Text(session.localized("project.version.renamed", name)).font(.scaled(size: 14)).foregroundStyle(theme.ink) }
             if news.instructions {
                 if news.words.isEmpty { line("project.version.words") } else {
                     DisclosureGroup {

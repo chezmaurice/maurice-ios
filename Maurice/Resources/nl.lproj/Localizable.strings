@@ -1678,6 +1678,15 @@
 "project.gone" = "Niet meer in het project; de notities van deze persoon staan er nog.";
 "project.gone.paused" = "Niet meer in het project en niet akkoord met uw AI-aanbieder. De notities van deze persoon staan er nog: zolang dat zo is, gebruikt Maurice de acties van het project niet.";
 "project.gone.erase" = "Notities wissen";
+"project.version.renamed" = "Het project heet nu ‘%@’.";
+"project.dev.start" = "Vier uur inschakelen";
+"project.dev.runs" = "Deze werken zonder gepubliceerd te zijn: %@. Wat u er daarna aan verandert, werkt ook, zonder verdere vraag.";
+"project.gone.erased" = "Gewist account";
+"project.gone.held" = "Er staan nog notities die samen met anderen zijn geschreven. Maurice kan de acties van het project achterwege laten tot u beslist.";
+"project.gone.decide" = "Over deze notities beslissen";
+"project.gone.keep" = "Deze regels bewaren";
+"project.gone.erase_all" = "Deze regels wissen";
+"project.gone.together" = "Regels van meerdere mensen: %d. Eén regel kan een hele lijst bevatten. Wissen verwijdert ook wat anderen daarin schreven, in het project en de kopieën ervan. Dit is definitief.";
 "project.gone.message" = "Wat deze persoon heeft toegevoegd, verdwijnt uit het project en de kopieën ervan. Wat anderen ervan hebben overgenomen blijft, net als de bestanden. Dit is definitief.";
 "project.folder" = "Map";
 "project.folder.none" = "Dit project heeft nog geen map. Het krijgt er een met zijn naam in uw bibliotheek, te delen zoals elke andere.";

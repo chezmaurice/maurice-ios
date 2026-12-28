@@ -1677,6 +1677,15 @@
 "project.gone" = "No longer in the project; their notes are still there.";
 "project.gone.paused" = "No longer in the project, and does not accept your AI provider. Their notes are still there: Maurice does not use the project’s actions as long as they are.";
 "project.gone.erase" = "Erase their notes";
+"project.version.renamed" = "The project is now called “%@”.";
+"project.dev.start" = "Turn on for four hours";
+"project.dev.runs" = "These will run without having been published: %@. Whatever you change in them afterwards will run too, with no further question.";
+"project.gone.erased" = "Erased account";
+"project.gone.held" = "Notes written with others are still here. Maurice may do without the project’s actions until you decide.";
+"project.gone.decide" = "Decide about their notes";
+"project.gone.keep" = "Keep these lines";
+"project.gone.erase_all" = "Erase these lines";
+"project.gone.together" = "Lines written by several people: %d. A single one may hold a whole list. Erasing them also removes what the others wrote there, in the project and its copies. This cannot be undone.";
 "project.gone.message" = "What this person added will disappear from the project and its copies. What others copied from it stays, and so do their files. This cannot be undone.";
 "project.folder" = "Folder";
 "project.folder.none" = "This project has no folder yet. It will have one of its name in your library, to share like any other.";

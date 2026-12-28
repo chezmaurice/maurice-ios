@@ -1677,6 +1677,15 @@
 "project.gone" = "Nicht mehr im Projekt; die Notizen dieser Person sind noch da.";
 "project.gone.paused" = "Nicht mehr im Projekt und mit Ihrem KI-Anbieter nicht einverstanden. Die Notizen dieser Person sind noch da: Solange verwendet Maurice die Aktionen des Projekts nicht.";
 "project.gone.erase" = "Notizen löschen";
+"project.version.renamed" = "Das Projekt heißt jetzt „%@“.";
+"project.dev.start" = "Für vier Stunden einschalten";
+"project.dev.runs" = "Diese laufen, ohne veröffentlicht zu sein: %@. Auch was Sie danach daran ändern, läuft ohne weitere Nachfrage.";
+"project.gone.erased" = "Gelöschtes Konto";
+"project.gone.held" = "Gemeinsam mit anderen geschriebene Notizen sind noch da. Maurice verzichtet möglicherweise auf die Aktionen des Projekts, bis Sie entscheiden.";
+"project.gone.decide" = "Über die Notizen entscheiden";
+"project.gone.keep" = "Diese Zeilen behalten";
+"project.gone.erase_all" = "Diese Zeilen löschen";
+"project.gone.together" = "Von mehreren geschriebene Zeilen: %d. Eine einzige kann eine ganze Liste enthalten. Beim Löschen verschwindet auch, was andere dort geschrieben haben, im Projekt und in seinen Kopien. Das ist endgültig.";
 "project.gone.message" = "Was diese Person hinzugefügt hat, verschwindet aus dem Projekt und seinen Kopien. Was andere daraus übernommen haben, bleibt, ebenso ihre Dateien. Das ist endgültig.";
 "project.folder" = "Ordner";
 "project.folder.none" = "Dieses Projekt hat noch keinen Ordner. Es bekommt einen mit seinem Namen in Ihrer Bibliothek, den Sie wie jeden anderen teilen können.";
