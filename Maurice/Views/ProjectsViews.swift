@@ -396,6 +396,8 @@ struct ProjectPage: View {
 
     @State private var project: Project
     @State private var conversations: [ProjectConversation]?
+    /// Its sources' names, by item.
+    @State private var titles: [String: String] = [:]
     @State private var taught: [ProjectAction] = []
     @State private var reading: ProjectAction?
     @State private var version: ProjectVersion?
@@ -449,6 +451,7 @@ struct ProjectPage: View {
                     Text(session.localized("project.failed")).font(.scaled(size: 12)).foregroundStyle(.red)
                 }
 
+                if project.mine, project.state != .proposed { block("project.documents") { sourceRows } }
                 if !project.instructions.isEmpty {
                     block("project.instructions") {
                         Text(project.instructions).font(.scaled(size: 14)).foregroundStyle(theme.ink)
@@ -458,14 +461,6 @@ struct ProjectPage: View {
                 if project.knowsFolder, project.state != .proposed { block("project.folder") { folderRows } }
                 if let people = project.people, project.mine, project.state == .active, project.folder != nil { block("project.share.people") { peopleRows(people) } }
                 if !taught.isEmpty || version?.pending != nil { block("project.teach") { taughtRows } }
-                if !project.contextItems.isEmpty {
-                    block("project.documents") {
-                        ForEach(project.contextItems) { item in
-                            Label(item.title, systemImage: symbol(item.type))
-                                .font(.scaled(size: 14)).foregroundStyle(theme.ink).lineLimit(1)
-                        }
-                    }
-                }
                 block("project.conversations") { conversationRows }
                 if !changes.isEmpty, !project.mine || project.people?.contains(where: \.isIn) == true {
                     block("project.changes") { changeRows }
@@ -505,7 +500,7 @@ struct ProjectPage: View {
             }
         }
         .sheet(isPresented: $editing) {
-            ProjectEditor(draft: project, session: session) { project = $0 }
+            ProjectEditor(draft: project, session: session) { project = $0; Task { await nameSources() } }
                 .environment(\.mauriceTheme, theme)
         }
         .sheet(isPresented: $gathering, onDismiss: { Task { await store.load(); refresh() } }) {
@@ -562,6 +557,61 @@ struct ProjectPage: View {
                 }
             }
         }
+    }
+
+    /// What every conversation of the project has at hand.
+    @ViewBuilder
+    private var sourceRows: some View {
+        if project.contextItems.isEmpty {
+            Text(session.localized("project.documents.hint")).font(.scaled(size: 13)).foregroundStyle(theme.inkMute)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        ForEach(project.contextItems) { item in
+            VStack(alignment: .leading, spacing: 3) {
+                if let path = item.webPath {
+                    Button { Task { await openInGarden(path, session: session) } } label: { sourceTitle(item) }.buttonStyle(.plain)
+                } else {
+                    sourceTitle(item)
+                }
+                if !item.arrived.isEmpty { sourceNote("project.sources.arrived", item.arrived) }
+                if !item.held.isEmpty {
+                    sourceNote("project.sources.held", item.held)
+                    link("project.sources.take", icon: "plus.circle") {
+                        act { if let saved = await store.takeSources(of: project) { project = saved; await nameSources() } else { failed = true } }
+                    }
+                }
+            }
+            .padding(.vertical, 2)
+        }
+        link(project.contextItems.isEmpty ? "project.sources.choose" : "project.sources.change", icon: "books.vertical") { editing = true }
+    }
+
+    private func sourceTitle(_ item: TrayItem) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: symbol(item.type)).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft).frame(width: 18)
+            Text(titles[item.id] ?? item.title).font(.scaled(size: 15)).foregroundStyle(theme.ink).lineLimit(1)
+            if item.noteCount > 1 {
+                Text(session.localized("project.sources.notes", item.noteCount)).font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
+            }
+        }
+        .contentShape(Rectangle())
+    }
+
+    /// The first few by name, then how many more.
+    private func sourceNote(_ key: String, _ names: [String]) -> some View {
+        let more = names.count - 3
+        return Text(session.localized(key, names.prefix(3).joined(separator: ", ") + (more > 0 ? " (+\(more))" : "")))
+            .font(.scaled(size: 12)).foregroundStyle(theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, 26)
+    }
+
+    /// The project holds what its sources are, not what they are called.
+    private func nameSources() async {
+        guard !project.contextItems.isEmpty else { return }
+        let ctx = ComposerStore(session: session)
+        ctx.items = project.contextItems
+        await ctx.reweigh()
+        titles = Dictionary(ctx.items.map { ($0.id, $0.title) }, uniquingKeysWith: { a, _ in a })
     }
 
     @ViewBuilder
@@ -802,6 +852,7 @@ struct ProjectPage: View {
         version = await store.version(of: id)
         await store.load()
         refresh()
+        await nameSources()
         if project.people?.isEmpty == false || !project.mine { changes = await store.changes(of: id) }
     }
 
@@ -1362,6 +1413,7 @@ struct ProjectEditor: View {
         _showKnow = State(initialValue: !draft.instructions.isEmpty)
         let ctx = ComposerStore(session: session)
         ctx.items = draft.contextItems
+        ctx.followsLinks = true
         _ctx = State(initialValue: ctx)
         self.onSaved = onSaved
     }
@@ -1444,7 +1496,10 @@ struct ProjectEditor: View {
     private func save() {
         saving = true; failed = false
         Task {
-            if let saved = await store.save(draft, context: ctx.items) {
+            // Untouched, the sources stay as they were chosen: what was linked
+            // since is still said to have come in.
+            let same = draft.rawId != nil && NSArray(array: ctx.items.map { $0.payload() }).isEqual(to: draft.contextItems.map { $0.payload() })
+            if let saved = await store.save(draft, context: same ? nil : ctx.items) {
                 onSaved(saved)
                 dismiss()
             } else {

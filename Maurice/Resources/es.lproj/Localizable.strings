@@ -182,6 +182,7 @@
 "note.tree.reset" = "restablecer (%d)";
 "note.quiet.descendantsOff" = "descendientes desactivados — solo esta nota entra en el contexto";
 "note.quiet.leaf" = "una nota hoja — nada que desplegar";
+"note.followLinks" = "Tomar también las notas que enlace más adelante";
 "note.tree.included" = "incluida";
 "note.tree.excluded" = "excluida";
 "note.tree.moc" = "moc";
@@ -1614,8 +1615,14 @@
 "project.name.hint" = "Preparar la mudanza";
 "project.instructions" = "Lo que Maurice debe saber";
 "project.instructions.hint" = "Opcional. Hechos y reglas que no puede adivinar: fechas, nombres, costumbres.";
-"project.documents" = "Documentos";
-"project.documents.hint" = "Notas, libros, archivos y conversaciones que Maurice tiene a mano en cada conversación del proyecto.";
+"project.documents" = "Fuentes";
+"project.documents.hint" = "Notas, libros, archivos y conversaciones que Maurice tiene a mano en cada conversación del proyecto. Una nota que enlace desde una de sus notas entra por sí sola.";
+"project.sources.notes" = "%d notas";
+"project.sources.arrived" = "Han entrado por un enlace: %@";
+"project.sources.held" = "Enlazadas, pero demasiado largas para entrar por sí solas: %@";
+"project.sources.take" = "Cargarlas también";
+"project.sources.choose" = "Elegir fuentes";
+"project.sources.change" = "Cambiar las fuentes";
 "project.conversations" = "Conversaciones";
 "project.conversations.empty" = "Todavía no hay conversaciones. Para guardar una aquí, manténgala pulsada en la lista.";
 "project.conversations_count" = "Conversaciones: %d";
@@ -1633,7 +1640,7 @@
 "project.failed" = "No ha funcionado. Compruebe la conexión e inténtelo de nuevo.";
 "project.sidebar.open" = "abierto";
 "project.sidebar.closed" = "cerrado";
-"project.sidebar.page" = "Documentos y ajustes";
+"project.sidebar.page" = "Fuentes y ajustes";
 "project.sidebar.more" = "Mostrar más";
 "project.sidebar.empty" = "Todavía no hay conversaciones";
 "project.teach" = "Lo que Maurice sabe hacer aquí";

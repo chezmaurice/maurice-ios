@@ -49,6 +49,15 @@ struct TrayItem: Identifiable, Equatable {
     var summaryStatus: String = "none"   // ready | stale | pending | none
     var fullWeight: Int = 0
     var uncovered: Int = 0
+    /// In a project, a note's links are followed: the notes that came in since
+    /// the member chose, and those too long to come in by themselves. Read off
+    /// the server's snapshot, never sent.
+    var arrived: [String] = []
+    var held: [String] = []
+    /// How many notes it brings, itself among them.
+    var noteCount = 1
+    /// Its page in the member's garden.
+    var webPath: String?
     // file options
     var kind: String = ""                  // file kind: text/img/pdf/file
     var na: Bool = false                   // binary file — no token estimate (attachment)
@@ -178,6 +187,10 @@ final class ComposerStore {
 
     enum TrayStyle { case cards, chips }
 
+    /// A project's sources: its notes follow their links from one message to
+    /// the next, so a note without any yet is set to take those it will have.
+    var followsLinks = false
+
     init(session: SessionStore) { self.session = session }
 
     private var base: String? { session.serverURL }
@@ -198,7 +211,13 @@ final class ComposerStore {
     func keep(_ e: SearchEntry) {
         guard !has(e.id) else { return }
         items.append(Self.trayItem(e))
-        Task { await reweigh(); await save() }
+        Task {
+            if followsLinks, let i = items.first(where: { $0.id == e.id }), i.type == .note, !i.recurse,
+               let r = await resolveNote(i), !r.hasChildren, let at = items.firstIndex(where: { $0.id == e.id }) {
+                items[at].recurse = true
+            }
+            await reweigh(); await save()
+        }
     }
 
     private static func trayItem(_ e: SearchEntry) -> TrayItem {
@@ -638,6 +657,10 @@ final class ComposerStore {
             it.includeArchived = d["include_archived"] as? Bool ?? false
             it.exclude = d["exclude"] as? [String] ?? []
             it.encrypted = snap?["encrypted"] as? Bool ?? false
+            let titles = { (key: String) in (snap?[key] as? [[String: Any]] ?? []).compactMap { $0["title"] as? String } }
+            it.arrived = titles("arrived"); it.held = titles("held")
+            it.noteCount = snap?["count"] as? Int ?? 1
+            it.webPath = snap?["web_path"] as? String
         case .book:
             it.representation = d["representation"] as? String ?? "summary"
             if let scope = d["scope"] as? [String: Any] {

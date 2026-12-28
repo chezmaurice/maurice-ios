@@ -182,6 +182,7 @@
 "note.tree.reset" = "resetten (%d)";
 "note.quiet.descendantsOff" = "onderliggende uit — alleen deze notitie komt in de context";
 "note.quiet.leaf" = "een bladnotitie — niets om uit te vouwen";
+"note.followLinks" = "Ook notities meenemen die ik er later aan koppel";
 "note.tree.included" = "meegenomen";
 "note.tree.excluded" = "uitgesloten";
 "note.tree.moc" = "moc";
@@ -1615,8 +1616,14 @@
 "project.name.hint" = "De verhuizing voorbereiden";
 "project.instructions" = "Wat Maurice moet weten";
 "project.instructions.hint" = "Optioneel. Feiten en regels die hij niet kan raden: data, namen, gewoonten.";
-"project.documents" = "Documenten";
-"project.documents.hint" = "Notities, boeken, bestanden en gesprekken die Maurice in elk gesprek van het project bij de hand heeft.";
+"project.documents" = "Bronnen";
+"project.documents.hint" = "Notities, boeken, bestanden en gesprekken die Maurice in elk gesprek van het project bij de hand heeft. Een notitie die u aan een van die notities koppelt, komt er vanzelf bij.";
+"project.sources.notes" = "%d notities";
+"project.sources.arrived" = "Via een link erbij gekomen: %@";
+"project.sources.held" = "Gekoppeld, maar te lang om er vanzelf bij te komen: %@";
+"project.sources.take" = "Deze ook laden";
+"project.sources.choose" = "Bronnen kiezen";
+"project.sources.change" = "Bronnen wijzigen";
 "project.conversations" = "Gesprekken";
 "project.conversations.empty" = "Nog geen gesprekken. Houd een gesprek in de lijst ingedrukt om het hier te plaatsen.";
 "project.conversations_count" = "Gesprekken: %d";
@@ -1634,7 +1641,7 @@
 "project.failed" = "Dat is niet gelukt. Controleer de verbinding en probeer het opnieuw.";
 "project.sidebar.open" = "open";
 "project.sidebar.closed" = "gesloten";
-"project.sidebar.page" = "Documenten en instellingen";
+"project.sidebar.page" = "Bronnen en instellingen";
 "project.sidebar.more" = "Meer tonen";
 "project.sidebar.empty" = "Nog geen gesprek";
 "project.teach" = "Wat Maurice hier heeft geleerd";

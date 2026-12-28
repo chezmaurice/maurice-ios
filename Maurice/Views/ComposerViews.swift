@@ -481,7 +481,15 @@ private struct NoteCardBody: View {
         let count = r?.count ?? (store.countById[item.id] ?? 1)
 
         VStack(alignment: .leading, spacing: 8) {
-            if hasChildren {
+            if !hasChildren, store.followsLinks {
+                HStack(spacing: 10) {
+                    ComposerSwitch(on: item.recurse, tint: accent) {
+                        var c = item; c.recurse.toggle(); store.update(c)
+                    }
+                    Text(L("note.followLinks")).font(.scaled(size: 12.5)).foregroundStyle(theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else if hasChildren {
                 // Include-descendants switch
                 HStack(alignment: .top, spacing: 10) {
                     ComposerSwitch(on: item.recurse, tint: accent) {

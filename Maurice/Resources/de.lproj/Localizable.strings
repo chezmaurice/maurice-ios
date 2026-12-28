@@ -182,6 +182,7 @@
 "note.tree.reset" = "zurücksetzen (%d)";
 "note.quiet.descendantsOff" = "Unterpunkte aus — nur diese Notiz kommt in den Kontext";
 "note.quiet.leaf" = "eine Endnotiz — nichts zum Auffächern";
+"note.followLinks" = "Auch Notizen übernehmen, die ich später damit verknüpfe";
 "note.tree.included" = "einbezogen";
 "note.tree.excluded" = "ausgeschlossen";
 "note.tree.moc" = "MOC";
@@ -1614,8 +1615,14 @@
 "project.name.hint" = "Den Umzug vorbereiten";
 "project.instructions" = "Was Maurice wissen soll";
 "project.instructions.hint" = "Optional. Fakten und Regeln, die er nicht erraten kann: Daten, Namen, Gewohnheiten.";
-"project.documents" = "Dokumente";
-"project.documents.hint" = "Notizen, Bücher, Dateien und Unterhaltungen, die Maurice in jeder Unterhaltung des Projekts zur Hand hat.";
+"project.documents" = "Quellen";
+"project.documents.hint" = "Notizen, Bücher, Dateien und Unterhaltungen, die Maurice in jeder Unterhaltung des Projekts zur Hand hat. Eine Notiz, die Sie mit einer seiner Notizen verknüpfen, kommt von selbst hinzu.";
+"project.sources.notes" = "%d Notizen";
+"project.sources.arrived" = "Über einen Link hinzugekommen: %@";
+"project.sources.held" = "Verknüpft, aber zu lang, um von selbst hinzuzukommen: %@";
+"project.sources.take" = "Auch diese laden";
+"project.sources.choose" = "Quellen wählen";
+"project.sources.change" = "Quellen ändern";
 "project.conversations" = "Unterhaltungen";
 "project.conversations.empty" = "Noch keine Unterhaltungen. Um eine hier einzuordnen, halten Sie sie in der Liste gedrückt.";
 "project.conversations_count" = "Unterhaltungen: %d";
@@ -1633,7 +1640,7 @@
 "project.failed" = "Das hat nicht geklappt. Prüfen Sie die Verbindung und versuchen Sie es erneut.";
 "project.sidebar.open" = "geöffnet";
 "project.sidebar.closed" = "geschlossen";
-"project.sidebar.page" = "Dokumente und Einstellungen";
+"project.sidebar.page" = "Quellen und Einstellungen";
 "project.sidebar.more" = "Mehr anzeigen";
 "project.sidebar.empty" = "Noch keine Unterhaltung";
 "project.teach" = "Was Maurice hier gelernt hat";

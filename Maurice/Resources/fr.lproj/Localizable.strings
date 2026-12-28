@@ -182,6 +182,7 @@
 "note.tree.reset" = "réinitialiser (%d)";
 "note.quiet.descendantsOff" = "descendantes désactivées — seule cette note entre dans le contexte";
 "note.quiet.leaf" = "une note feuille — rien à déployer";
+"note.followLinks" = "Prendre aussi les notes que j’y lierai plus tard";
 "note.tree.included" = "incluse";
 "note.tree.excluded" = "exclue";
 "note.tree.moc" = "moc";
@@ -1614,8 +1615,14 @@
 "project.name.hint" = "Préparer le déménagement";
 "project.instructions" = "Ce que Maurice doit savoir";
 "project.instructions.hint" = "Facultatif. Des faits et des règles qu’il ne peut pas deviner : dates, noms, habitudes.";
-"project.documents" = "Documents";
-"project.documents.hint" = "Notes, livres, fichiers et conversations que Maurice garde avec lui dans chaque conversation du projet.";
+"project.documents" = "Sources";
+"project.documents.hint" = "Notes, livres, fichiers et conversations que Maurice garde avec lui dans chaque conversation du projet. Une note que vous liez à l’une de ses notes y entre d’elle-même.";
+"project.sources.notes" = "%d notes";
+"project.sources.arrived" = "Entrées par un lien : %@";
+"project.sources.held" = "Liées, mais trop longues pour entrer d’elles-mêmes : %@";
+"project.sources.take" = "Les charger aussi";
+"project.sources.choose" = "Choisir des sources";
+"project.sources.change" = "Modifier les sources";
 "project.conversations" = "Conversations";
 "project.conversations.empty" = "Aucune conversation pour l’instant. Pour en ranger une ici, appuyez longuement dessus dans la liste.";
 "project.conversations_count" = "Conversations : %d";
@@ -1633,7 +1640,7 @@
 "project.failed" = "Cela n’a pas fonctionné. Vérifiez la connexion et réessayez.";
 "project.sidebar.open" = "ouvert";
 "project.sidebar.closed" = "fermé";
-"project.sidebar.page" = "Documents et réglages";
+"project.sidebar.page" = "Sources et réglages";
 "project.sidebar.more" = "Afficher plus";
 "project.sidebar.empty" = "Pas encore de conversation";
 "project.teach" = "Ce que Maurice sait y faire";

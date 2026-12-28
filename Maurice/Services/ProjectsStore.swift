@@ -254,12 +254,21 @@ final class ProjectsStore {
     }
 
     /// Create or save. Nil when the server refused it or could not be reached.
-    func save(_ p: Project, context: [TrayItem]) async -> Project? {
-        let body: [String: Any] = ["name": p.name.trimmingCharacters(in: .whitespacesAndNewlines),
-                                   "goal": p.goal, "instructions": p.instructions,
-                                   "context": context.map { $0.payload() }]
+    /// `context` nil: its sources are left as they are.
+    func save(_ p: Project, context: [TrayItem]?) async -> Project? {
+        var body: [String: Any] = ["name": p.name.trimmingCharacters(in: .whitespacesAndNewlines),
+                                   "goal": p.goal, "instructions": p.instructions]
+        if let context { body["context"] = context.map { $0.payload() } }
         let (status, json) = await request(p.rawId == nil ? "POST" : "PATCH",
                                            "/api/projects" + (p.rawId.map { "/\($0)" } ?? ""), body: body)
+        return await settled(status, json)
+    }
+
+    /// The member takes the project's sources as they are now, with the notes
+    /// that were too long to come in by themselves.
+    func takeSources(of p: Project) async -> Project? {
+        guard let id = p.rawId else { return nil }
+        let (status, json) = await request("PATCH", "/api/projects/\(id)", body: ["context": p.contextItems.map { $0.payload() }])
         return await settled(status, json)
     }
 
