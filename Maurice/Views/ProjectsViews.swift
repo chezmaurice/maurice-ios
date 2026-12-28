@@ -182,6 +182,11 @@ private struct ProjectSidebarRow: View {
                         if !project.mine || project.people?.contains(where: \.isIn) == true {
                             Image(systemName: "person.2").font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
                         }
+                        if project.waiting || project.developingUntil != nil {
+                            Image(systemName: project.waiting ? "exclamationmark.circle" : "hammer").font(.scaled(size: 11, weight: .medium))
+                                .foregroundStyle((session.activeDeviceUser?.color ?? .blue).legible(onDark: theme.isDark))
+                                .accessibilityLabel(session.localized(project.waiting ? "project.version.new" : "project.dev"))
+                        }
                         Image(systemName: "chevron.down").font(.scaled(size: 8, weight: .semibold)).foregroundStyle(theme.inkMute)
                             .rotationEffect(.degrees(open ? 0 : -90))
                         Spacer(minLength: 0)
@@ -393,7 +398,10 @@ struct ProjectPage: View {
     @State private var conversations: [ProjectConversation]?
     @State private var taught: [ProjectAction] = []
     @State private var reading: ProjectAction?
+    @State private var version: ProjectVersion?
+    @State private var note = ""
     @State private var approving = false
+    @State private var forgetting: ProjectVersion.Gone?
     /// Why the yes was not taken.
     @State private var moved: String?
     @State private var editing = false
@@ -434,6 +442,8 @@ struct ProjectPage: View {
                 .fixedSize(horizontal: false, vertical: true)
 
                 actions
+                if let until = project.developingUntil.flatMap(parseServerDate) { developingBanner(until) }
+                if let news = version?.waiting { block("project.version.new") { newsRows(news) } }
                 if failed {
                     Text(session.localized("project.failed")).font(.scaled(size: 12)).foregroundStyle(.red)
                 }
@@ -446,7 +456,7 @@ struct ProjectPage: View {
                 }
                 if project.knowsFolder, project.state != .proposed { block("project.folder") { folderRows } }
                 if let people = project.people, project.mine, project.state == .active, project.folder != nil { block("project.share.people") { peopleRows(people) } }
-                if !taught.isEmpty { block("project.teach") { taughtRows } }
+                if !taught.isEmpty || version?.pending != nil { block("project.teach") { taughtRows } }
                 if !project.contextItems.isEmpty {
                     block("project.documents") {
                         ForEach(project.contextItems) { item in
@@ -509,6 +519,12 @@ struct ProjectPage: View {
             }
             Button(session.localized("common.cancel"), role: .cancel) {}
         } message: { Text(session.localized("project.leave.message")) }
+        .alert(forgetting?.name ?? "", isPresented: Binding(get: { forgetting != nil }, set: { if !$0 { forgetting = nil } }), presenting: forgetting) { g in
+            Button(session.localized("project.gone.erase"), role: .destructive) {
+                act { if let id = project.rawId, await store.eraseNotes(of: g.id, in: id) { await reload() } else { failed = true } }
+            }
+            Button(session.localized("common.cancel"), role: .cancel) {}
+        } message: { _ in Text(session.localized("project.gone.message")) }
         .sheet(item: $reading) { a in
             ProjectActionSheet(action: a).environment(\.mauriceTheme, theme)
         }
@@ -575,6 +591,14 @@ struct ProjectPage: View {
                 if !p.isIn { Text(session.localized("project.share.waiting")).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft) }
             }
         }
+        ForEach(version?.gone ?? []) { g in
+            VStack(alignment: .leading, spacing: 3) {
+                Text(g.name).font(.scaled(size: 15)).foregroundStyle(theme.inkSoft)
+                Text(session.localized(g.agreed ? "project.gone" : "project.gone.paused")).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                link("project.gone.erase", icon: "eraser") { forgetting = g }
+            }
+        }
         link(people.isEmpty ? "project.share" : "project.share.change", icon: "person.crop.circle.badge.plus") { sharing = true }
     }
 
@@ -591,21 +615,59 @@ struct ProjectPage: View {
         }
     }
 
-    /// Those that wait first, with one yes for them all; then those that run.
+    private func developingBanner(_ until: Date) -> some View {
+        Label(session.localized("project.dev.until", until.formatted(date: .omitted, time: .shortened)), systemImage: "hammer")
+            .font(.scaled(size: 13, weight: .medium)).foregroundStyle(accent.legible(onDark: theme.isDark))
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .background(RoundedRectangle(cornerRadius: 10).fill(accent.opacity(0.14)))
+    }
+
+    /// What waits for the member's yes, and the yes.
+    @ViewBuilder private func newsRows(_ n: ProjectNews) -> some View {
+        ProjectNewsView(news: n, owner: project.owner ?? "")
+        if let moved { Text(session.localized(moved)).font(.scaled(size: 13)).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
+        yes("project.version.accept") { id in await store.accept(n.number, of: id) }
+    }
+
+    private func yes(_ key: String, _ say: @escaping (String) async -> ProjectsStore.Said) -> some View {
+        Button {
+            guard let id = project.rawId, !approving else { return }
+            approving = true; moved = nil
+            Task {
+                defer { approving = false }
+                switch await say(id) {
+                case .done: note = ""; await reload()
+                case .failed: moved = "project.failed"
+                // Shown as it is now, for the yes to be to that.
+                case .changed: await reload(); moved = "project.teach.moved"
+                }
+            }
+        } label: {
+            Text(session.localized(key))
+                .font(.scaled(size: 14, weight: .semibold)).foregroundStyle(.white)
+                .padding(.horizontal, 18).padding(.vertical, 10)
+                .background(Capsule().fill(accent.opacity(approving ? 0.4 : 1)))
+        }
+        .buttonStyle(.plain).disabled(approving).padding(.vertical, 6)
+    }
+
+    /// Those that changed first, with what publishes them all; then the others.
     @ViewBuilder private var taughtRows: some View {
         let waiting = taught.filter(\.waits)
         Text(project.owner.map { session.localized("project.teach.what_shared", $0) } ?? session.localized("project.teach.what")).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
             .fixedSize(horizontal: false, vertical: true)
         ForEach(waiting) { taughtRow($0) }
-        if !waiting.isEmpty {
-            if let moved { Text(session.localized(moved)).font(.scaled(size: 13)).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
-            Button { approve(waiting) } label: {
-                Text(session.localized(waiting.count == taught.count ? "project.teach.approve" : "project.teach.approve_changes"))
-                    .font(.scaled(size: 14, weight: .semibold)).foregroundStyle(.white)
-                    .padding(.horizontal, 18).padding(.vertical, 10)
-                    .background(Capsule().fill(accent.opacity(approving ? 0.4 : 1)))
+        if let pending = version?.pending {
+            ForEach(pending.removed, id: \.self) { Text(session.localized("project.version.removed", $0)).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft) }
+            if pending.instructions { Text(session.localized("project.version.words")).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft).fixedSize(horizontal: false, vertical: true) }
+            if version?.shared == true {
+                TextField(session.localized("project.version.note"), text: $note, axis: .vertical).lineLimit(1...4)
+                    .textFieldStyle(.plain).font(.scaled(size: 14)).foregroundStyle(theme.ink)
+                    .padding(10).background(RoundedRectangle(cornerRadius: 10).strokeBorder(theme.ruleHard, lineWidth: 0.5))
             }
-            .buttonStyle(.plain).disabled(approving).padding(.vertical, 6)
+            if let moved { Text(session.localized(moved)).font(.scaled(size: 13)).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
+            yes("project.version.publish") { id in await store.publish(pending.hash, note: String(note.prefix(1_000)), of: id) }
         }
         ForEach(taught.filter { !$0.waits }) { taughtRow($0) }
         if let everywhere = project.actionsEverywhere {
@@ -618,6 +680,18 @@ struct ProjectPage: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(session.localized("project.teach.everywhere")).font(.scaled(size: 15)).foregroundStyle(theme.ink)
                     Text(session.localized("project.teach.everywhere_note")).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .tint(accent).disabled(busy).padding(.top, 6)
+        }
+        if project.mine, version != nil {
+            Toggle(isOn: Binding(get: { project.developingUntil != nil }, set: { on in
+                act { if let saved = await store.setDeveloping(on, of: project) { project = saved } else { failed = true } }
+            })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(session.localized("project.dev")).font(.scaled(size: 15)).foregroundStyle(theme.ink)
+                    Text(session.localized(version?.shared == true ? "project.dev.note_shared" : "project.dev.note")).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft)
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
@@ -646,20 +720,6 @@ struct ProjectPage: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-    }
-
-    private func approve(_ shown: [ProjectAction]) {
-        guard let id = project.rawId, !approving else { return }
-        approving = true; moved = nil
-        Task {
-            defer { approving = false }
-            switch await store.approve(shown, of: id) {
-            case .done: await reload()
-            case .failed: moved = "project.failed"
-            // Shown as they are now, for the yes to be to that.
-            case .changed: await reload(); moved = "project.teach.moved"
-            }
-        }
     }
 
     private func link(_ key: String, icon: String, action: @escaping () -> Void) -> some View {
@@ -721,6 +781,7 @@ struct ProjectPage: View {
         async let known = store.actions(of: id)
         conversations = await store.conversations(of: id) ?? conversations ?? []
         if let known = await known { taught = known }
+        version = await store.version(of: id)
         await store.load()
         refresh()
         if project.people?.isEmpty == false || !project.mine { changes = await store.changes(of: id) }
@@ -875,6 +936,7 @@ private struct ProjectInvitationSheet: View {
                     Text(invitation.name).font(.scaled(size: 24, design: .serif)).foregroundStyle(theme.ink)
                     Label(session.localized("library.shared_by", invitation.from), systemImage: "person.2").font(.scaled(size: 14)).foregroundStyle(theme.inkSoft)
                     Text(session.localized("project.invitation.text")).font(.scaled(size: 15)).foregroundStyle(theme.ink)
+                    if let news = invitation.version { ProjectNewsView(news: news, owner: invitation.from) }
                     if let wrong { Text(session.localized(wrong)).font(.scaled(size: 14)).foregroundStyle(.red) }
                     HStack(spacing: 10) {
                         Button { answer(true) } label: {
@@ -918,15 +980,72 @@ private struct ProjectInvitationSheet: View {
     }
 }
 
-// MARK: - An action, and the member's yes to it
+// MARK: - What a version brings
 
-/// What an action says it does, what it would be allowed, and all it holds:
-/// the very text the yes is given to.
+/// The owner's words as theirs, and apart from them what Maurice himself sees:
+/// whoever writes a program is not the one to be believed about what changed in it.
+private struct ProjectNewsView: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
+    let news: ProjectNews
+    let owner: String
+    @State private var reading: ProjectAction?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if !news.first { line("project.version.waits") }
+            ForEach(news.notes, id: \.number) { n in
+                VStack(alignment: .leading, spacing: 3) {
+                    heading(session.localized("project.version.says", owner))
+                    Text(n.note).font(.scaled(size: 15, design: .serif)).italic().foregroundStyle(theme.ink)
+                }
+                .padding(.leading, 10)
+                .overlay(alignment: .leading) { Rectangle().fill(theme.ruleHard).frame(width: 2) }
+            }
+            heading(session.localized(news.first ? "project.version.holds" : "project.version.seen"))
+            ForEach(news.actions.filter { news.added.contains($0.name) || news.changed.contains($0.name) }) { a in
+                Button { reading = a } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(news.first ? a.name : session.localized(news.added.contains(a.name) ? "project.version.added" : "project.version.changed", a.name)).font(.scaled(size: 14)).foregroundStyle(theme.ink)
+                            Text(a.description).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft).lineLimit(2)
+                        }
+                        .multilineTextAlignment(.leading)
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.right").font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityElement(children: .combine)
+            }
+            ForEach(news.removed, id: \.self) { Text(session.localized("project.version.removed", $0)).font(.scaled(size: 14)).foregroundStyle(theme.ink) }
+            if news.instructions {
+                if news.words.isEmpty { line("project.version.words") } else {
+                    DisclosureGroup {
+                        Text(news.words).font(.scaled(size: 13)).foregroundStyle(theme.ink).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4)
+                    } label: { Text(session.localized(news.first ? "project.instructions" : "project.version.words")).font(.scaled(size: 14)).foregroundStyle(theme.ink) }
+                    .tint(theme.inkSoft)
+                }
+            }
+            if news.first, news.actions.isEmpty, !news.instructions { line("project.version.nothing") }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .sheet(item: $reading) { ProjectActionSheet(action: $0, showsState: false).environment(\.mauriceTheme, theme) }
+    }
+
+    private func heading(_ text: String) -> some View { Text(text).font(.scaled(size: 12, weight: .medium)).foregroundStyle(theme.inkMute) }
+    private func line(_ key: String) -> some View { Text(session.localized(key)).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft) }
+}
+
+// MARK: - An action, and all it holds
+
+/// What an action says it does, and all it holds: the very text that runs.
 private struct ProjectActionSheet: View {
     @Environment(SessionStore.self) private var session
     @Environment(\.mauriceTheme) private var theme
     @Environment(\.dismiss) private var dismiss
     let action: ProjectAction
+    var showsState = true
 
     var body: some View {
         NavigationStack {
@@ -934,8 +1053,10 @@ private struct ProjectActionSheet: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Text(action.name).font(.scaled(size: 24, design: .serif)).foregroundStyle(theme.ink)
                     Text(action.description).font(.scaled(size: 15)).foregroundStyle(theme.ink)
-                    Label(session.localized("project.teach.\(action.approved)"), systemImage: action.waits ? "exclamationmark.circle" : "checkmark.circle")
-                        .font(.scaled(size: 14)).foregroundStyle(theme.inkSoft)
+                    if showsState {
+                        Label(session.localized("project.teach.\(action.approved)"), systemImage: action.waits ? "exclamationmark.circle" : "checkmark.circle")
+                            .font(.scaled(size: 14)).foregroundStyle(theme.inkSoft)
+                    }
                     Text(session.localized("project.teach.files"))
                         .font(.scaled(size: 10, design: .monospaced)).tracking(1.1).textCase(.uppercase).foregroundStyle(theme.inkMute)
                     ForEach(action.files) { f in

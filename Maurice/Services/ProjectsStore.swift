@@ -32,6 +32,11 @@ struct Project: Identifiable, Equatable {
     /// The others it is shared with. Nil for a server that shares no project.
     var people: [ProjectPerson]?
     var mine: Bool { owner == nil }
+    /// Someone else's, whose latest version waits for the member's yes: none
+    /// of its actions runs for them until then.
+    var waiting = false
+    /// Its owner's own turns run its files as they are, until then (UTC).
+    var developingUntil: String?
     /// Server time (UTC), parsed with `parseServerDate`.
     var lastActivity: String?
 
@@ -51,6 +56,7 @@ struct Project: Identifiable, Equatable {
                            guard let id = x["id"] as? String, let name = x["name"] as? String, let state = x["state"] as? String else { return nil }
                            return ProjectPerson(id: id, name: name, state: state)
                        },
+                       waiting: d["waiting"] as? Bool ?? false, developingUntil: d["developing_until"] as? String,
                        lastActivity: d["last_activity"] as? String)
     }
 }
@@ -60,7 +66,28 @@ struct ProjectPerson: Decodable, Equatable, Identifiable {
     var isIn: Bool { state == "in" }
 }
 /// A project someone shares with the member, who has not answered yet.
-struct ProjectInvitation: Decodable, Equatable, Identifiable { let id: String; let name: String; let from: String; let files: Int }
+struct ProjectInvitation: Decodable, Equatable, Identifiable { let id: String; let name: String; let from: String; let files: Int; let version: ProjectNews? }
+
+/// What a version of a project brings, for whoever is to say yes to it: the
+/// owner's words (`notes`), and what the server itself sees has changed.
+struct ProjectNews: Decodable, Equatable {
+    struct Note: Decodable, Equatable { let number: Int; let note: String }
+    let number: Int; let first: Bool
+    let added: [String]; let changed: [String]; let removed: [String]; let instructions: Bool
+    let notes: [Note]
+    let goal: String; let instructions_text: String
+    let actions: [ProjectAction]
+    var words: String { [goal, instructions_text].filter { !$0.isEmpty }.joined(separator: "\n\n") }
+}
+/// Where a project is with its versions. `pending` and `gone` are its owner's
+/// to see, `waiting` everybody else's.
+struct ProjectVersion: Decodable, Equatable {
+    struct Published: Decodable, Equatable { let number: Int; let published_at: String }
+    struct Pending: Decodable, Equatable { let hash: String; let added: [String]; let changed: [String]; let removed: [String]; let instructions: Bool }
+    /// Someone who left, and whose notes are there still.
+    struct Gone: Decodable, Equatable, Identifiable { let id: String; let name: String; let agreed: Bool }
+    let version: Published?; let pending: Pending?; let waiting: ProjectNews?; let shared: Bool; let gone: [Gone]
+}
 /// Who had an action of a shared project keep or write something.
 struct ProjectChange: Decodable, Equatable { let who: String; let action: String; let at: String }
 
@@ -113,8 +140,8 @@ struct ProjectGathering: Decodable, Equatable {
 }
 struct ProjectGathered: Decodable { let moved: Int; let files: Int; let left: [String]; let batch: String? }
 
-/// Something the project's folder teaches Maurice to do. It runs only as the
-/// member approved it; `hash` is what it holds, as it is shown here.
+/// Something the project's folder teaches Maurice to do. It runs as it was
+/// published; `hash` is what it holds, as it is shown here.
 struct ProjectAction: Decodable, Equatable, Identifiable {
     struct File: Decodable, Equatable, Identifiable { let name: String; let text: String; var id: String { name } }
     let id: String; let name: String; let description: String; let hash: String
@@ -198,11 +225,28 @@ final class ProjectsStore {
         return try? JSONDecoder().decode(Answer.self, from: d).actions
     }
 
-    enum Approval { case done, changed, failed }
-    /// The member's yes to the actions as they were shown to them, all at once, and to nothing else.
-    func approve(_ shown: [ProjectAction], of id: String) async -> Approval {
-        let (status, _) = await request("PUT", "/api/projects/\(id)/approvals", body: ["actions": shown.map { ["id": $0.id, "hash": $0.hash] }])
-        return (200..<300).contains(status) ? .done : status == 409 ? .changed : .failed
+    /// Nil for a server whose projects have no versions.
+    func version(of id: String) async -> ProjectVersion? { await read("/api/projects/\(id)/version") }
+
+    enum Said { case done, changed, failed }
+    /// The project as it was shown to its owner, whole, and nothing else.
+    func publish(_ hash: String, note: String, of id: String) async -> Said {
+        await said(request("POST", "/api/projects/\(id)/version", body: ["hash": hash, "note": note]))
+    }
+    /// The member's yes to the version they were shown.
+    func accept(_ number: Int, of id: String) async -> Said {
+        await said(request("POST", "/api/projects/\(id)/version/accept", body: ["number": number]))
+    }
+    private func said(_ answer: (Int, Any?)) -> Said { (200..<300).contains(answer.0) ? .done : answer.0 == 409 ? .changed : .failed }
+
+    func setDeveloping(_ on: Bool, of p: Project) async -> Project? {
+        guard let id = p.rawId else { return nil }
+        let (status, json) = await request("PUT", "/api/projects/\(id)/developing", body: ["on": on])
+        return await settled(status, json)
+    }
+    /// The notes of someone who left, out of the project and its copies.
+    func eraseNotes(of member: String, in id: String) async -> Bool {
+        (200..<300).contains(await request("DELETE", "/api/projects/\(id)/people/\(member)/notes").0)
     }
 
     /// Create or save. Nil when the server refused it or could not be reached.
@@ -245,7 +289,7 @@ final class ProjectsStore {
     }
     enum Answered { case done(Project?), provider, failed }
     func answer(_ i: ProjectInvitation, accept: Bool) async -> Answered {
-        let (status, json) = await request("POST", "/api/projects/invitations/\(i.id)", body: ["accept": accept])
+        let (status, json) = await request("POST", "/api/projects/invitations/\(i.id)", body: accept ? ["accept": true, "version": i.version?.number ?? 0] : ["accept": false])
         await load()
         if status == 409 { return .provider }
         guard (200..<300).contains(status) else { return .failed }
