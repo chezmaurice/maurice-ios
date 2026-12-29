@@ -121,10 +121,10 @@ struct SidebarView: View {
                             if gardensExpanded {
                                 VStack(spacing: 1) {
                                     ForEach(gardens.gardens) { g in
-                                        GardenRow(garden: g, active: gardens.openGardenId == g.id) {
+                                        GardenRow(garden: g, active: gardens.openGardenId == g.id, onOpen: {
                                             gardens.openGardenId = g.id
                                             activate()
-                                        }
+                                        }, onShow: activate)
                                     }
                                 }
                                 .padding(.horizontal, 10)
@@ -739,7 +739,9 @@ struct ServerGarden: Decodable, Identifiable {
 }
 
 private struct GardensResponse: Decodable { let gardens: [ServerGarden]; let can_write: Bool? }
-private struct NewNoteRequest: Encodable { let title: String; let text: String; let with: [String] }
+private struct NewNoteRequest: Encodable { let title: String; let text: String; let with: [String]; let can_write: Bool }
+private struct ShareRequest: Encodable { let member_id: String; let can_write: Bool }
+private struct NoteSaveRequest: Encodable { let title: String; let text: String; let base: String }
 private struct NewNoteResponse: Decodable { struct Note: Decodable { let id: String }; let note: Note }
 private struct GardenOk: Decodable { let ok: Bool }
 private struct GardenTokenRequest: Encodable { let rotate: Bool }
@@ -751,6 +753,8 @@ struct NoteAccessMember: Decodable, Identifiable {
     let avatar_color: String
     let avatar_url: String?
     let tends: Bool
+    /// Absent from a server that knows only reading.
+    let can_write: Bool?
     let is_owner: Bool
     let is_self: Bool
     var id: String { member_id }
@@ -773,7 +777,15 @@ final class GardensStore {
     /// The set a new note is being written in; its sheet is up while set.
     var writingIn: ServerGarden?
     /// Which garden's tool page fills the main pane (nil → the chat).
-    var openGardenId: String? = nil
+    var openGardenId: String? = nil {
+        // Whatever goes elsewhere leaves the note too.
+        didSet { if openNote != nil { openNote = nil } }
+    }
+    /// The note that fills the main pane, over its set's page when it was
+    /// opened from there.
+    var openNote: ServerGardenNote?
+    /// Changes begun and not saved, by note.
+    var drafts: [String: NoteDraft] = [:]
 
     init(session: SessionStore) { self.session = session }
 
@@ -781,7 +793,15 @@ final class GardensStore {
 
     private var api: APIClient? { session.serverURL.map { APIClient(baseURL: $0) } }
 
+    /// Whose notes these are. On a device several people use, the next one
+    /// finds neither the page the other left open nor what they were typing.
+    private var holder: String?
+
     func load() async {
+        if let me = session.activeUserId, me != holder {
+            if holder != nil { gardens = []; drafts = [:]; openGardenId = nil }
+            holder = me
+        }
         guard let api, let t = session.tokenForActiveUser else { return }
         if let resp: GardensResponse = try? await api.get("/api/v1/gardens", token: t) {
             gardens = resp.gardens
@@ -813,33 +833,56 @@ final class GardensStore {
         return try? await api.get("/api/v1/gardens/note/\(n.owner_id)/\(n.slug)/access", token: t)
     }
 
-    func share(_ n: ServerGardenNote, with memberId: String) async {
-        guard let api, let t = session.tokenForActiveUser else { return }
-        let _: GardenOk? = try? await api.post(
-            "/api/v1/gardens/note/\(n.owner_id)/\(n.slug)/share",
-            body: ["member_id": memberId], token: t)
+    private func path(_ n: ServerGardenNote) -> String { "/api/v1/gardens/note/\(n.owner_id)/\(n.slug)" }
+
+    /// A tap on a note: in the app when it is one, in the browser for a fiche
+    /// or a card, and with a server that does not hand its text over.
+    func open(_ n: ServerGardenNote) {
+        if n.isNote, canWrite { openNote = n } else { browseNote(n) }
+    }
+
+    /// The note a `[[link]]` in `from` names: among its owner's first.
+    func linked(_ slug: String, from: ServerGardenNote) -> ServerGardenNote? {
+        let all = gardens.flatMap(\.notes).filter { $0.slug == slug }
+        return all.first { $0.owner_id == from.owner_id && $0.isNote } ?? all.first { $0.owner_id == from.owner_id } ?? all.first
+    }
+
+    func read(_ n: ServerGardenNote) async -> Result<NoteResponse, Error> {
+        guard let api, let t = session.tokenForActiveUser else { return .failure(APIError.requestFailed) }
+        do { return .success(try await api.get(path(n), token: t)) } catch { return .failure(error) }
+    }
+
+    func save(_ n: ServerGardenNote, draft: NoteDraft) async throws -> NoteResponse {
+        guard let api, let t = session.tokenForActiveUser else { throw APIError.requestFailed }
+        return try await api.put(path(n), body: NoteSaveRequest(title: draft.title, text: draft.text, base: draft.base), token: t)
+    }
+
+    /// The owner brings someone in, or changes what they may do.
+    func share(_ n: ServerGardenNote, with memberId: String, writes: Bool) async -> Bool {
+        guard let api, let t = session.tokenForActiveUser else { return false }
+        let done: GardenOk? = try? await api.post(path(n) + "/share", body: ShareRequest(member_id: memberId, can_write: writes), token: t)
         await load()
+        return done != nil
     }
 
     /// A note written by hand, in one's own garden, read by the people of `g`
     /// from the start. False when the server did not take it.
-    func write(title: String, text: String, in g: ServerGarden) async -> Bool {
+    func write(title: String, text: String, in g: ServerGarden, writable: Bool) async -> Bool {
         guard let api, let t = session.tokenForActiveUser else { return false }
         let with = g.mine ? [] : g.members.map(\.member_id).filter { $0 != session.activeUserId }
         guard let _: NewNoteResponse = try? await api.post(
-            "/api/v1/gardens/notes", body: NewNoteRequest(title: title, text: text, with: with), token: t) else { return false }
+            "/api/v1/gardens/notes", body: NewNoteRequest(title: title, text: text, with: with, can_write: writable), token: t) else { return false }
         await load()
         return true
     }
 
     /// The owner takes someone out of a note's audience. Nobody else can: the
     /// server answers 403 `not_owner`.
-    func unshare(_ n: ServerGardenNote, from memberId: String) async {
-        guard let api, let t = session.tokenForActiveUser else { return }
-        let _: GardenOk? = try? await api.post(
-            "/api/v1/gardens/note/\(n.owner_id)/\(n.slug)/unshare",
-            body: ["member_id": memberId], token: t)
+    func unshare(_ n: ServerGardenNote, from memberId: String) async -> Bool {
+        guard let api, let t = session.tokenForActiveUser else { return false }
+        let done: GardenOk? = try? await api.post(path(n) + "/unshare", body: ["member_id": memberId], token: t)
         await load()
+        return done != nil
     }
 
     func leave(_ n: ServerGardenNote) async {
@@ -860,7 +903,12 @@ final class GardensStore {
         if householdSize > 2 && g.members.count >= householdSize {
             return session.localized("gardens.whole_house")
         }
-        guard let last = others.last else { return session.localized("gardens.mine") }
+        return others.isEmpty ? session.localized("gardens.mine") : label(among: others)
+    }
+
+    /// "With Livia", "With Livia and Noor", "With Livia, Noor and 2 others".
+    func label(among others: [String]) -> String {
+        guard let last = others.last else { return "" }
         // Past three, the line would not hold them.
         if others.count > 3 {
             return session.localized("gardens.with_more", others.prefix(2).joined(separator: ", "), others.count - 2)
@@ -1143,6 +1191,8 @@ private struct GardenRow: View {
     let garden: ServerGarden
     let active: Bool
     let onOpen: () -> Void
+    /// Brings the main pane forward, on a phone.
+    let onShow: () -> Void
     /// The sets unfolded on their notes, by id, across launches.
     @AppStorage("maurice.sidebar.gardens.open") private var openIds = ""
     @State private var shown = Self.first
@@ -1171,12 +1221,8 @@ private struct GardenRow: View {
         }
         .onChange(of: open) { if !open { shown = Self.first } }
         .sheet(item: $accessNote) { note in
-            NoteAccessSheet(note: note, garden: garden)
+            NoteAccessSheet(note: note)
                 .environment(session).environment(gardens).environment(\.mauriceTheme, theme)
-                #if os(iOS)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-                #endif
         }
     }
 
@@ -1189,8 +1235,12 @@ private struct GardenRow: View {
                 .padding(.horizontal, 10)
         }
         ForEach(all.prefix(shown)) { n in
-            SidebarChildRow(text: n.title) { gardens.browseNote(n) }
-                .noteMenu(n) { accessNote = n }
+            SidebarChildRow(text: n.title, here: gardens.openNote?.id == n.id) {
+                gardens.openGardenId = nil
+                gardens.open(n)
+                if gardens.openNote != nil { onShow() }
+            }
+            .noteMenu(n) { accessNote = n }
         }
         if all.count > shown {
             SidebarChildRow(text: session.localized("project.sidebar.more"), ink: theme.inkMute) {
@@ -1207,7 +1257,7 @@ private struct GardenRow: View {
 }
 
 private extension View {
-    /// A long press (a right click) on a note: open it, or choose who reads it.
+    /// A long press (a right click) on a note: who reads it, or the browser.
     /// Fiches and cards are their owner's own.
     func noteMenu(_ note: ServerGardenNote, onAccess: @escaping () -> Void) -> some View {
         modifier(NoteMenu(note: note, onAccess: onAccess))
@@ -1222,10 +1272,10 @@ private struct NoteMenu: ViewModifier {
 
     func body(content: Content) -> some View {
         content.contextMenu {
-            Button { gardens.browseNote(note) } label: { Label(session.localized("gardens.open_note"), systemImage: "doc.text") }
             if note.isNote {
-                Button(action: onAccess) { Label(session.localized("gardens.note_access"), systemImage: "person.badge.plus") }
+                Button(action: onAccess) { Label(session.localized(note.owner_id == session.activeUserId ? "note.share_menu" : "gardens.note_access"), systemImage: "person.badge.plus") }
             }
+            Button { gardens.browseNote(note) } label: { Label(session.localized("note.browser"), systemImage: "safari") }
         }
     }
 }
@@ -1239,6 +1289,7 @@ struct NewNoteSheet: View {
     let garden: ServerGarden
     @State private var title = ""
     @State private var text = ""
+    @State private var writable = false
     @State private var saving = false
     @State private var failed = false
     @State private var confirmDrop = false
@@ -1290,6 +1341,13 @@ struct NewNoteSheet: View {
                         }
                     }
                     .padding(.horizontal, 15).padding(.top, 8)
+                if !garden.mine {
+                    Toggle(session.localized("note.others_write"), isOn: $writable)
+                        .toggleStyle(.switch).tint(Color(hex: "3d8b5a"))
+                        .font(.scaled(size: 15)).foregroundStyle(theme.ink)
+                        .padding(.horizontal, 20).padding(.vertical, 10)
+                        .overlay(alignment: .top) { Rectangle().fill(theme.rule).frame(height: 0.5) }
+                }
                 if failed {
                     Text(session.localized("gardens.new_note.failed"))
                         .font(.scaled(size: 13)).foregroundStyle(Color(hex: "b3382c").legible(onDark: theme.isDark))
@@ -1326,7 +1384,7 @@ struct NewNoteSheet: View {
         saving = true
         failed = false
         Task {
-            let ok = await gardens.write(title: title, text: text, in: garden)
+            let ok = await gardens.write(title: title, text: text, in: garden, writable: writable)
             saving = false
             if ok { dismiss() } else { failed = true }
         }
@@ -1481,14 +1539,8 @@ struct GardenPageView: View {
         #endif
         .task { await loadWebThemes() }
         .sheet(item: $accessNote) { note in
-            NoteAccessSheet(note: note, garden: garden)
-                .environment(session)
-                .environment(gardens)
-                .environment(\.mauriceTheme, theme)
-                #if os(iOS)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-                #endif
+            NoteAccessSheet(note: note)
+                .environment(session).environment(gardens).environment(\.mauriceTheme, theme)
         }
     }
 
@@ -1834,7 +1886,7 @@ private struct GardenNoteRow: View {
     #endif
 
     var body: some View {
-        Button { gardens.browseNote(note) } label: {
+        Button { gardens.open(note) } label: {
             HStack(spacing: 11) {
                 // The leaf marks a note. A fiche and a card get their own glyph:
                 // in one mixed list, what a row IS matters more than its title.
@@ -1893,211 +1945,10 @@ private struct GardenNoteRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(session.localized("gardens.browse_note"))
         .noteMenu(note, onAccess: onAccess)
         .overlay(alignment: .bottom) {
             if !last {
                 Rectangle().fill(theme.rule).frame(height: 0.5).padding(.leading, 14)
-            }
-        }
-    }
-}
-
-// MARK: - Note access (the person on a note's line, or a long press: its owner shares it and takes people out; the others remove themselves)
-
-private struct NoteAccessSheet: View {
-    @Environment(SessionStore.self) private var session
-    @Environment(GardensStore.self) private var gardens
-    @Environment(\.mauriceTheme) private var theme
-    @Environment(\.dismiss) private var dismiss
-    let note: ServerGardenNote
-    let garden: ServerGarden
-
-    @State private var access: NoteAccessResponse?
-    @State private var confirmLeave = false
-    @State private var removing: NoteAccessMember?
-
-    /// Only the note's owner brings someone in or takes someone out (the
-    /// server refuses anyone else, 403 `not_owner`); the others see who reads
-    /// it and may remove themselves.
-    private var iOwnIt: Bool { note.owner_id == session.activeUserId }
-    private var ownerName: String {
-        access?.members.first { $0.is_owner }?.display_name ?? note.owner_username
-    }
-    /// The owner chooses among the whole household; anyone else is shown the
-    /// people the note is shared with, not a list of who it is kept from.
-    private var shownMembers: [NoteAccessMember] {
-        let all = access?.members ?? []
-        return iOwnIt ? all : all.filter(\.tends)
-    }
-
-    private var accent: Color { session.activeDeviceUser?.color ?? .blue }
-    private var selfMember: NoteAccessMember? { access?.members.first { $0.is_self } }
-
-    /// "in the garden you tend with Livia" / "in your personal garden"
-    private var contextLine: String {
-        let others = garden.members.filter { $0.member_id != session.activeUserId }
-        if others.isEmpty { return session.localized("gardens.in_your_garden") }
-        return session.localized("gardens.in_garden_with",
-                                 others.map(\.display_name).joined(separator: ", "))
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(session.localized("gardens.note_access"))
-                        .font(.scaled(size: 9.5, design: .monospaced))
-                        .tracking(1.4)
-                        .textCase(.uppercase)
-                        .foregroundStyle(theme.inkMute)
-                    Text(note.title)
-                        .font(.scaled(size: 21, design: .serif))
-                        .foregroundStyle(theme.ink)
-                    Text(contextLine)
-                        .font(.scaled(size: 9.5, design: .monospaced))
-                        .foregroundStyle(theme.inkMute)
-                }
-                Spacer()
-                Button { dismiss() } label: {
-                    Text("OK").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(accent.legible(onDark: theme.isDark))
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 18)
-
-            VStack(alignment: .leading, spacing: 12) {
-                VStack(spacing: 0) {
-                    let members = shownMembers
-                    ForEach(Array(members.enumerated()), id: \.element.id) { i, m in
-                        memberRow(m, last: i == members.count - 1)
-                    }
-                    if members.isEmpty {
-                        ProgressView().frame(maxWidth: .infinity, minHeight: 88)
-                    }
-                }
-                .background(theme.surfaceAlt, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(theme.rule, lineWidth: 0.5))
-
-                Text(iOwnIt ? session.localized("gardens.share_hint")
-                            : session.localized("gardens.owner_shares_hint", ownerName))
-                    .font(.scaled(size: 11.5))
-                    .lineSpacing(3)
-                    .foregroundStyle(theme.inkMute)
-
-                if let me = selfMember, me.tends, !me.is_owner {
-                    HStack(spacing: 12) {
-                        Button { confirmLeave = true } label: {
-                            Text(session.localized("gardens.remove_self"))
-                                .font(.scaled(size: 12.5, weight: .medium))
-                                .foregroundStyle(Color(hex: "b3382c").legible(onDark: theme.isDark))
-                        }
-                        .buttonStyle(.plain)
-                        Text(session.localized("gardens.remove_hint"))
-                            .font(.scaled(size: 11))
-                            .foregroundStyle(theme.inkMute)
-                    }
-                    .padding(.top, 2)
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 14)
-            .padding(.bottom, 18)
-        }
-        .frame(minWidth: 340, idealWidth: 380, maxWidth: 420, alignment: .topLeading)
-        .background(theme.surface)
-        .presentationBackground(theme.surface)
-        .task { access = await gardens.noteAccess(note) }
-        .confirmationDialog(
-            session.localized("gardens.remove_member_confirm", removing?.display_name ?? ""),
-            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-            titleVisibility: .visible
-        ) {
-            Button(session.localized("gardens.remove_member"), role: .destructive) {
-                guard let m = removing else { return }
-                removing = nil
-                Task {
-                    await gardens.unshare(note, from: m.member_id)
-                    access = await gardens.noteAccess(note)
-                }
-            }
-        }
-        .confirmationDialog(session.localized("gardens.remove_self"), isPresented: $confirmLeave) {
-            Button(session.localized("gardens.remove_self_confirm"), role: .destructive) {
-                Task {
-                    await gardens.leave(note)
-                    dismiss()
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func memberRow(_ m: NoteAccessMember, last: Bool) -> some View {
-        HStack(spacing: 11) {
-            UserAvatar(avatarURL: m.avatar_url, serverURL: session.serverURL,
-                       initial: String(m.display_name.prefix(1)),
-                       color: Color(hex: m.avatar_color), size: 26)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(m.display_name)
-                    .font(.scaled(size: 13))
-                    .foregroundStyle(theme.ink)
-                if m.is_self {
-                    Text(session.localized("gardens.you_tag"))
-                        .font(.scaled(size: 9, design: .monospaced))
-                        .foregroundStyle(theme.inkMute)
-                }
-            }
-            Spacer(minLength: 8)
-            if m.tends {
-                Text(session.localized("gardens.tends"))
-                    .font(.scaled(size: 8.5, design: .monospaced))
-                    .tracking(0.8)
-                    .textCase(.uppercase)
-                    .foregroundStyle(theme.inkSoft)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 2)
-                    .overlay(Capsule().strokeBorder(theme.ruleHard, lineWidth: 0.5))
-                if iOwnIt, !m.is_owner {
-                    Button { removing = m } label: {
-                        Text(session.localized("gardens.remove_member"))
-                            .font(.scaled(size: 11.5, weight: .medium))
-                            .foregroundStyle(Color(hex: "b3382c").legible(onDark: theme.isDark))
-                            .padding(.leading, 4)
-                            .frame(minHeight: TypeScale.scaled(44))
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-            } else if iOwnIt {
-                Button {
-                    Task {
-                        await gardens.share(note, with: m.member_id)
-                        access = await gardens.noteAccess(note)
-                    }
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: "plus")
-                            .font(.scaled(size: 9, weight: .bold))
-                        Text(session.localized("gardens.share"))
-                            .font(.scaled(size: 11.5, weight: .medium))
-                    }
-                    .foregroundStyle(accent.legible(onDark: theme.isDark))
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 4)
-                    .overlay(Capsule().strokeBorder(accent.legible(onDark: theme.isDark), lineWidth: 0.5))
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.horizontal, 13)
-        .frame(minHeight: TypeScale.scaled(44))
-        .overlay(alignment: .bottom) {
-            if !last {
-                Rectangle().fill(theme.rule).frame(height: 0.5).padding(.leading, 13)
             }
         }
     }

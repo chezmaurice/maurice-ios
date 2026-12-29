@@ -206,7 +206,7 @@ private struct ProjectSidebarRow: View {
                 .frame(maxWidth: .infinity, minHeight: TypeScale.scaled(SidebarMetrics.childHeight), alignment: .leading).padding(.horizontal, 10)
         }
         ForEach(all.prefix(shown)) { c in
-            let here = c.id == chat.activeConversationId && gardens.openGardenId == nil
+            let here = c.id == chat.activeConversationId && gardens.openGardenId == nil && gardens.openNote == nil
             SidebarChildRow(text: c.title ?? session.localized("chat.new_conversation"), ink: here || chat.unread.contains(c.id) ? theme.ink : theme.inkSoft, bold: chat.unread.contains(c.id), here: here) {
                 gardens.openGardenId = nil
                 onOpen()

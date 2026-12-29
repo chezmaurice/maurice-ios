@@ -99,7 +99,10 @@ struct ContentView: View {
                     // open; everything else is the chat. If a reload dissolves
                     // the open garden (its last note moved on), fall back to chat.
                     Group {
-                        if let gid = gardens.openGardenId, let g = gardens.garden(gid) {
+                        if let n = gardens.openNote {
+                            NotePageView(note: n, onOpenSidebar: { preferredColumn = .sidebar }, onToggleSidebar: toggleSidebar)
+                                .id(n.id)
+                        } else if let gid = gardens.openGardenId, let g = gardens.garden(gid) {
                             GardenPageView(garden: g,
                                            onOpenSidebar: { preferredColumn = .sidebar },
                                            onToggleSidebar: toggleSidebar)

@@ -1,0 +1,491 @@
+import SwiftUI
+
+// ── A note, in the app ──────────────────────────────────────────
+//
+// A note opens where the conversation stands: read first, changed with the
+// pencil, shared from the button beside it (server: routes/gardens.ts). Fiches
+// and cards still open in the browser: they are pages, not one text.
+
+struct NoteContent: Decodable, Equatable {
+    let owner_id: String
+    let slug: String
+    let title: String
+    let locale: String
+    let text: String
+    /// Which state of the note this is; a change says the one it began from.
+    let version: String
+}
+
+struct NoteResponse: Decodable {
+    let note: NoteContent
+    let is_owner: Bool
+    let can_write: Bool
+    let members: [ServerGardenMember]
+}
+
+/// What was typed and not saved yet. Kept by the store, so that looking at a
+/// conversation in between loses nothing.
+struct NoteDraft {
+    var title: String
+    var text: String
+    var base: String
+}
+
+struct NotePageView: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(GardensStore.self) private var gardens
+    @Environment(\.mauriceTheme) private var theme
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var hSize
+    #endif
+    let note: ServerGardenNote
+    var onOpenSidebar: () -> Void = {}
+    var onToggleSidebar: () -> Void = {}
+
+    @State private var loaded: NoteResponse?
+    @State private var failure: String?
+    @State private var saving = false
+    @State private var notice: String?
+    @State private var stale: NoteResponse?
+    @State private var sharing = false
+    @State private var confirmDrop = false
+    @FocusState private var writing: Bool
+
+    private var draft: NoteDraft? { gardens.drafts[note.id] }
+    private var editing: Bool { draft != nil }
+    private var accent: Color { (session.activeDeviceUser?.color ?? .blue).legible(onDark: theme.isDark) }
+    private var changed: Bool {
+        guard let draft, let now = loaded?.note else { return false }
+        return draft.title != now.title || draft.text != now.text
+    }
+    private var others: [ServerGardenMember] { (loaded?.members ?? []).filter { $0.member_id != session.activeUserId } }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if !Platform.isPad { bar }
+            if let notice {
+                Text(notice).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20).padding(.vertical, 9)
+                    .background(theme.surfaceAlt)
+            }
+            if editing { editor } else { reader }
+        }
+        .background(theme.bg)
+        .navigationTitle("")
+        #if os(iOS)
+        .toolbar(Platform.isPad ? .visible : .hidden, for: .navigationBar)
+        .toolbar {
+            if Platform.isPad {
+                ToolbarItem(placement: .topBarLeading) { leading }.plainGlass()
+                ToolbarItem(placement: .topBarTrailing) { trailing }.plainGlass()
+            }
+        }
+        .toolbar(removing: .sidebarToggle)
+        .navigationBarBackButtonHidden(Platform.isPad)
+        #endif
+        // Not `.task`: on a phone the pane is taken down and put back while it
+        // slides in, and the reading would be cancelled on the way.
+        .onAppear { Task { await load() } }
+        .sheet(isPresented: $sharing, onDismiss: { Task { await load() } }) {
+            NoteAccessSheet(note: note)
+                .environment(session).environment(gardens).environment(\.mauriceTheme, theme)
+        }
+        .alert(session.localized("note.drop_changes"), isPresented: $confirmDrop) {
+            Button(session.localized("gardens.new_note.drop_yes"), role: .destructive) { stop() }
+            Button(session.localized("common.cancel"), role: .cancel) {}
+        }
+        // Someone else saved it first: neither text goes without a word.
+        .alert(session.localized("note.stale"), isPresented: Binding(get: { stale != nil }, set: { if !$0 { stale = nil } })) {
+            Button(session.localized("note.stale.mine")) {
+                guard let theirs = stale else { return }
+                gardens.drafts[note.id]?.base = theirs.note.version
+                stale = nil
+                save()
+            }
+            Button(session.localized("note.stale.theirs"), role: .destructive) {
+                if let theirs = stale { loaded = theirs }
+                stale = nil
+                stop()
+            }
+            Button(session.localized("common.cancel"), role: .cancel) { stale = nil }
+        } message: { Text(session.localized("note.stale.body")) }
+    }
+
+    // MARK: The bar
+
+    private var bar: some View {
+        HStack(spacing: 10) {
+            leading
+            Spacer(minLength: 8)
+            trailing
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 56)
+        .trafficLightInset()
+    }
+
+    /// Back to the set's page when it was opened from there, to the column
+    /// otherwise.
+    @ViewBuilder private var leading: some View {
+        if editing {
+            Button(session.localized("common.cancel")) { if changed { confirmDrop = true } else { stop() } }
+                .buttonStyle(.plain).foregroundStyle(theme.ink).font(.scaled(size: 16))
+                .frame(minHeight: 40).disabled(saving)
+        } else if gardens.openGardenId != nil {
+            round("chevron.left", "note.back") { gardens.openNote = nil }
+        } else {
+            #if os(iOS)
+            if !Platform.isPad {
+                round("chevron.left", "note.back") { onOpenSidebar() }
+            } else if hSize == .compact {
+                round("sidebar.leading", "note.back") { onToggleSidebar() }
+            }
+            #endif
+        }
+    }
+
+    @ViewBuilder private var trailing: some View {
+        if editing {
+            Button(session.localized("common.save"), action: save)
+                .buttonStyle(.plain).font(.scaled(size: 15, weight: .semibold))
+                .foregroundStyle(theme.bg)
+                .padding(.horizontal, 16).frame(minHeight: 38)
+                .background(theme.ink, in: Capsule())
+                .opacity(saving || !changed || blankTitle ? 0.4 : 1)
+                .disabled(saving || !changed || blankTitle)
+        } else {
+            HStack(spacing: 8) {
+                if loaded?.can_write == true { round("pencil", "note.edit", action: start) }
+                if loaded?.is_owner == true {
+                    Button { sharing = true } label: {
+                        HStack(spacing: 7) {
+                            Image(systemName: "person.badge.plus").font(.scaled(size: 14, weight: .medium))
+                            Text(session.localized("gardens.share")).font(.scaled(size: 15, weight: .semibold))
+                        }
+                        .foregroundStyle(theme.bg)
+                        .padding(.horizontal, 14).frame(minHeight: 38)
+                        .background(theme.ink, in: Capsule())
+                        .fixedSize()
+                    }
+                    .buttonStyle(.plain)
+                }
+                Menu {
+                    Button { gardens.browseNote(note) } label: { Label(session.localized("note.browser"), systemImage: "safari") }
+                    if loaded?.is_owner == false {
+                        Button { sharing = true } label: { Label(session.localized("gardens.note_access"), systemImage: "person.2") }
+                    }
+                } label: { disc("ellipsis") }
+                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                    .accessibilityLabel(session.localized("note.more"))
+            }
+        }
+    }
+
+    private var blankTitle: Bool { (draft?.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    private func round(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { disc(icon) }
+            .buttonStyle(.plain)
+            .help(session.localized(label))
+            .accessibilityLabel(session.localized(label))
+    }
+    private func disc(_ icon: String) -> some View {
+        Image(systemName: icon).font(.scaled(size: 15, weight: .medium)).foregroundStyle(theme.ink)
+            .frame(width: 38, height: 38)
+            .background(theme.surface, in: Circle())
+            .overlay(Circle().strokeBorder(theme.rule, lineWidth: 0.5))
+            .contentShape(Circle())
+    }
+
+    // MARK: Reading
+
+    @ViewBuilder private var reader: some View {
+        if let now = loaded?.note {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(now.title)
+                        .font(.scaled(size: 27, weight: .semibold, design: .serif)).foregroundStyle(theme.ink)
+                        .textSelection(.enabled)
+                        .accessibilityAddTraits(.isHeader)
+                    Button { sharing = true } label: { audience }
+                        .buttonStyle(.plain).padding(.top, 10).padding(.bottom, 20)
+                    if now.text.isEmpty {
+                        Text(session.localized("note.empty")).font(.scaled(size: 16)).foregroundStyle(theme.inkMute)
+                    } else {
+                        ReplyText(markdown: NoteLinks.marked(now.text))
+                            .environment(\.openURL, OpenURLAction(handler: follow))
+                    }
+                }
+                .frame(maxWidth: 720, alignment: .leading)
+                .padding(.horizontal, 20).padding(.top, 14).padding(.bottom, 40)
+                .frame(maxWidth: .infinity)
+            }
+        } else if let failure {
+            VStack(spacing: 14) {
+                Text(failure).font(.scaled(size: 14)).foregroundStyle(theme.inkSoft).multilineTextAlignment(.center)
+                Button(session.localized("note.browser")) { gardens.browseNote(note) }
+            }
+            .padding(28).frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    /// Who reads it, in faces and in words.
+    private var audience: some View {
+        HStack(spacing: 8) {
+            if others.isEmpty {
+                Image(systemName: "lock").font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
+            } else {
+                AvatarStack(participants: others.map(\.participant), serverBase: session.serverURL,
+                            size: SidebarMetrics.avatar, ring: theme.bg, max: 4)
+            }
+            Text(others.isEmpty ? session.localized("note.only_you") : gardens.label(among: others.map(\.display_name)))
+                .font(.scaled(size: 14)).foregroundStyle(theme.inkSoft).lineLimit(1)
+        }
+        .contentShape(Rectangle())
+    }
+
+    private func follow(_ url: URL) -> OpenURLAction.Result {
+        guard let slug = NoteLinks.slug(url) else { return .systemAction }
+        if let target = gardens.linked(slug, from: note) { gardens.open(target) }
+        else { notice = session.localized("note.link_missing") }
+        return .handled
+    }
+
+    // MARK: Writing
+
+    private var editor: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            TextField(session.localized("gardens.new_note.title"), text: field(\.title), axis: .vertical)
+                .textFieldStyle(.plain)
+                .font(.scaled(size: 25, weight: .semibold, design: .serif)).foregroundStyle(theme.ink)
+                .submitLabel(.next)
+                .onSubmit { writing = true }
+                .onChange(of: draft?.title ?? "") { _, t in
+                    guard t.contains("\n") else { return }
+                    gardens.drafts[note.id]?.title = t.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces)
+                    writing = true
+                }
+                .padding(.horizontal, 20).padding(.top, 14)
+            TextEditor(text: field(\.text))
+                .font(.scaled(size: 17)).foregroundStyle(theme.ink)
+                .scrollContentBackground(.hidden)
+                .focused($writing)
+                .padding(.horizontal, 15).padding(.top, 8)
+        }
+        .frame(maxWidth: 750)
+        .frame(maxWidth: .infinity)
+        .disabled(saving)
+    }
+
+    private func field(_ key: WritableKeyPath<NoteDraft, String>) -> Binding<String> {
+        Binding(get: { gardens.drafts[note.id]?[keyPath: key] ?? "" },
+                set: { gardens.drafts[note.id]?[keyPath: key] = $0 })
+    }
+
+    private func start() {
+        guard let now = loaded?.note else { return }
+        notice = nil
+        gardens.drafts[note.id] = NoteDraft(title: now.title, text: now.text, base: now.version)
+    }
+    private func stop() {
+        gardens.drafts[note.id] = nil
+        notice = nil
+    }
+
+    private func load() async {
+        switch await gardens.read(note) {
+        case .success(let r): loaded = r; failure = nil
+        case .failure(let e):
+            guard loaded == nil else { return }
+            if case APIError.server(let status, _) = e, status == 404 || status == 403 {
+                failure = session.localized(status == 404 ? "note.gone" : "note.encrypted")
+            } else { failure = session.localized("note.load_failed") }
+        }
+    }
+
+    private func save() {
+        guard let draft, !saving else { return }
+        saving = true
+        notice = nil
+        Task {
+            defer { saving = false }
+            do {
+                loaded = try await gardens.save(note, draft: draft)
+                stop()
+                await gardens.load()
+            } catch APIError.server(409, _) {
+                if case .success(let now) = await gardens.read(note) { stale = now }
+                else { notice = session.localized("gardens.new_note.failed") }
+            } catch APIError.server(403, _) {
+                // The right to write went while the text was being typed.
+                notice = session.localized("note.read_only")
+            } catch {
+                notice = session.localized("gardens.new_note.failed")
+            }
+        }
+    }
+}
+
+/// `[[slug|label]]`, the garden's way of naming another note, as a link the
+/// app can follow.
+enum NoteLinks {
+    static let scheme = "maurice-note"
+    static func marked(_ text: String) -> String {
+        guard text.contains("[["), let re = try? NSRegularExpression(pattern: #"(!?)\[\[([^\]\|#\n]+)(?:#[^\]\|\n]*)?(?:\|([^\]\n]+))?\]\]"#) else { return text }
+        var fenced = false
+        return text.components(separatedBy: "\n").map { line in
+            if line.trimmingCharacters(in: .whitespaces).hasPrefix("```") { fenced.toggle(); return line }
+            if fenced { return line }
+            var out = line
+            for m in re.matches(in: line, range: NSRange(line.startIndex..., in: line)).reversed() {
+                guard let all = Range(m.range, in: line), let name = Range(m.range(at: 2), in: line) else { continue }
+                let slug = line[name].trimmingCharacters(in: .whitespaces)
+                let label = Range(m.range(at: 3), in: line).map { String(line[$0]) } ?? slug
+                guard let to = slug.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(.init(charactersIn: "-_"))) else { continue }
+                out.replaceSubrange(all, with: "[\(label)](\(scheme)://\(to))")
+            }
+            return out
+        }.joined(separator: "\n")
+    }
+    static func slug(_ url: URL) -> String? { url.scheme == scheme ? url.host(percentEncoded: false) : nil }
+}
+
+// MARK: - Who reads it
+
+/// Its owner says who reads the note and who may write in it too; the others
+/// see who is there, and may leave.
+struct NoteAccessSheet: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(GardensStore.self) private var gardens
+    @Environment(\.mauriceTheme) private var theme
+    @Environment(\.dismiss) private var dismiss
+    let note: ServerGardenNote
+
+    @State private var access: NoteAccessResponse?
+    @State private var busy: String?
+    @State private var failed = false
+    @State private var confirmLeave = false
+
+    private var mine: Bool { note.owner_id == session.activeUserId }
+    private var ownerName: String { access?.members.first { $0.is_owner }?.display_name ?? note.owner_username }
+    /// The owner chooses among the household; anyone else is shown who reads
+    /// it, not who it is kept from.
+    private var shown: [NoteAccessMember] {
+        (access?.members ?? []).filter { mine ? !$0.is_self : $0.tends }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(note.title).font(.scaled(size: 21, weight: .semibold, design: .serif)).foregroundStyle(theme.ink)
+                    Text(mine ? session.localized("note.share.hint") : session.localized("gardens.owner_shares_hint", ownerName))
+                        .font(.scaled(size: 14)).foregroundStyle(theme.inkSoft)
+                        .padding(.top, 6).padding(.bottom, 14)
+                    if access == nil, !failed { ProgressView().frame(maxWidth: .infinity, minHeight: 80) }
+                    ForEach(shown) { m in
+                        Rectangle().fill(theme.rule).frame(height: 0.5)
+                        row(m)
+                    }
+                    if failed {
+                        Text(session.localized("note.share.failed")).font(.scaled(size: 13))
+                            .foregroundStyle(Color(hex: "b3382c").legible(onDark: theme.isDark)).padding(.top, 12)
+                    }
+                    if !mine, access != nil {
+                        Button { confirmLeave = true } label: {
+                            Text(session.localized("gardens.remove_self")).font(.scaled(size: 15, weight: .medium))
+                                .foregroundStyle(Color(hex: "b3382c").legible(onDark: theme.isDark))
+                                .frame(minHeight: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain).padding(.top, 10)
+                    }
+                }
+                .padding(20)
+            }
+            .background(theme.surface)
+            .navigationTitle(session.localized(mine ? "note.share" : "gardens.note_access"))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } }
+            }
+        }
+        #if os(iOS)
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+        #else
+        .frame(minWidth: 400, minHeight: 380)
+        #endif
+        .task { await load() }
+        .confirmationDialog(session.localized("gardens.remove_self"), isPresented: $confirmLeave) {
+            Button(session.localized("gardens.remove_self_confirm"), role: .destructive) {
+                Task {
+                    await gardens.leave(note)
+                    gardens.openNote = nil
+                    dismiss()
+                }
+            }
+        }
+    }
+
+    private func row(_ m: NoteAccessMember) -> some View {
+        HStack(spacing: 12) {
+            UserAvatar(avatarURL: m.avatar_url, serverURL: session.serverURL,
+                       initial: String(m.display_name.prefix(1)), color: Color(hex: m.avatar_color), size: 34)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(m.is_self ? "\(m.display_name) (\(session.localized("gardens.you_tag")))" : m.display_name)
+                    .font(.scaled(size: 16)).foregroundStyle(theme.ink).lineLimit(1)
+                if m.tends {
+                    if mine {
+                        Menu {
+                            Picker("", selection: Binding(get: { m.can_write == true }, set: { set(m, reads: true, writes: $0) })) {
+                                Text(session.localized("note.can_read")).tag(false)
+                                Text(session.localized("note.can_write")).tag(true)
+                            }
+                            .pickerStyle(.inline).labelsHidden()
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text(session.localized(m.can_write == true ? "note.can_write" : "note.can_read"))
+                                Image(systemName: "chevron.up.chevron.down").font(.scaled(size: 9, weight: .semibold))
+                            }
+                            .font(.scaled(size: 14))
+                            .foregroundStyle((session.activeDeviceUser?.color ?? .blue).legible(onDark: theme.isDark))
+                            .frame(minHeight: 28).contentShape(Rectangle())
+                        }
+                        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                    } else {
+                        Text(session.localized(m.can_write == true ? "note.can_write" : "note.can_read"))
+                            .font(.scaled(size: 14)).foregroundStyle(theme.inkSoft)
+                    }
+                }
+            }
+            Spacer(minLength: 8)
+            if mine {
+                Toggle(m.display_name, isOn: Binding(get: { m.tends }, set: { set(m, reads: $0, writes: false) }))
+                    .labelsHidden().toggleStyle(.switch).tint(Color(hex: "3d8b5a"))
+            }
+        }
+        .frame(minHeight: 62)
+        .disabled(busy != nil)
+    }
+
+    private func load() async {
+        access = await gardens.noteAccess(note)
+        failed = access == nil
+    }
+
+    private func set(_ m: NoteAccessMember, reads: Bool, writes: Bool) {
+        busy = m.member_id
+        Task {
+            let ok = reads ? await gardens.share(note, with: m.member_id, writes: writes) : await gardens.unshare(note, from: m.member_id)
+            // What the server holds is what shows, whether it took it or not.
+            await load()
+            if !ok { failed = true }
+            busy = nil
+        }
+    }
+}
