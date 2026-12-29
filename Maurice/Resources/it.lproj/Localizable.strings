@@ -319,7 +319,17 @@
 "gardens.section" = "Note";
 "gardens.conversations" = "Conversazioni";
 "gardens.mine" = "Le mie note";
-"gardens.you" = "Tu";
+"gardens.with" = "Con %@";
+"gardens.and" = "%@ e %@";
+"gardens.with_more" = "Con %@ e altri %d";
+"gardens.new_note" = "Nuova nota";
+"gardens.open_note" = "Apri";
+"gardens.sidebar.empty" = "Ancora nessuna nota";
+"gardens.new_note.title" = "Titolo";
+"gardens.new_note.text" = "Scriva qui…";
+"gardens.new_note.failed" = "Non è stato possibile salvare la nota. Il testo è ancora qui: riprovi.";
+"gardens.new_note.drop" = "Eliminare questa nota?";
+"gardens.new_note.drop_yes" = "Elimina";
 "gardens.whole_house" = "Tutta la casa";
 "gardens.garden" = "note";
 "gardens.browse" = "Sfoglia";
@@ -1626,7 +1636,6 @@
 "projects.title" = "Progetti";
 "projects.new" = "Nuovo progetto";
 "projects.all" = "Tutti i progetti";
-"projects.suggested_count" = "Progetti suggeriti: %d";
 "projects.empty" = "Ancora nessun progetto.";
 "projects.section.suggested" = "Suggeriti da Maurice";
 "projects.section.active" = "In corso";

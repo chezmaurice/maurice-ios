@@ -171,6 +171,9 @@ struct ContentView: View {
             DomainsListSheet(onOpen: { preferredColumn = .detail })
                 .environment(\.mauriceTheme, theme)
         }
+        .sheet(item: Bindable(gardens).writingIn) { g in
+            NewNoteSheet(garden: g).environment(session).environment(gardens).environment(\.mauriceTheme, theme)
+        }
         .sheet(isPresented: Bindable(projects).showList) {
             ProjectsListSheet(onOpen: { preferredColumn = .detail }).environment(\.mauriceTheme, theme)
         }

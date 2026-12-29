@@ -319,7 +319,17 @@
 "gardens.section" = "Notities";
 "gardens.conversations" = "Gesprekken";
 "gardens.mine" = "Mijn notities";
-"gardens.you" = "Jij";
+"gardens.with" = "Met %@";
+"gardens.and" = "%@ en %@";
+"gardens.with_more" = "Met %@ en %d anderen";
+"gardens.new_note" = "Nieuwe notitie";
+"gardens.open_note" = "Openen";
+"gardens.sidebar.empty" = "Nog geen notities";
+"gardens.new_note.title" = "Titel";
+"gardens.new_note.text" = "Schrijf hier…";
+"gardens.new_note.failed" = "De notitie kon niet worden opgeslagen. Uw tekst staat er nog: probeer het opnieuw.";
+"gardens.new_note.drop" = "Deze notitie weggooien?";
+"gardens.new_note.drop_yes" = "Weggooien";
 "gardens.whole_house" = "Het hele huis";
 "gardens.garden" = "notities";
 "gardens.browse" = "Openen";
@@ -1627,7 +1637,6 @@
 "projects.title" = "Projecten";
 "projects.new" = "Nieuw project";
 "projects.all" = "Alle projecten";
-"projects.suggested_count" = "Voorgestelde projecten: %d";
 "projects.empty" = "Nog geen projecten.";
 "projects.section.suggested" = "Voorgesteld door Maurice";
 "projects.section.active" = "Lopend";

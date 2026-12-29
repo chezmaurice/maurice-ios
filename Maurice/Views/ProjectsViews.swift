@@ -86,7 +86,8 @@ struct ProjectsSidebarSection: View {
         if store.available {
             SidebarSectionHead(label: session.localized("projects.title"), icon: "folder",
                                count: store.active.count, expanded: expanded,
-                               onToggle: { withAnimation(.easeInOut(duration: 0.18)) { expanded.toggle() } })
+                               onToggle: { withAnimation(.easeInOut(duration: 0.18)) { expanded.toggle() } },
+                               addLabel: session.localized("projects.new"), onAdd: { store.draft = Project() })
             // Whatever is folded away: someone waits for an answer.
             if !store.invitations.isEmpty {
                 VStack(spacing: 1) {
@@ -102,15 +103,12 @@ struct ProjectsSidebarSection: View {
                     ForEach(store.active.prefix(shown)) { p in
                         ProjectSidebarRow(project: p, open: isOpen(p), onToggle: { toggle(p) }, onOpen: onOpen)
                     }
-                    if !store.suggested.isEmpty {
-                        row(String(format: session.localized("projects.suggested_count"), store.suggested.count), icon: "sparkles", quiet: true) { store.showList = true }
-                    } else if !store.finished.isEmpty || store.active.count > shown {
-                        row(session.localized("projects.all"), icon: "ellipsis", quiet: true) { store.showList = true }
+                    // What Maurice suggests is in that list, not here.
+                    if !store.suggested.isEmpty || !store.finished.isEmpty || store.active.count > shown {
+                        SidebarChildRow(text: session.localized("projects.all"), ink: theme.inkMute) { store.showList = true }
                     }
-                    row(session.localized("projects.new"), icon: "plus", quiet: true) { store.draft = Project() }
                 }
                 .padding(.horizontal, 10)
-                .padding(.bottom, 10)
             }
         }
     }
@@ -122,16 +120,16 @@ struct ProjectsSidebarSection: View {
         withAnimation(.easeInOut(duration: 0.18)) { openIds = ids.joined(separator: ",") }
     }
 
-    private func row(_ label: String, icon: String, quiet: Bool = false, action: @escaping () -> Void) -> some View {
+    private func row(_ label: String, icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 10) {
                 Image(systemName: icon)
                     .font(.scaled(size: 13, weight: .medium))
-                    .foregroundStyle(quiet ? theme.inkMute : (session.activeDeviceUser?.color ?? .blue).legible(onDark: theme.isDark))
+                    .foregroundStyle((session.activeDeviceUser?.color ?? .blue).legible(onDark: theme.isDark))
                     .frame(width: 26)
                 Text(label)
                     .font(.scaled(size: 16))
-                    .foregroundStyle(quiet ? theme.inkSoft : theme.ink)
+                    .foregroundStyle(theme.ink)
                     .lineLimit(1)
                 Spacer(minLength: 0)
             }
@@ -143,8 +141,8 @@ struct ProjectsSidebarSection: View {
     }
 }
 
-/// One project in the sidebar: its name unfolds its conversations, the + starts
-/// one in it.
+/// One project in the sidebar: its name opens its page, the rest of the line
+/// unfolds its conversations, the + starts one in it.
 private struct ProjectSidebarRow: View {
     @Environment(ProjectsStore.self) private var store
     @Environment(ChatService.self) private var chat
@@ -173,36 +171,20 @@ private struct ProjectSidebarRow: View {
 
     var body: some View {
         VStack(spacing: 1) {
-            HStack(spacing: 0) {
-                Button(action: onToggle) {
-                    HStack(spacing: 10) {
-                        Text(project.name).font(.scaled(size: 16)).foregroundStyle(theme.ink).lineLimit(1)
-                        if !project.mine || project.people?.contains(where: \.isIn) == true {
-                            Image(systemName: "person.2").font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
-                        }
-                        if project.waiting || project.developingUntil != nil {
-                            Image(systemName: project.waiting ? "exclamationmark.circle" : "hammer").font(.scaled(size: 11, weight: .medium))
-                                .foregroundStyle((session.activeDeviceUser?.color ?? .blue).legible(onDark: theme.isDark))
-                                .accessibilityLabel(session.localized(project.waiting ? "project.version.new" : "project.dev"))
-                        }
-                        Image(systemName: "chevron.down").font(.scaled(size: 8, weight: .semibold)).foregroundStyle(theme.inkMute)
-                            .rotationEffect(.degrees(open ? 0 : -90))
-                        Spacer(minLength: 0)
-                    }
-                    .frame(minHeight: TypeScale.scaled(36)).contentShape(Rectangle())
+            SidebarEntryRow(name: project.name, open: open,
+                            pageLabel: session.localized("project.sidebar.page"),
+                            addLabel: "\(session.localized("project.new_conversation")), \(project.name)",
+                            onPage: { store.page = project }, onToggle: onToggle, onAdd: begin) {
+                if !project.mine || project.people?.contains(where: \.isIn) == true {
+                    Image(systemName: "person.2").font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(project.name)
-                .accessibilityValue(session.localized(open ? "project.sidebar.open" : "project.sidebar.closed"))
-                Button(action: begin) {
-                    Image(systemName: "plus").font(.scaled(size: 13, weight: .medium)).foregroundStyle(theme.inkSoft)
-                        .frame(width: TypeScale.scaled(36), height: TypeScale.scaled(36)).contentShape(Rectangle())
+                if project.waiting || project.developingUntil != nil {
+                    Image(systemName: project.waiting ? "exclamationmark.circle" : "hammer").font(.scaled(size: 11, weight: .medium))
+                        .foregroundStyle((session.activeDeviceUser?.color ?? .blue).legible(onDark: theme.isDark))
+                        .accessibilityLabel(session.localized(project.waiting ? "project.version.new" : "project.dev"))
                 }
-                .buttonStyle(.plain).disabled(busy)
-                .help(session.localized("project.new_conversation"))
-                .accessibilityLabel("\(session.localized("project.new_conversation")), \(project.name)")
             }
-            .padding(.leading, 10)
+            .disabled(busy)
             .contextMenu {
                 Button(action: begin) { Label(session.localized("project.new_conversation"), systemImage: "plus") }
                 Button { store.page = project } label: { Label(session.localized("project.sidebar.page"), systemImage: "folder") }
@@ -220,12 +202,12 @@ private struct ProjectSidebarRow: View {
     private var inside: some View {
         let all = conversations
         if all.isEmpty, listed != nil {
-            Text(session.localized("project.sidebar.empty")).font(.scaled(size: 13)).foregroundStyle(theme.inkMute)
-                .frame(maxWidth: .infinity, minHeight: TypeScale.scaled(28), alignment: .leading).padding(.leading, 44)
+            Text(session.localized("project.sidebar.empty")).font(.scaled(size: SidebarMetrics.child)).foregroundStyle(theme.inkMute)
+                .frame(maxWidth: .infinity, minHeight: TypeScale.scaled(SidebarMetrics.childHeight), alignment: .leading).padding(.horizontal, 10)
         }
         ForEach(all.prefix(shown)) { c in
             let here = c.id == chat.activeConversationId && gardens.openGardenId == nil
-            line(c.title ?? session.localized("chat.new_conversation"), ink: here || chat.unread.contains(c.id) ? theme.ink : theme.inkSoft, bold: chat.unread.contains(c.id), here: here) {
+            SidebarChildRow(text: c.title ?? session.localized("chat.new_conversation"), ink: here || chat.unread.contains(c.id) ? theme.ink : theme.inkSoft, bold: chat.unread.contains(c.id), here: here) {
                 gardens.openGardenId = nil
                 onOpen()
                 Task { await chat.selectConversation(c.id) }
@@ -237,27 +219,8 @@ private struct ProjectSidebarRow: View {
             }
         }
         if all.count > shown {
-            line(session.localized("project.sidebar.more"), icon: "plus", ink: theme.inkMute) { withAnimation(.easeInOut(duration: 0.18)) { shown += 10 } }
+            SidebarChildRow(text: session.localized("project.sidebar.more"), ink: theme.inkMute) { withAnimation(.easeInOut(duration: 0.18)) { shown += 10 } }
         }
-        line(session.localized("project.sidebar.page"), icon: "folder", ink: theme.inkMute) { store.page = project }
-            .padding(.bottom, 4)
-    }
-
-    private func line(_ text: String, icon: String? = nil, ink: Color, bold: Bool = false, here: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                if let icon { Image(systemName: icon).font(.scaled(size: 11, weight: .medium)) }
-                Text(text).font(.scaled(size: 14, weight: bold ? .semibold : .regular)).lineLimit(1)
-                Spacer(minLength: 0)
-            }
-            .foregroundStyle(ink)
-            .frame(minHeight: TypeScale.scaled(30))
-            .padding(.leading, 10).padding(.trailing, 8)
-            .background(here ? theme.ink.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain).padding(.leading, 34)
-        .accessibilityAddTraits(here ? .isSelected : [])
     }
 
     /// A new conversation in the project; the one on screen when it is that
