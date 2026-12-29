@@ -157,6 +157,7 @@ final class APIClient: Sendable {
         images: [String] = [],
         token: String,
         regenerate: Bool = false,
+        answerTo: String? = nil,
         summon: Bool = true,
         mauriceId: String? = nil,
         links: [String] = []
@@ -171,6 +172,7 @@ final class APIClient: Sendable {
         // a server that takes `images`.
         if images.count == 1 { body["image"] = images[0] } else if !images.isEmpty { body["images"] = images }
         if regenerate { body["regenerate"] = true }
+        if let answerTo { body["answer_to"] = answerTo }
         if !links.isEmpty { body["links"] = links }
         // The armed Maurice (null = everyday) — arms the thread + is summoned by ➤.
         body["maurice_id"] = mauriceId ?? NSNull()
@@ -997,6 +999,9 @@ struct ServerConversationDetail: Decodable {
     /// The documents written beside it, without their text. Absent from a
     /// server that has none of this: the app then shows nothing about them.
     let documents: [ServerDocument]?
+    /// This server lets a member change or delete a message of theirs. Absent
+    /// from an older one: the app then offers neither.
+    let message_changes: Bool?
 }
 
 /// An id the server sends as a string or a number (a book's is a number).
@@ -1142,9 +1147,11 @@ struct ServerMessage: Decodable, Identifiable {
     /// The link cards a member's message was sent with: an address pasted in
     /// it, a page shared from Safari. Nil from a server that draws none.
     let links: [ServerLinkCard]?
+    /// When its author last changed its text. Nil when never.
+    let edited_at: String?
     let created_at: String
 
-    init(id: String, role: String, content: String, model: String?, author_id: String? = nil, data: [DataBlock]? = nil, usage: TurnUsage? = nil, links: [ServerLinkCard]? = nil, created_at: String) {
+    init(id: String, role: String, content: String, model: String?, author_id: String? = nil, data: [DataBlock]? = nil, usage: TurnUsage? = nil, links: [ServerLinkCard]? = nil, edited_at: String? = nil, created_at: String) {
         self.id = id
         self.role = role
         self.content = content
@@ -1153,6 +1160,7 @@ struct ServerMessage: Decodable, Identifiable {
         self.data = data
         self.usage = usage
         self.links = links
+        self.edited_at = edited_at
         self.created_at = created_at
     }
 }

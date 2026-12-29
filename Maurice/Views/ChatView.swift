@@ -1543,6 +1543,9 @@ private struct MessageRow: View {
     /// "Report this reply" — any reply of Maurice's, private conversations
     /// included (App Review 1.2).
     @State private var showAIReport = false
+    @State private var editing = false
+    @State private var confirmingDelete = false
+    @Environment(AIConsentStore.self) private var aiConsent
     /// Per-message cost meter — off unless the user asks for it in Settings.
     @AppStorage(TurnCostPref.key) private var showTurnCost = false
 
@@ -1608,7 +1611,7 @@ private struct MessageRow: View {
                 nameRow
                 messageContent
                 if message.role == "assistant" { actionRow }
-                if isLast, message.role == "user", chat.lastTurnUnanswered { replayRow }
+                if offersReply { replayRow }
             }
         }
     }
@@ -1630,6 +1633,14 @@ private struct MessageRow: View {
                         .padding(.horizontal, 15)
                         .padding(.vertical, 11)
                         .background(RoundedRectangle(cornerRadius: 18).fill(theme.surfaceAlt))
+                        // The long press is the message's: change it, copy it.
+                        #if os(iOS)
+                        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18))
+                        #endif
+                        .contextMenu { messageMenu }
+                    }
+                    if message.edited_at != nil {
+                        editedMark.frame(maxWidth: .infinity, alignment: .trailing)
                     }
                 } else if links.isEmpty {
                     // Nothing to draw outside a bubble: the message as it is.
@@ -1646,7 +1657,7 @@ private struct MessageRow: View {
                             .contextMenu { roomSafetyMenu }
                     }
                 }
-                if isLast, chat.lastTurnUnanswered {
+                if offersReply {
                     replayRow.frame(maxWidth: .infinity, alignment: .trailing)
                 }
             } else {
@@ -1669,21 +1680,50 @@ private struct MessageRow: View {
                 // operator gets the copy with the question before it.
                 ReportSheet(targetType: message.role == "assistant" ? "ai_reply" : "message", targetId: message.id)
             }
+            .sheet(isPresented: $editing) {
+                EditMessageSheet(message: message, text: textContent)
+            }
             .sheet(isPresented: $showAIReport) {
                 ReportSheet(targetType: "ai_reply", targetId: message.id)
             }
     }
 
+    /// What a member's message offers: change it (theirs, not answered yet),
+    /// copy it, and what a shared room adds.
+    @ViewBuilder
+    private var messageMenu: some View {
+        if canEdit {
+            Button { editing = true } label: { Label(L("chat.message.edit"), systemImage: "pencil") }
+        }
+        if !textContent.isEmpty {
+            Button { copyToClipboard(textContent) } label: { Label(L("chat.copy"), systemImage: "doc.on.doc") }
+        }
+        roomSafetyMenu
+    }
+
+    /// Text one can type again: not a message that carries a long paste or a
+    /// shared article, whose block is not for typing in.
+    private var canEdit: Bool {
+        chat.canChange(message) && !textContent.isEmpty && !textContent.contains(/`{3,}(pasted|article)\n/)
+    }
+
+    private var editedMark: some View {
+        Text(L("chat.message.edited"))
+            .font(.scaled(size: 11))
+            .foregroundStyle(theme.inkMute)
+    }
+
     /// Report / Block — only in a shared room.
     @ViewBuilder
     private var roomSafetyMenu: some View {
-        if chat.isRoom {
-            Button { showReport = true } label: { Label("Report message", systemImage: "flag") }
+        // One does not report oneself.
+        if chat.isRoom, message.role != "user" || message.author_id != session.activeUserId {
+            Button { showReport = true } label: { Label(L("chat.message.report"), systemImage: "flag") }
             if let aid = message.author_id, aid != session.activeUserId {
                 Button(role: .destructive) {
                     Task { await chat.block(memberId: aid) }
                 } label: {
-                    Label("Block \(authorParticipant?.display_name ?? "user")", systemImage: "hand.raised")
+                    Label(L("chat.message.block", authorParticipant?.display_name ?? "…"), systemImage: "hand.raised")
                 }
             }
         }
@@ -1691,10 +1731,25 @@ private struct MessageRow: View {
 
     /// The same, for the selection menu of the message's text.
     private var roomMenuItems: [ReplyMenuItem] {
-        guard chat.isRoom else { return [] }
-        var items = [ReplyMenuItem(title: "Report message", systemImage: "flag") { showReport = true }]
+        var items: [ReplyMenuItem] = []
+        #if os(macOS)
+        // The Mac's right click opens the text's own menu: what the long
+        // press offers on the phone is there.
+        if message.role == "user" {
+            if canEdit {
+                items.append(ReplyMenuItem(title: L("chat.message.edit"), systemImage: "pencil") { editing = true })
+            }
+            if !textContent.isEmpty {
+                items.append(ReplyMenuItem(title: L("chat.message.copy"), systemImage: "doc.on.doc") {
+                    copyToClipboard(textContent)
+                })
+            }
+        }
+        #endif
+        guard chat.isRoom, message.role != "user" || message.author_id != session.activeUserId else { return items }
+        items.append(ReplyMenuItem(title: L("chat.message.report"), systemImage: "flag") { showReport = true })
         if let aid = message.author_id, aid != session.activeUserId {
-            items.append(ReplyMenuItem(title: "Block \(authorParticipant?.display_name ?? "user")",
+            items.append(ReplyMenuItem(title: L("chat.message.block", authorParticipant?.display_name ?? "…"),
                                        systemImage: "hand.raised", destructive: true) {
                 Task { await chat.block(memberId: aid) }
             })
@@ -1760,21 +1815,53 @@ private struct MessageRow: View {
     /// a refusal, a lost connection: the turn can be played again, on another
     /// model if the composer's pill was switched meanwhile. The same arrow
     /// as under a reply, so a retry and a redo are one gesture.
+    ///
+    /// In a room, under the member's own message that did not call Maurice:
+    /// "Ask Maurice" — nothing was generated yet, so not "regenerate". And
+    /// the bin, for the message that should not have gone.
     private var replayRow: some View {
-        Button {
-            Task { await chat.regenerate() }
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: "arrow.clockwise")
-                    .font(.scaled(size: 12))
-                Text(session.localized("chat.regenerate"))
-                    .font(.scaled(size: 12))
+        let title = chat.isRoom ? L("chat.ask_maurice") : session.localized("chat.regenerate")
+        return HStack(spacing: 6) {
+            if !chat.isRoom || aiConsent.mayUseAI {
+                Button {
+                    Task { if chat.isRoom { await chat.askMaurice() } else { await chat.regenerate() } }
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: chat.isRoom ? "bubble.left.and.text.bubble.right" : "arrow.clockwise")
+                            .font(.scaled(size: 12))
+                        Text(title)
+                            .font(.scaled(size: 12))
+                    }
+                    .frame(minHeight: 34)
+                    .contentShape(Rectangle())
+                }
+                .help(title)
+            }
+            if chat.canChange(message) {
+                Button { confirmingDelete = true } label: {
+                    Image(systemName: "trash")
+                        .font(.scaled(size: 12))
+                        .actionTarget()
+                }
+                .help(L("chat.message.delete"))
+                .accessibilityLabel(L("chat.message.delete"))
+                .confirmationDialog(L("chat.message.delete.sure"), isPresented: $confirmingDelete, titleVisibility: .visible) {
+                    Button(L("chat.message.delete"), role: .destructive) {
+                        Task { await chat.deleteMessage(message) }
+                    }
+                    Button(L("common.cancel"), role: .cancel) {}
+                } message: {
+                    if chat.isRoom { Text(L("chat.message.delete.room")) }
+                }
             }
         }
         .buttonStyle(.plain)
         .foregroundStyle(theme.inkMute)
-        .help(session.localized("chat.regenerate"))
-        .padding(.top, 4)
+    }
+
+    /// The thread ends on this message, and nothing answers it.
+    private var offersReply: Bool {
+        isLast && message.role == "user" && (chat.lastTurnUnanswered || chat.canAskMaurice)
     }
 
     /// Copy + regenerate controls shown under each Maurice response, plus the
@@ -1877,6 +1964,7 @@ private struct MessageRow: View {
             Text(formattedTime)
                 .font(.scaled(size: 11, design: .monospaced))
                 .foregroundStyle(theme.inkMute)
+            if message.edited_at != nil { editedMark }
         }
     }
 
@@ -1887,6 +1975,60 @@ private struct MessageRow: View {
         let display = DateFormatter()
         display.dateFormat = "HH:mm"
         return display.string(from: date)
+    }
+}
+
+// MARK: - Changing a message
+
+/// The text of a message already sent, to be put right.
+private struct EditMessageSheet: View {
+    @Environment(ChatService.self) private var chat
+    @Environment(AIConsentStore.self) private var aiConsent
+    @Environment(\.mauriceTheme) private var theme
+    @Environment(\.dismiss) private var dismiss
+    let message: ServerMessage
+    @State var text: String
+    @State private var saving = false
+    @FocusState private var focused: Bool
+
+    private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        NavigationStack {
+            TextEditor(text: $text)
+                .font(.scaled(size: 16))
+                .foregroundStyle(theme.ink)
+                .scrollContentBackground(.hidden)
+                .focused($focused)
+                .padding(12)
+                .background(theme.surface)
+                .navigationTitle(L("chat.message.edit"))
+                #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                #endif
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(L("common.cancel")) { dismiss() }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(L("common.save")) {
+                            saving = true
+                            Task {
+                                // Refused or not, the thread behind says what happened.
+                                _ = await chat.changeMessage(message, text: trimmed, mayCall: aiConsent.mayUseAI)
+                                dismiss()
+                            }
+                        }
+                        .disabled(saving || trimmed.isEmpty)
+                    }
+                }
+        }
+        .onAppear { focused = true }
+        #if os(iOS)
+        .presentationDetents([.medium, .large])
+        #else
+        .frame(minWidth: 420, idealWidth: 480, minHeight: 220, idealHeight: 260)
+        #endif
     }
 }
 
