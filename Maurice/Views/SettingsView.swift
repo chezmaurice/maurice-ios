@@ -44,9 +44,9 @@ struct SettingsView: View {
     @State private var ownDeviceCode: MemberInviteCode?
     @State private var ownDeviceForBrowser = false
     @State private var ownDeviceError: String?
-    /// A friend from another household, invited as a guest (GuestInvite).
-    @State private var guestInviteCode: GuestInvite.Code?
-    @State private var guestInviteRefused = false
+    /// Whether this member may invite a guest (GuestInvite): what the members
+    /// page holds for anyone but the admin.
+    @State private var mayInviteGuest = true
     /// Per-message cost meter in the chat — see TurnUsageFooter.
     @AppStorage(TurnCostPref.key) private var showTurnCost = false
     /// Dictation may use Apple's servers for languages with no local model.
@@ -98,6 +98,9 @@ struct SettingsView: View {
         .task { await loadToken() }
         .task { await loadWebThemes() }
         .task { await loadFiles() }
+        .task(id: session.activeUserId) {
+            mayInviteGuest = await GuestInvite.isAllowed(session: session)
+        }
         .task { if !session.activeIsGuest { importSummary = await ImportSummary.load(session: session) } }
         .task { if !session.activeIsGuest { await loadMailAccounts() } }
         .task { if !session.activeIsGuest { await loadContactAccounts() } }
@@ -135,14 +138,6 @@ struct SettingsView: View {
                           forBrowser: ownDeviceForBrowser)
                 .environment(session)
         }
-        .sheet(item: $guestInviteCode) { code in
-            InviteQRSheet(invitation: code.invitation(server: session.serverURL ?? ""),
-                          title: session.localized("guest_invite.title"),
-                          expiresAt: code.expires_at, onRevoke: nil,
-                          lines: [session.localized("guest_invite.sees_only_you"),
-                                  session.localized("guest_invite.maurice")])
-                .environment(session)
-        }
         .sheet(isPresented: $showAddHousehold) {
             PairingView(onPaired: { showAddHousehold = false })
                 .environment(session)
@@ -173,16 +168,6 @@ struct SettingsView: View {
                                 IndexRow(icon: "laptopcomputer.and.iphone",
                                          label: session.localized("mydevices.title"),
                                          accent: accent) { pane = .devices }
-                                // A friend from another household, as a guest
-                                // who sees only this member. Gone once the
-                                // server says no (a child not allowed).
-                                if !session.activeIsGuest, !guestInviteRefused,
-                                   !GuestInvite.isRefused(server: session.serverURL, member: session.activeUserId) {
-                                    SetDivider()
-                                    IndexRow(icon: "person.badge.plus",
-                                             label: session.localized("guest_invite.title"),
-                                             accent: accent) { Task { await inviteGuest() } }
-                                }
                                 // What is left of the household's budget — never
                                 // an amount here; not shown when there is none.
                                 if budget.isLimited {
@@ -193,12 +178,17 @@ struct SettingsView: View {
                                         pane = .budget
                                     }
                                 }
-                                // The admin's: who is in, the models, the
-                                // password, and the reports that reached them.
-                                if isAdmin {
+                                // Who is in: the admin's to run. Any other
+                                // member finds there how to invite a guest,
+                                // unless the server says they may not.
+                                if isAdmin || (!session.activeIsGuest && mayInviteGuest) {
                                     SetDivider()
                                     IndexRow(icon: "person.2", label: session.localized("members.title"),
                                              accent: accent) { pane = .members }
+                                }
+                                // The admin's: the models, the password, and
+                                // the reports that reached them.
+                                if isAdmin {
                                     SetDivider()
                                     IndexRow(icon: "cpu", label: session.localized("models.title"),
                                              accent: accent) { pane = .models }
@@ -458,7 +448,7 @@ struct SettingsView: View {
                     case .dictation:  dictationPane
                     case .language:   languagePane
                     case .household:  householdPane
-                    case .members:    MembersPane(accent: accent)
+                    case .members:    MembersPane(accent: accent, isAdmin: isAdmin)
                     case .models:     ModelsPane(accent: accent)
                     case .adminPassword: AdminPasswordPane(accent: accent)
                     case .garden:     gardenPane
@@ -789,18 +779,6 @@ struct SettingsView: View {
         }
     }
 
-    /// A guest invitation for a friend from another household (GuestInvite).
-    private func inviteGuest() async {
-        guard let serverURL = session.serverURL, let member = session.activeUserId,
-              let token = session.tokenForActiveUser else { return }
-        ownDeviceError = nil
-        switch await GuestInvite.create(server: serverURL, member: member, token: token) {
-        case .code(let code): guestInviteCode = code
-        case .notAllowed: guestInviteRefused = true
-        case .failed(let message): ownDeviceError = message
-        }
-    }
-
     /// pending | used | expired, nil when the server cannot be reached.
     private func ownDeviceCodeState(_ code: String) async -> String? {
         guard let serverURL = session.serverURL, let token = session.tokenForActiveUser else { return nil }
@@ -871,15 +849,19 @@ private struct WebThemesResponse: Decodable {
 
 // MARK: - Index-card building blocks
 
-// MARK: - Members (admin)
+// MARK: - Members
 
 /// Who is in the foyer, and letting someone in. An open invitation brings
 /// someone new — they name themselves when they arrive; a member's own code
 /// adds a device for someone already here. Both are shown as a QR code.
+/// Apart from them, at the foot, a friend invited as a guest: a rare case that
+/// must not pass for « Invite someone ». It is all a member who is not the
+/// admin sees here.
 private struct MembersPane: View {
     @Environment(SessionStore.self) private var session
     @Environment(\.mauriceTheme) private var theme
     let accent: Color
+    let isAdmin: Bool
 
     @State private var members: [ServerUser] = []
     @State private var invites: [OpenInvite] = []
@@ -898,6 +880,10 @@ private struct MembersPane: View {
     @State private var busy = false
     @State private var error: String?
 
+    /// A member or a guest: asked before any guest's code is made.
+    @State private var askWhom = false
+    @State private var guestCode: GuestInvite.Code?
+
     /// The QR sheet's subject.
     struct ShownInvite: Identifiable {
         let invitation: Invitation
@@ -912,77 +898,9 @@ private struct MembersPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            // The household's name, as everyone's switcher shows it.
-            SetGroup(session.localized("members.household_name")) {
-                SetCard {
-                    HStack(spacing: 10) {
-                        TextField(session.localized("members.household_name"), text: $householdName)
-                            .textFieldStyle(.plain)
-                            .onSubmit { Task { await saveHouseholdName() } }
-                        if trimmedName != savedName && !trimmedName.isEmpty {
-                            Button(session.localized("common.save")) { Task { await saveHouseholdName() } }
-                                .glassProminentButton()
-                                .disabled(busy)
-                        }
-                    }
-                    .padding(.horizontal, 16).padding(.vertical, 12)
-                }
-                SetCaption(session.localized("members.household_name.hint"))
-            }
+            if isAdmin { household }
 
-            VStack(alignment: .leading, spacing: 9) {
-                Button { if byMail { invitingByMail = true } else { Task { await inviteSomeone() } } } label: {
-                    Label(session.localized("members.invite_someone"), systemImage: byMail ? "envelope" : "qrcode")
-                        .font(.scaled(size: 14, weight: .medium))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                }
-                .glassProminentButton()
-                .disabled(busy)
-                SetCaption(session.localized(byMail ? "invitemail.hint" : "members.invite_someone.hint"))
-                if byMail {
-                    // The way from before, until every household mails its
-                    // invitations (one at home does not yet).
-                    Button(session.localized("invitemail.by_code")) { Task { await inviteSomeone() } }
-                        .font(.scaled(size: 12))
-                        .buttonStyle(.plain)
-                        .foregroundStyle(theme.inkMute)
-                        .disabled(busy)
-                }
-            }
-
-            if !invites.isEmpty {
-                SetGroup(session.localized("members.pending")) {
-                    SetCard {
-                        ForEach(Array(invites.enumerated()), id: \.element.id) { i, invite in
-                            if i > 0 { SetDivider() }
-                            IndexRow(icon: "envelope.open",
-                                     label: InviteQRSheet.formatted(invite.code),
-                                     value: InviteQRSheet.expiry(invite.expires_at, session: session),
-                                     accent: accent) {
-                                shown = ShownInvite(invitation: invitation(invite.code),
-                                                    title: session.localized("members.invite_someone"),
-                                                    expiresAt: invite.expires_at, memberId: nil)
-                            }
-                        }
-                    }
-                }
-            }
-
-            SetGroup(session.localized("members.list")) {
-                SetCard {
-                    ForEach(Array(members.enumerated()), id: \.element.id) { i, member in
-                        if i > 0 { SetDivider() }
-                        IndexRow(icon: member.role == "admin" ? "crown" : member.role == "guest" ? "person.crop.circle.badge.questionmark" : "person",
-                                 label: member.display_name,
-                                 value: MailEntry.invitationLabel(member.invitation, session: session),
-                                 accent: Color(hex: member.avatar_color)) {
-                            editing = member
-                        }
-                    }
-                }
-                SetCaption(session.localized("members.list.hint"))
-            }
+            guestSection
 
             if let error {
                 Text(error).font(.caption).foregroundStyle(.red)
@@ -991,7 +909,7 @@ private struct MembersPane: View {
         .task {
             householdName = session.currentHousehold?.name ?? ""
             savedName = householdName
-            await load()
+            if isAdmin { await load() }
         }
         .sheet(item: $editing) { member in
             MemberSheet(member: member,
@@ -1018,8 +936,16 @@ private struct MembersPane: View {
                           onRevoke: { Task { await revoke(item) } })
                 .environment(session)
         }
+        .sheet(item: $guestCode) { code in
+            InviteQRSheet(invitation: code.invitation(server: session.serverURL ?? ""),
+                          title: session.localized("guest_invite.title"),
+                          expiresAt: code.expires_at, onRevoke: nil,
+                          lines: [session.localized("guest_invite.sees_only_you"),
+                                  session.localized("guest_invite.maurice")])
+                .environment(session)
+        }
         .sheet(isPresented: $invitingByMail) {
-            InviteByMailSheet(onInvited: { members.append($0) })
+            InviteByMailSheet(members: members, onInvited: { members.append($0) })
                 .environment(session)
         }
         .confirmationDialog(session.localized("members.code_why.title"),
@@ -1049,6 +975,148 @@ private struct MembersPane: View {
             Button(session.localized("common.cancel"), role: .cancel) {}
         } message: { member in
             Text(session.localized("members.code_why.message", member.display_name))
+        }
+    }
+
+    /// The admin's: the household's name, inviting someone, who is in.
+    @ViewBuilder private var household: some View {
+        // The household's name, as everyone's switcher shows it.
+        SetGroup(session.localized("members.household_name")) {
+            SetCard {
+                HStack(spacing: 10) {
+                    TextField(session.localized("members.household_name"), text: $householdName)
+                        .textFieldStyle(.plain)
+                        .onSubmit { Task { await saveHouseholdName() } }
+                    if trimmedName != savedName && !trimmedName.isEmpty {
+                        Button(session.localized("common.save")) { Task { await saveHouseholdName() } }
+                            .glassProminentButton()
+                            .disabled(busy)
+                    }
+                }
+                .padding(.horizontal, 16).padding(.vertical, 12)
+            }
+            SetCaption(session.localized("members.household_name.hint"))
+        }
+
+        VStack(alignment: .leading, spacing: 9) {
+            Button { inviteMember() } label: {
+                Label(session.localized("members.invite_someone"), systemImage: byMail ? "envelope" : "qrcode")
+                    .font(.scaled(size: 14, weight: .medium))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+            }
+            .glassProminentButton()
+            .disabled(busy)
+            SetCaption(session.localized(byMail ? "invitemail.hint" : "members.invite_someone.hint"))
+            if byMail {
+                // The way from before, until every household mails its
+                // invitations (one at home does not yet).
+                Button(session.localized("invitemail.by_code")) { Task { await inviteSomeone() } }
+                    .font(.scaled(size: 12))
+                    .buttonStyle(.plain)
+                    .foregroundStyle(theme.inkMute)
+                    .disabled(busy)
+            }
+        }
+
+        if !invites.isEmpty {
+            SetGroup(session.localized("members.pending")) {
+                SetCard {
+                    ForEach(Array(invites.enumerated()), id: \.element.id) { i, invite in
+                        if i > 0 { SetDivider() }
+                        IndexRow(icon: "envelope.open",
+                                 label: InviteQRSheet.formatted(invite.code),
+                                 value: InviteQRSheet.expiry(invite.expires_at, session: session),
+                                 accent: accent) {
+                            shown = ShownInvite(invitation: invitation(invite.code),
+                                                title: session.localized("members.invite_someone"),
+                                                expiresAt: invite.expires_at, memberId: nil)
+                        }
+                    }
+                }
+            }
+        }
+
+        SetGroup(session.localized("members.list")) {
+            SetCard {
+                ForEach(Array(members.enumerated()), id: \.element.id) { i, member in
+                    if i > 0 { SetDivider() }
+                    IndexRow(icon: member.role == "admin" ? "crown" : member.role == "guest" ? "person.crop.circle.badge.questionmark" : "person",
+                             label: member.display_name,
+                             value: standing(of: member),
+                             accent: Color(hex: member.avatar_color)) {
+                        editing = member
+                    }
+                }
+            }
+            SetCaption(session.localized("members.list.hint"))
+        }
+    }
+
+    /// Set apart from the rest, its explanation always in sight: nobody should
+    /// make a guest of someone who was to be a member.
+    private var guestSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                Image(systemName: "figure.wave")
+                    .font(.scaled(size: 17)).foregroundStyle(accent.legible(onDark: theme.isDark))
+                    .accessibilityHidden(true)
+                Text(session.localized("guest_invite.section"))
+                    .font(.scaled(size: 17, design: .serif)).foregroundStyle(theme.ink)
+            }
+            Group {
+                Text(session.localized("guest_invite.what"))
+                Text(session.localized(isAdmin ? "guest_invite.or_member" : "guest_invite.ask_admin"))
+            }
+            .font(.scaled(size: 13)).foregroundStyle(theme.inkSoft).lineSpacing(2)
+            .fixedSize(horizontal: false, vertical: true)
+            Button { askWhom = true } label: {
+                Text(session.localized("guest_invite.title")).font(.scaled(size: 13))
+            }
+            .glassBorderedButton()
+            .disabled(busy)
+            .confirmationDialog(session.localized(isAdmin ? "guest_invite.whom" : "guest_invite.sure"),
+                                isPresented: $askWhom, titleVisibility: .visible) {
+                if isAdmin {
+                    Button(session.localized("guest_invite.whom.member")) {
+                        // Once the dialog has gone: a sheet raised under it is dropped.
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { inviteMember() }
+                    }
+                }
+                Button(session.localized("guest_invite.whom.guest")) { Task { await inviteGuest() } }
+                Button(session.localized("common.cancel"), role: .cancel) {}
+            } message: {
+                Text(session.localized("guest_invite.whom.message"))
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .strokeBorder(theme.inkMute.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+        .padding(.top, isAdmin ? 14 : 0)
+    }
+
+    /// Beside a name: a guest is called one, and an invitation not yet used
+    /// says where it stands.
+    private func standing(of member: ServerUser) -> String? {
+        let parts = [member.role == "guest" ? session.localized("members.guest") : nil,
+                     MailEntry.invitationLabel(member.invitation, session: session)].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private func inviteMember() {
+        if byMail { invitingByMail = true } else { Task { await inviteSomeone() } }
+    }
+
+    private func inviteGuest() async {
+        guard let serverURL = session.serverURL, let token = session.tokenForActiveUser else { return }
+        busy = true
+        error = nil
+        defer { busy = false }
+        switch await GuestInvite.create(server: serverURL, token: token) {
+        case .code(let code): guestCode = code
+        case .notAllowed: error = session.localized("guest_invite.not_allowed")
+        case .failed(let message): error = message
         }
     }
 
@@ -1180,6 +1248,7 @@ private struct MemberSheet: View {
         return base.contains(where: { $0.caseInsensitiveCompare(member.avatar_color) == .orderedSame }) ? base : [member.avatar_color] + base
     }
 
+    private var isGuest: Bool { member.role == "guest" }
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var changed: Bool { trimmed != member.display_name || color.lowercased() != member.avatar_color.lowercased() }
 
@@ -1190,6 +1259,10 @@ private struct MemberSheet: View {
                 .frame(width: 56, height: 56)
                 .overlay(Text(String(trimmed.prefix(1)).uppercased())
                     .font(.scaled(size: 24, weight: .medium, design: .serif)).foregroundStyle(.white))
+            if isGuest {
+                Text(session.localized("members.guest"))
+                    .font(.scaled(size: 12, weight: .medium)).foregroundStyle(theme.inkMute)
+            }
             TextField(session.localized("member.name"), text: $name)
                 .textFieldStyle(.roundedBorder)
                 .multilineTextAlignment(.center)
@@ -1239,7 +1312,7 @@ private struct MemberSheet: View {
             }
 
             if !isSelf {
-                Button(session.localized("member.delete"), role: .destructive) { confirmDelete = true }
+                Button(session.localized(isGuest ? "member.delete.guest" : "member.delete"), role: .destructive) { confirmDelete = true }
                     .font(.scaled(size: 13))
                     .buttonStyle(.plain)
                     .foregroundStyle(.red)
@@ -1253,7 +1326,7 @@ private struct MemberSheet: View {
         .onAppear { name = member.display_name; color = member.avatar_color }
         .confirmationDialog(session.localized("member.delete.confirm", member.display_name),
                             isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button(session.localized("member.delete"), role: .destructive) { Task { await delete() } }
+            Button(session.localized(isGuest ? "member.delete.guest" : "member.delete"), role: .destructive) { Task { await delete() } }
             Button(session.localized("common.cancel"), role: .cancel) {}
         } message: {
             Text(session.localized("member.delete.hint"))

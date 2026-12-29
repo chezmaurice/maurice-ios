@@ -41,7 +41,6 @@
 		2340BD7CC5C127A91D4E04CF /* ShareInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6819EDCDB3EE127E1D35CAB /* ShareInbox.swift */; };
 		244E318A2B00E9CDB46DAF7F /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB0981B17CA5435D5118D5A9 /* WelcomeView.swift */; };
 		24F52690A583D2E8AAB611BE /* PushSeal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3277381BCF86792BD4A81D61 /* PushSeal.swift */; };
-		26CF511DBC714BD043DF06DB /* GuestInviteSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9129AFE6EC546875453FB412 /* GuestInviteSheet.swift */; };
 		26E3D890BFB4A7071FF4D3D6 /* SharedSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C270F6B79D0BE8CD1ECAD120 /* SharedSession.swift */; };
 		270448E8EE52C602C965A0CC /* AskMauriceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 914BD1920F5C795E13923359 /* AskMauriceView.swift */; };
 		272361308311D10B864B3FD4 /* BudgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 475D8D96ACDB87A322874BFA /* BudgetViews.swift */; };
@@ -474,7 +473,6 @@
 		8C96937F0554878BAF247D3F /* MauriceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MauriceStore.swift; sourceTree = "<group>"; };
 		8DD6FC0052BD394074159538 /* Dictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Dictation.swift; sourceTree = "<group>"; };
 		8E389F9B7A07608AE6438AC3 /* DictationMic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationMic.swift; sourceTree = "<group>"; };
-		9129AFE6EC546875453FB412 /* GuestInviteSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuestInviteSheet.swift; sourceTree = "<group>"; };
 		914BD1920F5C795E13923359 /* AskMauriceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskMauriceView.swift; sourceTree = "<group>"; };
 		952242560AC7FFD79838EE23 /* CarnetTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarnetTheme.swift; sourceTree = "<group>"; };
 		966211EA2B009160293D6582 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -905,7 +903,6 @@
 				2024B7E782B6CE374A9BE67F /* EntryBackdrop.swift */,
 				6863E2F1B8F88639970A59BB /* EntrySheets.swift */,
 				1EAD797A0912A368A7DAE602 /* GiveEntrySheet.swift */,
-				9129AFE6EC546875453FB412 /* GuestInviteSheet.swift */,
 				22280466A8106D3397E57719 /* QRScannerView.swift */,
 				FB0981B17CA5435D5118D5A9 /* WelcomeView.swift */,
 				4F591DC86F1FED08B6FCB3EB /* WhoIsHereView.swift */,
@@ -1510,7 +1507,6 @@
 				B3CAD38DF61A77CAE4D7CB87 /* GiveEntrySheet.swift in Sources */,
 				C089A0A38A023CB7FDF759BB /* Glass.swift in Sources */,
 				07B7E3DAB3421D904AE98FB6 /* GridKit.swift in Sources */,
-				26CF511DBC714BD043DF06DB /* GuestInviteSheet.swift in Sources */,
 				0C8AA4C47364A21032337781 /* HighlightableText.swift in Sources */,
 				0C1A66CADE38CC01896418FF /* HighlightsView.swift in Sources */,
 				282F5C98DC6A03916230A3FA /* HouseholdMove.swift in Sources */,

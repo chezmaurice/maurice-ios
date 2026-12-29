@@ -2,8 +2,7 @@ import SwiftUI
 
 /// The member sheet, opened from the member's avatar: the households and the
 /// members of this one, what waits to be sent, adding a device, the two ways
-/// out (sign out, forget the household), inviting a friend as a guest,
-/// privacy and deleting the account.
+/// out (sign out, forget the household), privacy and deleting the account.
 /// A system list, the same as the Maurice app's settings.
 struct MemberSwitchSheet: View {
     @Environment(CarnetSession.self) private var session
@@ -16,7 +15,6 @@ struct MemberSwitchSheet: View {
     @State private var addingHousehold = false
     @State private var addingDevice = false
     @State private var connectingBrowser = false
-    @State private var invitingGuest = false
     @State private var forgetting = false
     @State private var deleting = false
     @State private var reviewingAI = false
@@ -33,13 +31,6 @@ struct MemberSwitchSheet: View {
                     }
                     Button { connectingBrowser = true } label: {
                         Label(L("browser.connect"), systemImage: "safari")
-                    }
-                    // A guest may not invite; a child only when the admin
-                    // allowed it, which the server says.
-                    if session.activeMember?.role != "guest" {
-                        Button { invitingGuest = true } label: {
-                            Label(L("guest.invite"), systemImage: "person.badge.plus")
-                        }
                     }
                     Button { signOut() } label: {
                         Label(L("settings.disconnect"), systemImage: "rectangle.portrait.and.arrow.right")
@@ -70,7 +61,6 @@ struct MemberSwitchSheet: View {
         .sheet(isPresented: $addingHousehold) { WelcomeView(onDone: { addingHousehold = false; dismiss() }) }
         .sheet(isPresented: $addingDevice) { AddDeviceSheet() }
         .sheet(isPresented: $connectingBrowser) { AddDeviceSheet(forBrowser: true) }
-        .sheet(isPresented: $invitingGuest) { GuestInviteSheet() }
         .sheet(isPresented: $deleting) { DeleteAccountSheet() }
         .forgetHouseholdDialog(isPresented: $forgetting, session: session) { dismiss() }
     }
