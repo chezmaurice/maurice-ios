@@ -697,6 +697,9 @@
 "mail.forget.message" = "What Maurice read from %@, and from nowhere else, leaves your Maurice’s server, and the lines drawn from it leave your notes. What you corrected yourself is trimmed, never removed. Also erasing the history rewrites your notes' history: a copy already fetched elsewhere keeps the old one.";
 "mail.forget.history" = "Forget and erase the history";
 "mail.forget.done" = "Forgotten: %d messages, %d files trimmed, %d removed.";
+"mail.forget.running" = "Maurice is forgetting this mailbox… This can take a minute or two. You can close this sheet: the outcome will show at the top of the page.";
+"mail.forget.history.kept" = "Your notes' history could not be erased: it keeps the old versions.";
+"mail.forget.history.blocked" = "Your notes' history cannot be erased right now. Nothing was forgotten: try again later, or choose “Forget” without the history.";
 "mail.add" = "Add a mailbox";
 "mail.address" = "Email address";
 "mail.password" = "App password";

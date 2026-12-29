@@ -697,6 +697,9 @@
 "mail.forget.message" = "Was Maurice aus %@ und von nirgendwo sonst gelesen hat, verlässt den Server deines Maurice, und die Zeilen daraus verlassen deine Notizen. Was du selbst korrigiert hast, wird gekürzt, nie gelöscht. Auch den Verlauf zu löschen schreibt den Verlauf deiner Notizen neu: eine anderswo schon geholte Kopie behält den alten.";
 "mail.forget.history" = "Vergessen und Verlauf löschen";
 "mail.forget.done" = "Vergessen: %d Nachrichten, %d Dateien gekürzt, %d gelöscht.";
+"mail.forget.running" = "Maurice vergisst dieses Postfach… Das kann ein bis zwei Minuten dauern. Du kannst dieses Blatt schließen: Das Ergebnis erscheint oben auf der Seite.";
+"mail.forget.history.kept" = "Der Verlauf deiner Notizen konnte nicht gelöscht werden: Er behält die alten Fassungen.";
+"mail.forget.history.blocked" = "Der Verlauf deiner Notizen kann gerade nicht gelöscht werden. Es wurde nichts vergessen: Versuche es später erneut oder wähle „Vergessen“ ohne den Verlauf.";
 "mail.add" = "Postfach hinzufügen";
 "mail.address" = "E-Mail-Adresse";
 "mail.password" = "App-Passwort";

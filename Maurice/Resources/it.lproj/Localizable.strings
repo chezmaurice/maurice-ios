@@ -699,6 +699,9 @@
 "mail.forget.message" = "Ciò che Maurice ha letto da %@, e da nessun'altra parte, lascia il server del tuo Maurice, e le righe che ne derivano lasciano le tue note. Ciò che hai corretto tu viene alleggerito, mai eliminato. Cancellare anche la cronologia riscrive la cronologia delle tue note: una copia già scaricata altrove tiene la vecchia.";
 "mail.forget.history" = "Dimentica e cancella la cronologia";
 "mail.forget.done" = "Dimenticata: %d messaggi, %d file alleggeriti, %d eliminati.";
+"mail.forget.running" = "Maurice sta dimenticando questa casella… Può richiedere un minuto o due. Puoi chiudere questa scheda: l'esito apparirà in cima alla pagina.";
+"mail.forget.history.kept" = "Non è stato possibile cancellare la cronologia delle tue note: conserva le vecchie versioni.";
+"mail.forget.history.blocked" = "La cronologia delle tue note non può essere cancellata per ora. Non è stato dimenticato nulla: riprova più tardi o scegli «Dimentica» senza la cronologia.";
 "mail.add" = "Aggiungi una casella";
 "mail.address" = "Indirizzo email";
 "mail.password" = "Password per le app";

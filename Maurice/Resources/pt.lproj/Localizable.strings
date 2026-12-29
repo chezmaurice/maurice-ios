@@ -699,6 +699,9 @@
 "mail.forget.message" = "O que o Maurice leu de %@, e de mais nenhum lado, sai do servidor do teu Maurice, e as linhas que daí vêm saem das tuas notas. O que corrigiste tu é aparado, nunca apagado. Apagar também o histórico reescreve o histórico das tuas notas: uma cópia já obtida noutro lado guarda o antigo.";
 "mail.forget.history" = "Esquecer e apagar o histórico";
 "mail.forget.done" = "Esquecida: %d mensagens, %d ficheiros aparados, %d apagados.";
+"mail.forget.running" = "O Maurice está a esquecer esta caixa… Pode demorar um ou dois minutos. Podes fechar esta ficha: o resultado aparece no topo da página.";
+"mail.forget.history.kept" = "Não foi possível apagar o histórico das tuas notas: guarda as versões antigas.";
+"mail.forget.history.blocked" = "O histórico das tuas notas não pode ser apagado por agora. Nada foi esquecido: tenta mais tarde ou escolhe «Esquecer» sem o histórico.";
 "mail.add" = "Adicionar uma caixa";
 "mail.address" = "Endereço de e-mail";
 "mail.password" = "Palavra-passe de aplicação";
