@@ -133,6 +133,8 @@ struct ContentView: View {
         .onChange(of: session.pendingAccessCode) { _, code in
             if code != nil, session.isPaired { showSignupLink = true }
         }
+        .modifier(NoteDeletion(gardens: gardens))
+        .onChange(of: gardens.backToColumn) { preferredColumn = .sidebar }
         .sheet(isPresented: $showSignupLink) {
             PairingView(onPaired: { showSignupLink = false })
                 .environment(session)

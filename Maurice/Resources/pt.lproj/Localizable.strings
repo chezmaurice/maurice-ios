@@ -337,6 +337,11 @@
 "note.can_write" = "Pode modificar";
 "note.others_write" = "Os outros podem modificá-la";
 "note.edit" = "Modificar";
+"note.delete" = "Eliminar a nota";
+"note.delete.confirm" = "Eliminar esta nota?";
+"note.delete.final" = "Não a poderá recuperar.";
+"note.delete.shared" = "Está partilhada: desaparecerá também para os outros. Não a poderá recuperar.";
+"note.delete.failed" = "Não foi possível eliminar a nota. Tente novamente.";
 "note.more" = "Mais ações";
 "note.back" = "Voltar";
 "note.browser" = "Abrir no navegador";
@@ -442,7 +447,6 @@
 "sort.default" = "padrão";
 "sort.recent" = "Editado recentemente";
 "sort.title" = "Título";
-"sort.kind" = "Tipo";
 "sort.relevance" = "Relevância";
 
 

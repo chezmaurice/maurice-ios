@@ -175,6 +175,10 @@ struct NotePageView: View {
                     if loaded?.is_owner == false {
                         Button { sharing = true } label: { Label(session.localized("gardens.note_access"), systemImage: "person.2") }
                     }
+                    if gardens.mayDelete(note) {
+                        Divider()
+                        Button(role: .destructive) { gardens.deleting = note } label: { Label(session.localized("note.delete"), systemImage: "trash") }
+                    }
                 } label: { disc("ellipsis") }
                     .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                     .accessibilityLabel(session.localized("note.more"))
@@ -326,6 +330,28 @@ struct NotePageView: View {
                 notice = session.localized("gardens.new_note.failed")
             }
         }
+    }
+}
+
+/// The question asked before a note goes, wherever it was asked from.
+struct NoteDeletion: ViewModifier {
+    @Environment(SessionStore.self) private var session
+    let gardens: GardensStore
+
+    func body(content: Content) -> some View {
+        content
+            .alert(session.localized("note.delete.confirm"),
+                   isPresented: Binding(get: { gardens.deleting != nil }, set: { if !$0 { gardens.deleting = nil } }),
+                   presenting: gardens.deleting) { note in
+                Button(session.localized("sidebar.delete"), role: .destructive) { Task { await gardens.delete(note) } }
+                Button(session.localized("common.cancel"), role: .cancel) {}
+            } message: { note in
+                Text(note.title + "\n" + session.localized(gardens.isShared(note) ? "note.delete.shared" : "note.delete.final"))
+            }
+            .alert(session.localized("note.delete.failed"),
+                   isPresented: Binding(get: { gardens.deleteFailed }, set: { gardens.deleteFailed = $0 })) {
+                Button("OK", role: .cancel) {}
+            }
     }
 }
 

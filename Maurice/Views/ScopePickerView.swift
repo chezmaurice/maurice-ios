@@ -736,6 +736,9 @@ struct ServerGarden: Decodable, Identifiable {
     let web_theme: String
     let web_path: String
     let notes: [ServerGardenNote]
+    /// What its page lists: the notes, and the door to the ones drawn from the
+    /// mail. Articles, books and people are Carnet's.
+    var entries: [ServerGardenNote] { notes.filter { $0.isNote || $0.collection == "mail" } }
 }
 
 private struct GardensResponse: Decodable { let gardens: [ServerGarden]; let can_write: Bool? }
@@ -786,6 +789,11 @@ final class GardensStore {
     var openNote: ServerGardenNote?
     /// Changes begun and not saved, by note.
     var drafts: [String: NoteDraft] = [:]
+    /// The note whose deletion is being asked about, and a deletion refused.
+    var deleting: ServerGardenNote?
+    var deleteFailed = false
+    /// Counts the times the open note went and a phone returns to the column.
+    private(set) var backToColumn = 0
 
     init(session: SessionStore) { self.session = session }
 
@@ -850,6 +858,27 @@ final class GardensStore {
     func read(_ n: ServerGardenNote) async -> Result<NoteResponse, Error> {
         guard let api, let t = session.tokenForActiveUser else { return .failure(APIError.requestFailed) }
         do { return .success(try await api.get(path(n), token: t)) } catch { return .failure(error) }
+    }
+
+    /// Its owner only, and a note only: what is shared is left, not deleted.
+    func mayDelete(_ n: ServerGardenNote) -> Bool { n.isNote && canWrite && n.owner_id == session.activeUserId }
+
+    /// Is anyone else reading it? Said before it goes for them too.
+    func isShared(_ n: ServerGardenNote) -> Bool { gardens.contains { !$0.mine && $0.notes.contains { $0.id == n.id } } }
+
+    func delete(_ n: ServerGardenNote) async {
+        guard let api, let t = session.tokenForActiveUser else { deleteFailed = true; return }
+        do { try await api.delete(path(n), token: t) }
+        catch {
+            // Already gone, from elsewhere: nothing to say.
+            if case APIError.server(404, "Note not found") = error {} else { deleteFailed = true; return }
+        }
+        drafts[n.id] = nil
+        if openNote?.id == n.id {
+            if openGardenId == nil { backToColumn += 1 }
+            openNote = nil
+        }
+        await load()
     }
 
     func save(_ n: ServerGardenNote, draft: NoteDraft) async throws -> NoteResponse {
@@ -1276,6 +1305,10 @@ private struct NoteMenu: ViewModifier {
                 Button(action: onAccess) { Label(session.localized(note.owner_id == session.activeUserId ? "note.share_menu" : "gardens.note_access"), systemImage: "person.badge.plus") }
             }
             Button { gardens.browseNote(note) } label: { Label(session.localized("note.browser"), systemImage: "safari") }
+            if gardens.mayDelete(note) {
+                Divider()
+                Button(role: .destructive) { gardens.deleting = note } label: { Label(session.localized("note.delete"), systemImage: "trash") }
+            }
         }
     }
 }
@@ -1393,15 +1426,14 @@ struct NewNoteSheet: View {
 
 /// How the garden's entries are ordered. Recency is the default because the
 /// garden is a working surface: what you wrote on last is what you come back
-/// to. Title and kind are for hunting something specific down.
+/// to. Title is for hunting something specific down.
 enum GardenSort: String, SortChoice {
-    case recent, title, kind
+    case recent, title
     static var defaultChoice: GardenSort { .recent }
     var labelKey: String {
         switch self {
         case .recent: return "sort.recent"
         case .title: return "sort.title"
-        case .kind: return "sort.kind"
         }
     }
 }
@@ -1441,38 +1473,19 @@ struct GardenPageView: View {
     private var filteredNotes: [ServerGardenNote] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         let matching = q.isEmpty
-            ? garden.notes
-            : garden.notes.filter { $0.title.lowercased().contains(q) || $0.slug.contains(q) }
+            ? garden.entries
+            : garden.entries.filter { $0.title.lowercased().contains(q) || $0.slug.contains(q) }
         // The server already hands the notes over newest-edit first, so the
         // default order costs nothing; only the other axes re-sort.
         switch sort {
         case .recent: return matching
         case .title: return matching.sorted { byTitle($0, $1) }
-        case .kind: return matching.sorted { a, b in
-            let (ka, kb) = (kindRank(a), kindRank(b))
-            return ka == kb ? recencyBefore(a, b) : ka < kb
-        }
         }
     }
 
     private func byTitle(_ a: ServerGardenNote, _ b: ServerGardenNote) -> Bool {
         let c = a.title.localizedCaseInsensitiveCompare(b.title)
         return c == .orderedSame ? a.id < b.id : c == .orderedAscending
-    }
-
-    /// Notes, then fiches, then cards — the order a garden is written in.
-    private func kindRank(_ n: ServerGardenNote) -> Int {
-        switch n.kind ?? "note" {
-        case "note": return 0
-        case "fiche": return 1
-        default: return 2
-        }
-    }
-
-    /// Newest edit first; an entry with no mtime sinks rather than jumping.
-    private func recencyBefore(_ a: ServerGardenNote, _ b: ServerGardenNote) -> Bool {
-        let (x, y) = (a.updated_at ?? "", b.updated_at ?? "")
-        return x == y ? byTitle(a, b) : x > y
     }
 
     /// The slice actually rendered. Search filters the whole garden, not the
@@ -1681,7 +1694,7 @@ struct GardenPageView: View {
                     .tracking(-0.3)
                     .foregroundStyle(theme.ink)
                     .lineLimit(1)
-                Text("\(garden.notes.count) \(session.localized("gardens.notes")) · \(gardens.hostLine(for: garden))")
+                Text("\(garden.entries.count) \(session.localized("gardens.notes")) · \(gardens.hostLine(for: garden))")
                     .font(.scaled(size: 10, design: .monospaced))
                     .foregroundStyle(theme.inkMute)
                     .lineLimit(1)

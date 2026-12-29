@@ -337,6 +337,11 @@
 "note.can_write" = "Kann bearbeiten";
 "note.others_write" = "Die anderen können sie bearbeiten";
 "note.edit" = "Bearbeiten";
+"note.delete" = "Notiz löschen";
+"note.delete.confirm" = "Diese Notiz löschen?";
+"note.delete.final" = "Sie können sie nicht wiederherstellen.";
+"note.delete.shared" = "Sie ist geteilt: Sie verschwindet auch für die anderen. Sie können sie nicht wiederherstellen.";
+"note.delete.failed" = "Die Notiz konnte nicht gelöscht werden. Versuchen Sie es erneut.";
 "note.more" = "Weitere Aktionen";
 "note.back" = "Zurück";
 "note.browser" = "Im Browser öffnen";
@@ -440,7 +445,6 @@
 "sort.default" = "Standard";
 "sort.recent" = "Zuletzt bearbeitet";
 "sort.title" = "Titel";
-"sort.kind" = "Art";
 "sort.relevance" = "Relevanz";
 
 

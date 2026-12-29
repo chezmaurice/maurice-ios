@@ -337,6 +337,11 @@
 "note.can_write" = "Mag wijzigen";
 "note.others_write" = "De anderen mogen haar wijzigen";
 "note.edit" = "Wijzigen";
+"note.delete" = "Notitie verwijderen";
+"note.delete.confirm" = "Deze notitie verwijderen?";
+"note.delete.final" = "U kunt haar niet terughalen.";
+"note.delete.shared" = "Ze is gedeeld: ze verdwijnt ook voor de anderen. U kunt haar niet terughalen.";
+"note.delete.failed" = "De notitie kon niet worden verwijderd. Probeer het opnieuw.";
 "note.more" = "Meer acties";
 "note.back" = "Terug";
 "note.browser" = "Openen in de browser";
@@ -440,7 +445,6 @@
 "sort.default" = "standaard";
 "sort.recent" = "Onlangs bewerkt";
 "sort.title" = "Titel";
-"sort.kind" = "Soort";
 "sort.relevance" = "Relevantie";
 
 
