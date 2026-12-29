@@ -759,6 +759,9 @@
 "mail.forget.message" = "Ce que Maurice a lu de %@, et de nulle part ailleurs, est retiré du serveur de votre Maurice, et les lignes qui en viennent sont retirées de vos notes. Ce que vous avez corrigé vous-même est allégé, jamais supprimé. Effacer aussi l'historique réécrit l'historique de vos notes : une copie déjà récupérée ailleurs garde l'ancien.";
 "mail.forget.history" = "Oublier et effacer l'historique";
 "mail.forget.done" = "Oubliée : %d messages, %d fichiers allégés, %d supprimés.";
+"mail.forget.running" = "Maurice oublie cette boîte… Cela peut prendre une minute ou deux. Vous pouvez fermer cette fiche, le bilan s'affichera en haut de la page.";
+"mail.forget.history.kept" = "L'historique de vos notes n'a pas pu être effacé : il garde les anciennes versions.";
+"mail.forget.history.blocked" = "L'historique de vos notes ne peut pas être effacé pour l'instant. Rien n'a été oublié : réessayez plus tard, ou choisissez « Oublier » sans l'historique.";
 "mail.add" = "Ajouter une boîte";
 "mail.address" = "Adresse e-mail";
 "mail.password" = "Mot de passe d'application";

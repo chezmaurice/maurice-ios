@@ -1623,6 +1623,12 @@ private struct NewMailAccount: Encodable {
 }
 private struct NewMailPassword: Encodable { let password: String }
 private struct ForgetRequest: Encodable { let history: Bool }
+/// How a forgetting ended: what went, and what could not be done.
+private struct ForgetNotice {
+    var done: String?
+    var problem: String?
+    var detail: String?
+}
 private struct ForgetResult: Decodable { let gone: Int; let changed: Int; let removed: Int; let history: String }
 
 /// What the address's domain says about where the mail lives and what password
@@ -1846,6 +1852,10 @@ private struct MailPane: View {
     @State private var removing: MailAccountRow?
     /// The mailbox being forgotten (lot 6 of specs/contacts.md): asked first.
     @State private var forgetting: MailAccountRow?
+    /// The mailbox the server is forgetting now: up to a minute on a large one.
+    @State private var forgettingNow: String?
+    /// How the last forgetting ended, said at the top of the page.
+    @State private var forgotten: ForgetNotice?
     /// Where the header walk is (GET /api/mail-accounts/scan); nil until read.
     @State private var scan: MailScanStatus?
     @State private var scanBusy = false
@@ -1873,6 +1883,8 @@ private struct MailPane: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             SetCaption(session.localized("mail.intro"))
+
+            if let forgotten { forgetNotice(forgotten) }
 
             if let accounts, !accounts.isEmpty {
                 SetGroup(session.localized("mail.yours")) {
@@ -2029,7 +2041,12 @@ private struct MailPane: View {
                         boxStatus(box, account: account)
                     }
                     detailSection(session.localized("mail.detail.actions")) {
-                        actions(account)
+                        // In place of the button just pressed, where the eye is.
+                        if forgettingNow == account.id {
+                            forgetProgress
+                        } else {
+                            actions(account)
+                        }
                     }
                 }
                 .padding(16)
@@ -2067,11 +2084,47 @@ private struct MailPane: View {
         .alert(session.localized("mail.forget.title"), isPresented: Binding(
             get: { forgetting != nil }, set: { if !$0 { forgetting = nil } }
         ), presenting: forgetting) { account in
-            Button(session.localized("mail.forget"), role: .destructive) { Task { await forget(account, history: false); managing = nil } }
-            Button(session.localized("mail.forget.history"), role: .destructive) { Task { await forget(account, history: true); managing = nil } }
+            Button(session.localized("mail.forget"), role: .destructive) { Task { await forget(account, history: false) } }
+            Button(session.localized("mail.forget.history"), role: .destructive) { Task { await forget(account, history: true) } }
             Button(L("common.cancel"), role: .cancel) {}
         } message: { account in
             Text(session.localized("mail.forget.message", account.address))
+        }
+    }
+
+    private var forgetProgress: some View {
+        HStack(alignment: .top, spacing: 10) {
+            ProgressView().controlSize(.small)
+            Text(session.localized("mail.forget.running"))
+                .font(.scaled(size: 13)).foregroundStyle(theme.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func forgetNotice(_ notice: ForgetNotice) -> some View {
+        SetCard {
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let done = notice.done {
+                        Label(done, systemImage: "checkmark.circle.fill")
+                            .font(.scaled(size: 13)).foregroundStyle(.green)
+                    }
+                    if let problem = notice.problem {
+                        Label(problem, systemImage: "exclamationmark.triangle.fill")
+                            .font(.scaled(size: 13)).foregroundStyle(.red)
+                    }
+                    if let detail = notice.detail {
+                        Text(detail).font(.scaled(size: 11, design: .monospaced)).foregroundStyle(theme.inkMute)
+                            .textSelection(.enabled)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Button { forgotten = nil } label: { Image(systemName: "xmark").font(.scaled(size: 12)) }
+                    .buttonStyle(.plain).foregroundStyle(theme.inkMute)
+                    .accessibilityLabel(L("common.done"))
+            }
         }
     }
 
@@ -2733,16 +2786,24 @@ private struct MailPane: View {
 
     private func forget(_ account: MailAccountRow, history: Bool) async {
         guard let api, let token = session.tokenForActiveUser else { return }
-        busy = true; error = nil; detail = nil; added = nil
-        defer { busy = false; forgetting = nil }
+        busy = true; forgettingNow = account.id; forgotten = nil
         do {
             let r: ForgetResult = try await api.post("/api/mail-accounts/\(account.id)/forget",
-                                                     body: ForgetRequest(history: history), token: token)
+                                                     body: ForgetRequest(history: history), token: token, timeout: 900)
             accounts?.removeAll { $0.id == account.id }
-            added = session.localized("mail.forget.done", r.gone, r.changed, r.removed)
-            if history && r.history != "rewritten" { error = session.localized("mail.failed"); detail = r.history }
-            await loadScan()
-        } catch { show(error) }
+            let kept = history && r.history != "rewritten"
+            forgotten = ForgetNotice(done: session.localized("mail.forget.done", r.gone, r.changed, r.removed),
+                                     problem: kept ? session.localized("mail.forget.history.kept") : nil,
+                                     detail: kept ? r.history : nil)
+        } catch APIError.server(409, let message) {
+            forgotten = ForgetNotice(problem: session.localized("mail.forget.history.blocked"), detail: message)
+        } catch {
+            forgotten = ForgetNotice(problem: session.localized("mail.failed"), detail: error.localizedDescription)
+        }
+        busy = false; forgettingNow = nil
+        // The drawer closes on the answer; the counts, slower, come after.
+        if managing?.id == account.id { managing = nil }
+        await loadScan()
     }
 
     private func remove(_ account: MailAccountRow) async {

@@ -759,6 +759,9 @@
 "mail.forget.message" = "Wat Maurice uit %@ las, en nergens anders vandaan, verlaat de server van je Maurice, en de regels die eruit komen verlaten je notities. Wat je zelf verbeterde wordt ingekort, nooit verwijderd. Ook de geschiedenis wissen herschrijft de geschiedenis van je notities: een kopie die elders al is opgehaald houdt de oude.";
 "mail.forget.history" = "Vergeten en geschiedenis wissen";
 "mail.forget.done" = "Vergeten: %d berichten, %d bestanden ingekort, %d verwijderd.";
+"mail.forget.running" = "Maurice vergeet deze mailbox… Dit kan een minuut of twee duren. Je kunt dit venster sluiten: het resultaat verschijnt boven aan de pagina.";
+"mail.forget.history.kept" = "De geschiedenis van je notities kon niet worden gewist: die houdt de oude versies.";
+"mail.forget.history.blocked" = "De geschiedenis van je notities kan nu niet worden gewist. Er is niets vergeten: probeer het later opnieuw, of kies ‘Vergeten’ zonder de geschiedenis.";
 "mail.add" = "Mailbox toevoegen";
 "mail.address" = "E-mailadres";
 "mail.password" = "App-wachtwoord";

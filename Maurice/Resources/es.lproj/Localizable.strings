@@ -761,6 +761,9 @@
 "mail.forget.message" = "Lo que Maurice leyó de %@, y de ningún otro sitio, sale del servidor de tu Maurice, y las líneas que vienen de ahí salen de tus notas. Lo que corregiste tú se recorta, nunca se borra. Borrar también el historial reescribe el historial de tus notas: una copia ya descargada en otro lugar conserva el antiguo.";
 "mail.forget.history" = "Olvidar y borrar el historial";
 "mail.forget.done" = "Olvidado: %d mensajes, %d archivos recortados, %d borrados.";
+"mail.forget.running" = "Maurice está olvidando este buzón… Puede tardar uno o dos minutos. Puedes cerrar esta ficha: el resultado aparecerá arriba en la página.";
+"mail.forget.history.kept" = "No se pudo borrar el historial de tus notas: conserva las versiones antiguas.";
+"mail.forget.history.blocked" = "El historial de tus notas no se puede borrar por ahora. No se ha olvidado nada: inténtalo más tarde o elige «Olvidar» sin el historial.";
 "mail.add" = "Añadir un buzón";
 "mail.address" = "Dirección de correo";
 "mail.password" = "Contraseña de aplicación";
