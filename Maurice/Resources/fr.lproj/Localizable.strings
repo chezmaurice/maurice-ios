@@ -1356,9 +1356,9 @@
 
 /* First-use tips (FirstUseTips.swift) */
 "tips.sections.title" = "Deux espaces, une seule app";
-"tips.sections.body" = "Ici, vos conversations avec Maurice. La pipe ouvre votre carnet : ce que vous lisez, gardez et notez.";
+"tips.sections.body" = "Ici, vos conversations avec Maurice. Les livres ouvrent ce que vous lisez, gardez et notez.";
 "tips.pipe.title" = "À garder ?";
-"tips.pipe.body" = "Maurice a repéré dans cet échange des œuvres ou des personnes qui valent d’être gardées. Touchez la pipe pour les voir et les ranger dans votre carnet.";
+"tips.pipe.body" = "Maurice a repéré dans cet échange des œuvres ou des personnes qui valent d’être gardées. Touchez les livres pour les voir et les ranger dans votre carnet.";
 "tips.room.title" = "Ici, tout le monde vous lit";
 "tips.room.body" = "Vos messages vont aux personnes de ce salon. Pour appeler Maurice, écrivez @maurice dans votre message.";
 "tips.got_it" = "Compris";

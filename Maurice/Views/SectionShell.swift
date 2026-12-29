@@ -5,7 +5,7 @@ import CarnetKit
 
 // The app's sections (7 December 2026): Maurice's conversations and Carnet —
 // the member's entries, what they read and keep — in one app, behind a row of
-// icons at the foot of each section's home screen. Carnet was an app of its
+// icons at the foot of the conversations' side column and of Carnet's list. Carnet was an app of its
 // own until then; other areas of life are meant to take a place in this row.
 // iPhone and iPad only: the Carnet module is not built for the Mac yet.
 
@@ -19,20 +19,11 @@ final class AppSections {
         case chat, carnet
         var id: String { rawValue }
 
-        /// An SF Symbol, or nil for a section with a mark of its own.
-        var symbol: String? {
+        /// Told by the icon alone; the label is for VoiceOver.
+        var symbol: String {
             switch self {
             case .chat: return "bubble.left.and.bubble.right.fill"
-            case .carnet: return nil
-            }
-        }
-
-        /// A template image of the app's assets: Carnet's pipe, cut from
-        /// the icon the Carnet app had.
-        var mark: String? {
-            switch self {
-            case .chat: return nil
-            case .carnet: return "CarnetPipe"
+            case .carnet: return "books.vertical.fill"
             }
         }
 
@@ -152,14 +143,14 @@ struct SectionShell: View {
     }
 }
 
-/// The row of icons at the foot of a section's home screen. Steps aside
+/// The row of icons at the foot of the conversations' side column, under the
+/// search field, and of Carnet's list of entries. Steps aside
 /// while the keyboard is up. On a phone it sinks into the strip the system
 /// keeps for the home indicator, which is far taller than the indicator: the
-/// row, and whatever sits on it (the composer, Carnet's band of kinds), come
+/// row, and whatever sits on it (the search field, Carnet's band of kinds), come
 /// down by as much in every section.
 struct SectionBar: View {
     @Environment(SessionStore.self) private var session
-    @Environment(ChatService.self) private var chat
     @State private var sections = AppSections.shared
     @State private var keyboardUp = false
 
@@ -173,33 +164,21 @@ struct SectionBar: View {
                     ForEach(AppSections.Section.allCases) { section in
                         let on = sections.current == section
                         Button { sections.current = section } label: {
-                            Group {
-                                if let mark = section.mark {
-                                    Image(mark).resizable().aspectRatio(contentMode: .fit).frame(width: 30)
-                                } else {
-                                    Image(systemName: section.symbol ?? "circle")
-                                        .font(.scaled(size: 19, weight: .semibold))
-                                }
-                            }
+                            Image(systemName: section.symbol)
+                                .font(.scaled(size: 19, weight: .semibold))
                                 .foregroundStyle(on ? Color.primary : Color.secondary.opacity(0.7))
                                 .frame(width: 64, height: 40)
                                 .background(Capsule().fill(Color.primary.opacity(on ? 0.07 : 0)))
                                 .contentShape(Capsule())
-                                // Domain proposals not seen yet: they are
-                                // read from Carnet's menu.
-                                .overlay(alignment: .topTrailing) {
-                                    if section == .carnet, chat.proposalsUnseen > 0 {
-                                        Circle().fill(session.activeDeviceUser?.color ?? .blue)
-                                            .frame(width: 8, height: 8).offset(x: -14, y: 6)
-                                    }
-                                }
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(session.localized(section.labelKey))
                         .accessibilityAddTraits(on ? .isSelected : [])
                         // Said once, from Maurice's side: this row changes
-                        // section, and the pipe is the carnet.
-                        .firstUseTip(.sections, isActive: section == .carnet && sections.current == .chat)
+                        // section, and what the books hold. Not on iPad, where
+                        // the column is alive while folded away: the bubble
+                        // pointed at nothing.
+                        .firstUseTip(.sections, isActive: section == .carnet && sections.current == .chat && !Platform.isPad)
                     }
                 }
                 .frame(maxWidth: .infinity)

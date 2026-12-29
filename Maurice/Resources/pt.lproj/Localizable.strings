@@ -1359,9 +1359,9 @@
 
 /* First-use tips (FirstUseTips.swift) */
 "tips.sections.title" = "Dois espaços, uma só app";
-"tips.sections.body" = "Aqui, as suas conversas com o Maurice. O cachimbo abre o seu carnet: o que lê, guarda e anota.";
+"tips.sections.body" = "Aqui, as suas conversas com o Maurice. Os livros abrem o que lê, guarda e anota.";
 "tips.pipe.title" = "Vale a pena guardar?";
-"tips.pipe.body" = "O Maurice reparou nesta conversa em obras ou pessoas que vale a pena guardar. Toque no cachimbo para as ver e as guardar no seu carnet.";
+"tips.pipe.body" = "O Maurice reparou nesta conversa em obras ou pessoas que vale a pena guardar. Toque nos livros para as ver e as guardar no seu carnet.";
 "tips.room.title" = "Aqui todos o leem";
 "tips.room.body" = "As suas mensagens vão para as pessoas desta sala. Para chamar o Maurice, escreva @maurice na mensagem.";
 "tips.got_it" = "Entendi";

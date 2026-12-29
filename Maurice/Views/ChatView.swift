@@ -645,11 +645,6 @@ struct ChatView: View {
                         onPostBubble: { sendInRoom() }) {
                 sendMessage()
             }
-            // The app's sections, on the home screen only (a conversation
-            // not begun), as long as nothing is being typed.
-            if chat.messages.isEmpty, chat.roomEvents.isEmpty, !trayOpen, !isInputFocused {
-                SectionBar()
-            }
         }
         .padding(.horizontal, 12)
         // iPad: 10pt off the screen's edge, like the sidebar's controls (the
@@ -1002,6 +997,7 @@ private struct EmptyConversationHeader: View {
                     .foregroundStyle(theme.inkSoft)
                     .frame(width: 44, height: 44)
                     .contentShape(Circle())
+                    .modifier(ProposalsDot())
             }
             .buttonStyle(.plain)
             .glassControl(theme, in: Circle())
@@ -1009,6 +1005,24 @@ private struct EmptyConversationHeader: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 12)
+    }
+}
+
+/// Domain proposals not seen yet: a dot on the way to the side column, whose
+/// themes button counts them. On a conversation not begun only. Goes inside the
+/// button's label: over the glass, it would be drawn behind it.
+private struct ProposalsDot: ViewModifier {
+    @Environment(ChatService.self) private var chat
+    @Environment(SessionStore.self) private var session
+
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .topTrailing) {
+            if chat.proposalsUnseen > 0, chat.messages.isEmpty, chat.roomEvents.isEmpty {
+                Circle().fill(session.activeDeviceUser?.color ?? .blue)
+                    .frame(width: 8, height: 8).offset(x: -8, y: 9)
+                    .allowsHitTesting(false)
+            }
+        }
     }
 }
 
@@ -1037,6 +1051,7 @@ private struct ConversationHeaderView: View {
                         .foregroundStyle(theme.inkSoft)
                         .frame(width: 44, height: 44)
                         .contentShape(Circle())
+                        .modifier(ProposalsDot())
                 }
                 .buttonStyle(.plain)
                 .glassControl(theme, in: Circle())

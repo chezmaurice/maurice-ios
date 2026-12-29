@@ -481,7 +481,7 @@ struct ShelfView: View {
                 }
                 // The member's domains and what Maurice proposes for them:
                 // the host's list, with the count of proposals not seen.
-                menuRow(L("domains.title"), system: "books.vertical", count: host.proposals > 0 ? "\(host.proposals)" : nil, current: false) {
+                menuRow(L("domains.title"), system: "rectangle.3.group", count: host.proposals > 0 ? "\(host.proposals)" : nil, current: false) {
                     closeMenu()
                     host.openDomains()
                 }

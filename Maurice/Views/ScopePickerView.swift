@@ -96,10 +96,8 @@ struct SidebarView: View {
                     if budget.isLimited { budgetButton }
                     #if os(macOS)
                     refreshButton
-                    // The Mac has no Carnet section yet: the domains stay
-                    // within reach here.
-                    domainsButton
                     #endif
+                    domainsButton
                 }
                 .padding(.horizontal, 14)
                 .padding(.top, 8)
@@ -116,7 +114,7 @@ struct SidebarView: View {
                         // GARDENS — your garden first (leaf), then the shared sets, each
                         // named by its people. Collapsible, like the conversations below.
                         if !gardens.gardens.isEmpty {
-                            SidebarSectionHead(label: session.localized("gardens.section"),
+                            SidebarSectionHead(label: session.localized("gardens.section"), icon: "note.text",
                                                count: gardens.gardens.count,
                                                expanded: gardensExpanded,
                                                onToggle: { withAnimation(.easeInOut(duration: 0.18)) { gardensExpanded.toggle() } })
@@ -135,7 +133,7 @@ struct SidebarView: View {
                         }
                         ProjectsSidebarSection(onOpen: activate)
                         if !gardens.gardens.isEmpty || projects.available {
-                            SidebarSectionHead(label: session.localized("gardens.conversations"))
+                            SidebarSectionHead(label: session.localized("gardens.conversations"), icon: "bubble.left.and.bubble.right")
                         }
                     }
                 }
@@ -216,7 +214,15 @@ struct SidebarView: View {
             // An inset, not an overlay: the scroll view runs on under the
             // keyboard, so an overlay pinned to its bottom stayed there, the
             // open search field and its close button out of reach.
-            .safeAreaInset(edge: .bottom, spacing: 0) { floatingControls }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 0) {
+                    floatingControls
+                    #if os(iOS)
+                    // The app's sections, under the search field.
+                    SectionBar().padding(.bottom, Platform.isPad ? 10 : 4)
+                    #endif
+                }
+            }
         }
         .glassSidebarBackground(theme)
         .sheet(isPresented: $showSettings) {
@@ -254,6 +260,8 @@ struct SidebarView: View {
                 }
             }
             .plainGlass()
+            ToolbarItem(placement: .topBarTrailing) { domainsButton }
+                .plainGlass()
         }
     }
     #endif
@@ -262,8 +270,7 @@ struct SidebarView: View {
 
     /// Three glass controls hovering over the conversation list: the member
     /// (their picture: who is here, and the way to Settings), the search
-    /// field, and a new conversation. The domains left this column on iPhone
-    /// and iPad on 7 December 2026: they are in the Carnet section.
+    /// field, and a new conversation.
     private var floatingControls: some View {
         GlassGroup(spacing: 10) {
             HStack(spacing: 8) {
@@ -275,7 +282,11 @@ struct SidebarView: View {
             }
         }
         .padding(.horizontal, 10)
+        #if os(macOS)
         .padding(.bottom, 10)
+        #else
+        .padding(.bottom, 8)
+        #endif
     }
 
     #if os(macOS)
@@ -345,10 +356,19 @@ struct SidebarView: View {
         .accessibilityLabel(session.localized("sidebar.refresh"))
     }
 
+    #endif
+
+    #if os(macOS)
+    private let domainsGlyph: CGFloat = 13
+    #else
+    private let domainsGlyph: CGFloat = 16
+    #endif
+
+    /// The themes, beside the wordmark: the list, and how they moved.
     private var domainsButton: some View {
         Button { domains.openList() } label: {
-            Image(systemName: "books.vertical")
-                .font(.scaled(size: 13, weight: .medium))
+            Image(systemName: "rectangle.3.group")
+                .font(.scaled(size: domainsGlyph, weight: .medium))
                 .foregroundStyle(theme.inkSoft)
                 .frame(width: searchControlSize, height: searchControlSize)
                 .contentShape(Circle())
@@ -372,7 +392,6 @@ struct SidebarView: View {
         .accessibilityLabel(session.localized("domains.title"))
         .accessibilityValue(chat.proposalsUnseen > 0 ? String(format: session.localized("proposals.badge"), chat.proposalsUnseen) : "")
     }
-    #endif
 
     /// Full-text search over the member's rooms, always in view. While a
     /// query is in, the list above shows the hits (title + the passage that
@@ -911,34 +930,49 @@ func gardenAge(_ iso: String?, session: SessionStore) -> String {
 struct SidebarSectionHead: View {
     @Environment(\.mauriceTheme) private var theme
     let label: String
+    let icon: String
     var count: Int? = nil
     var expanded: Bool = true
     var onToggle: (() -> Void)? = nil
 
+    #if os(macOS)
+    private let labelSize: CGFloat = 13
+    #else
+    private let labelSize: CGFloat = 15
+    #endif
+
     var body: some View {
         Button { onToggle?() } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "chevron.down")
-                    .font(.scaled(size: 8, weight: .semibold))
-                    .rotationEffect(.degrees(expanded ? 0 : -90))
-                Text(label)
-                    .font(.scaled(size: 10, design: .monospaced))
-                    .tracking(1.1)
-                    .textCase(.uppercase)
-                if let count {
-                    Text("· \(count)")
-                        .font(.scaled(size: 10, design: .monospaced))
+            HStack(spacing: 10) {
+                Image(systemName: icon)
+                    .font(.scaled(size: labelSize - 1, weight: .medium))
+                    .frame(width: 26)
+                HStack(spacing: 6) {
+                    Text(label).font(.scaled(size: labelSize, weight: .semibold))
+                    if let count {
+                        Text("\(count)").font(.scaled(size: labelSize - 2)).monospacedDigit().foregroundStyle(theme.inkSoft)
+                    }
+                    if onToggle != nil {
+                        Image(systemName: "chevron.down")
+                            .font(.scaled(size: 10, weight: .semibold))
+                            .rotationEffect(.degrees(expanded ? 0 : -90))
+                    }
                 }
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(theme.inkMute)
+            // Full ink: small and mute, these could not be read on a dark
+            // screen.
+            .foregroundStyle(theme.ink)
             .padding(.horizontal, 18)
-            .padding(.top, 2)
-            .padding(.bottom, 6)
+            .padding(.top, 6)
+            .padding(.bottom, 8)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(onToggle == nil)
+        // Not `disabled`, which would dim it.
+        .allowsHitTesting(onToggle != nil)
+        .accessibilityRemoveTraits(onToggle == nil ? .isButton : [])
+        .accessibilityAddTraits(.isHeader)
     }
 }
 

@@ -13,7 +13,7 @@ private struct ProjectMark: View {
 
     var body: some View {
         let ink = (session.activeDeviceUser?.color ?? .blue).legible(onDark: theme.isDark)
-        Image(systemName: finished ? "checkmark" : "flag")
+        Image(systemName: finished ? "checkmark" : "folder")
             .font(.system(size: size * 0.42, weight: .medium))
             .foregroundStyle(ink)
             .frame(width: size, height: size)
@@ -58,7 +58,7 @@ struct ProjectFilingMenu: View {
                     Button { file(nil) } label: { Label(session.localized("project.take_out"), systemImage: "minus.circle") }
                 }
             } label: {
-                Label(session.localized("project.file_in"), systemImage: "flag")
+                Label(session.localized("project.file_in"), systemImage: "folder")
             }
         }
     }
@@ -84,7 +84,7 @@ struct ProjectsSidebarSection: View {
 
     var body: some View {
         if store.available {
-            SidebarSectionHead(label: session.localized("projects.title"),
+            SidebarSectionHead(label: session.localized("projects.title"), icon: "folder",
                                count: store.active.count, expanded: expanded,
                                onToggle: { withAnimation(.easeInOut(duration: 0.18)) { expanded.toggle() } })
             // Whatever is folded away: someone waits for an answer.
@@ -176,8 +176,6 @@ private struct ProjectSidebarRow: View {
             HStack(spacing: 0) {
                 Button(action: onToggle) {
                     HStack(spacing: 10) {
-                        Image(systemName: "flag").font(.scaled(size: 13, weight: .medium))
-                            .foregroundStyle((session.activeDeviceUser?.color ?? .blue).legible(onDark: theme.isDark)).frame(width: 26)
                         Text(project.name).font(.scaled(size: 16)).foregroundStyle(theme.ink).lineLimit(1)
                         if !project.mine || project.people?.contains(where: \.isIn) == true {
                             Image(systemName: "person.2").font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
@@ -204,7 +202,7 @@ private struct ProjectSidebarRow: View {
                 .help(session.localized("project.new_conversation"))
                 .accessibilityLabel("\(session.localized("project.new_conversation")), \(project.name)")
             }
-            .padding(.leading, 8)
+            .padding(.leading, 10)
             .contextMenu {
                 Button(action: begin) { Label(session.localized("project.new_conversation"), systemImage: "plus") }
                 Button { store.page = project } label: { Label(session.localized("project.sidebar.page"), systemImage: "folder") }

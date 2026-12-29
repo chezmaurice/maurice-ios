@@ -1356,9 +1356,9 @@
 
 /* First-use tips (FirstUseTips.swift) */
 "tips.sections.title" = "Two spaces, one app";
-"tips.sections.body" = "Here, your conversations with Maurice. The pipe opens your carnet: what you read, keep and note.";
+"tips.sections.body" = "Here, your conversations with Maurice. The books open what you read, keep and note.";
 "tips.pipe.title" = "Worth keeping?";
-"tips.pipe.body" = "Maurice spotted works or people in this exchange that are worth keeping. Tap the pipe to see them and file them in your carnet.";
+"tips.pipe.body" = "Maurice spotted works or people in this exchange that are worth keeping. Tap the books to see them and file them in your carnet.";
 "tips.room.title" = "Everyone here reads you";
 "tips.room.body" = "Your messages go to the people in this room. To call Maurice, write @maurice in your message.";
 "tips.got_it" = "Got it";

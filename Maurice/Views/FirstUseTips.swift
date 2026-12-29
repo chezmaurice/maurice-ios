@@ -7,9 +7,10 @@ import SwiftUI
 // number in a conversation's corner is.
 
 enum FirstUseTip: String {
-    /// The row of sections, on the home screen.
+    /// The row of sections, under the list of conversations.
     case sections
-    /// Carnet's pipe and its count, in a conversation's header.
+    /// The books and their count, in a conversation's header (a pipe, Carnet's
+    /// old icon, until 29 December 2026).
     case pipe
     /// The send button, the first time in a room shared by several people.
     case room

@@ -100,7 +100,7 @@ struct CarnetSuggestionsButton: View {
         if !count.isEmpty || conversation.entry_ref != nil {
             Button { showDrawer = true } label: { label }
                 .buttonStyle(.plain)
-                // The first time something waits here: what the pipe is.
+                // The first time something waits here: what the books are.
                 .firstUseTip(.pipe, isActive: count.pending > 0 && !showDrawer)
                 .help(L("suggest.help"))
                 .accessibilityLabel(count.pending > 0 ? L("suggest.a11y_pending", count.pending) : L("suggest.help"))
@@ -118,13 +118,9 @@ struct CarnetSuggestionsButton: View {
 
     private var label: some View {
         HStack(spacing: 3) {
-            // Carnet's pipe, cut from its app icon (Assets: CarnetPipe, a
-            // template image): the two apps go together, and this is where
-            // one hands over to the other.
-            Image("CarnetPipe")
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .frame(width: inToolbar ? 22 : 26)
+            // The mark of the section where what is kept goes (SectionBar).
+            Image(systemName: "books.vertical")
+                .font(.scaled(size: inToolbar ? 14 : 16, weight: .medium))
                 .scaleEffect(bumped ? 1.3 : 1)
                 .onChange(of: pulse) { _, _ in
                     // One pulse, out and back.
@@ -138,10 +134,10 @@ struct CarnetSuggestionsButton: View {
             }
         }
         .foregroundStyle(count.pending > 0 ? theme.ink : theme.inkSoft)
-        // In the iPhone capsule the mark is its first item: the pipe and its
+        // In the iPhone capsule the mark is its first item: the books and their
         // count are wider than a 44pt glyph, so the air is asked for outright.
         // The toolbar's group (macOS, iPad) gives a plain button no inset of
-        // its own either, so the pipe sat against the capsule's edge there too.
+        // its own either, so the mark sat against the capsule's edge there too.
         .padding(.leading, inToolbar ? 10 : 16)
         .padding(.trailing, inToolbar ? 4 : 6)
         .frame(minWidth: inToolbar ? nil : 44, minHeight: inToolbar ? nil : 44)

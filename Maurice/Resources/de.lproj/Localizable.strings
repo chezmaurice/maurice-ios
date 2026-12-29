@@ -1356,9 +1356,9 @@
 
 /* First-use tips (FirstUseTips.swift) */
 "tips.sections.title" = "Zwei Bereiche, eine App";
-"tips.sections.body" = "Hier Ihre Gespräche mit Maurice. Die Pfeife öffnet Ihr Carnet: was Sie lesen, aufbewahren und notieren.";
+"tips.sections.body" = "Hier Ihre Gespräche mit Maurice. Die Bücher öffnen, was Sie lesen, aufbewahren und notieren.";
 "tips.pipe.title" = "Aufbewahren?";
-"tips.pipe.body" = "Maurice hat in diesem Austausch Werke oder Personen bemerkt, die es wert sind, aufbewahrt zu werden. Tippen Sie auf die Pfeife, um sie zu sehen und in Ihrem Carnet abzulegen.";
+"tips.pipe.body" = "Maurice hat in diesem Austausch Werke oder Personen bemerkt, die es wert sind, aufbewahrt zu werden. Tippen Sie auf die Bücher, um sie zu sehen und in Ihrem Carnet abzulegen.";
 "tips.room.title" = "Hier lesen alle mit";
 "tips.room.body" = "Ihre Nachrichten gehen an die Personen in diesem Raum. Um Maurice zu rufen, schreiben Sie @maurice in Ihre Nachricht.";
 "tips.got_it" = "Verstanden";
