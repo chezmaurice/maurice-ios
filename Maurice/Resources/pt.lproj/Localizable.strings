@@ -1132,6 +1132,22 @@
 "guest_invite.title" = "Convidar um amigo como convidado";
 "guest_invite.sees_only_you" = "O seu amigo verá apenas a si neste Maurice, e só você poderá partilhar com ele.";
 "guest_invite.maurice" = "Também poderá falar aqui com o Maurice, com o orçamento deste Maurice.";
+"guest_invite.section" = "Um amigo de passagem";
+"guest_invite.what" = "Um convidado não é membro deste Maurice. Vê apenas a pessoa que o convidou, e pode falar aqui com o Maurice, com o orçamento deste Maurice.";
+"guest_invite.or_member" = "Para adicionar um membro, use antes «Convidar alguém», mais acima.";
+"guest_invite.ask_admin" = "Para adicionar um membro, peça à pessoa que administra este Maurice.";
+"guest_invite.whom" = "Quem quer convidar?";
+"guest_invite.sure" = "Convidar um amigo como convidado?";
+"guest_invite.whom.member" = "Um novo membro";
+"guest_invite.whom.guest" = "Um amigo, como convidado";
+"guest_invite.whom.message" = "Um membro está aqui em casa, com as suas conversas, notas e correio. Um convidado vê apenas a si.";
+"guest_invite.not_allowed" = "A sua conta não pode convidar um amigo aqui: peça à pessoa que administra este Maurice.";
+"members.guest" = "Convidado";
+"member.delete.guest" = "Eliminar este convidado";
+"invitemail.namesake" = "Já existe «%@» aqui.";
+"invitemail.namesake.guest" = "Já existe «%@» aqui, como convidado.";
+"invitemail.namesake.message" = "Se for a mesma pessoa, ficará aqui duas vezes, com duas contas separadas.";
+"invitemail.namesake.go_on" = "Convidar mesmo assim";
 
 /* A conversation received read-only with an entry given from another household (E). */
 "chat.received.band" = "Conversa recebida de %@ — só de leitura";

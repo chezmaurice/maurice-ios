@@ -60,6 +60,8 @@ extension MailEntry {
 struct InviteByMailSheet: View {
     @Environment(SessionStore.self) private var session
     @Environment(\.dismiss) private var dismiss
+    /// Who is here already: someone invited twice would be here twice.
+    let members: [ServerUser]
     let onInvited: (ServerUser) -> Void
 
     private enum Step { case form, pin, sent }
@@ -70,6 +72,8 @@ struct InviteByMailSheet: View {
     @State private var confirm = ""
     @State private var busy = false
     @State private var error: String?
+    /// The one already here under that first name, shown before going on.
+    @State private var namesake: ServerUser?
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var address: String { email.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -113,7 +117,7 @@ struct InviteByMailSheet: View {
                     .keyboardType(.emailAddress)
                     .textContentType(.emailAddress)
                     #endif
-                    .onSubmit { Task { await invite() } }
+                    .onSubmit { submit() }
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(session.localized("invitemail.intro"))
@@ -121,11 +125,18 @@ struct InviteByMailSheet: View {
                 }
             }
             Section {
-                Button { Task { await invite() } } label: { label("invitemail.send") }
+                Button { submit() } label: { label("invitemail.send") }
                     .disabled(busy || trimmedName.isEmpty || !address.contains("@"))
             }
         }
         .formStyle(.grouped)
+        .alert(namesake.map { session.localized($0.role == "guest" ? "invitemail.namesake.guest" : "invitemail.namesake", $0.display_name) } ?? "",
+               isPresented: Binding(get: { namesake != nil }, set: { if !$0 { namesake = nil } })) {
+            Button(session.localized("invitemail.namesake.go_on")) { Task { await invite() } }
+            Button(session.localized("common.cancel"), role: .cancel) {}
+        } message: {
+            Text(session.localized("invitemail.namesake.message"))
+        }
     }
 
     private var pinForm: some View {
@@ -184,6 +195,21 @@ struct InviteByMailSheet: View {
             if busy { ProgressView().controlSize(.small) } else { Text(session.localized(key)) }
             Spacer()
         }
+    }
+
+    /// Someone here already has this first name: say so before anything is sent.
+    private func submit() {
+        guard !busy, !trimmedName.isEmpty, address.contains("@") else { return }
+        if let known = members.first(where: { Self.firstName($0.display_name) == Self.firstName(trimmedName) }) {
+            namesake = known
+        } else {
+            Task { await invite() }
+        }
+    }
+
+    private static func firstName(_ name: String) -> String {
+        let folded = name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        return folded.split(whereSeparator: \.isWhitespace).first.map(String.init) ?? folded
     }
 
     private func invite() async {

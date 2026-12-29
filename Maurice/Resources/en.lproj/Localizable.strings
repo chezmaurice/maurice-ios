@@ -1143,6 +1143,22 @@
 "guest_invite.title" = "Invite a friend as a guest";
 "guest_invite.sees_only_you" = "Your friend will see only you in this Maurice, and only you will be able to share with them.";
 "guest_invite.maurice" = "They will also be able to talk with Maurice here, on this Maurice’s budget.";
+"guest_invite.section" = "A friend passing through";
+"guest_invite.what" = "A guest is not a member of this Maurice. They see only the person who invited them, and can talk with Maurice here, on this Maurice’s budget.";
+"guest_invite.or_member" = "To add a member, use “Invite someone” above instead.";
+"guest_invite.ask_admin" = "To add a member, ask the person who runs this Maurice.";
+"guest_invite.whom" = "Who do you want to invite?";
+"guest_invite.sure" = "Invite a friend as a guest?";
+"guest_invite.whom.member" = "A new member";
+"guest_invite.whom.guest" = "A friend, as a guest";
+"guest_invite.whom.message" = "A member is at home here, with their own conversations, notes and mail. A guest sees only you.";
+"guest_invite.not_allowed" = "Your account can’t invite a friend here: ask the person who runs this Maurice.";
+"members.guest" = "Guest";
+"member.delete.guest" = "Delete this guest";
+"invitemail.namesake" = "There is already a “%@” here.";
+"invitemail.namesake.guest" = "There is already a “%@” here, as a guest.";
+"invitemail.namesake.message" = "If it is the same person, they will be here twice, with two separate accounts.";
+"invitemail.namesake.go_on" = "Invite anyway";
 
 /* A conversation received read-only with an entry given from another household (E). */
 "chat.received.band" = "Conversation received from %@ — read-only";

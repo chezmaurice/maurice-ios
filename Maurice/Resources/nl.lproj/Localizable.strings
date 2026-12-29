@@ -1130,6 +1130,22 @@
 "guest_invite.title" = "Een vriend als gast uitnodigen";
 "guest_invite.sees_only_you" = "Je vriend ziet in deze Maurice alleen jou, en alleen jij kunt met hem delen.";
 "guest_invite.maurice" = "Hij kan hier ook met Maurice praten, op het budget van deze Maurice.";
+"guest_invite.section" = "Een vriend op bezoek";
+"guest_invite.what" = "Een gast is geen lid van deze Maurice. Een gast ziet alleen de persoon die de uitnodiging stuurde, en kan hier met Maurice praten, op het budget van deze Maurice.";
+"guest_invite.or_member" = "Wil je een lid toevoegen, gebruik dan ‘Iemand uitnodigen’ hierboven.";
+"guest_invite.ask_admin" = "Wil je een lid toevoegen, vraag het dan aan de persoon die deze Maurice beheert.";
+"guest_invite.whom" = "Wie wil je uitnodigen?";
+"guest_invite.sure" = "Een vriend als gast uitnodigen?";
+"guest_invite.whom.member" = "Een nieuw lid";
+"guest_invite.whom.guest" = "Een vriend, als gast";
+"guest_invite.whom.message" = "Een lid is hier thuis, met eigen gesprekken, notities en mail. Een gast ziet alleen jou.";
+"guest_invite.not_allowed" = "Je account kan hier geen vriend uitnodigen: vraag het de persoon die deze Maurice beheert.";
+"members.guest" = "Gast";
+"member.delete.guest" = "Deze gast verwijderen";
+"invitemail.namesake" = "Er is hier al een ‘%@’.";
+"invitemail.namesake.guest" = "Er is hier al een ‘%@’, als gast.";
+"invitemail.namesake.message" = "Als het dezelfde persoon is, staat die hier straks twee keer, met twee aparte accounts.";
+"invitemail.namesake.go_on" = "Toch uitnodigen";
 
 /* A conversation received read-only with an entry given from another household (E). */
 "chat.received.band" = "Gesprek ontvangen van %@ — alleen lezen";

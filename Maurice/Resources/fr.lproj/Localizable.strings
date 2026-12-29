@@ -1143,6 +1143,22 @@
 "guest_invite.title" = "Inviter un ami comme invité";
 "guest_invite.sees_only_you" = "Votre ami verra seulement vous dans ce Maurice, et vous seulement pourrez partager avec lui.";
 "guest_invite.maurice" = "Il pourra aussi parler avec Maurice ici, sur le budget de ce Maurice.";
+"guest_invite.section" = "Un ami de passage";
+"guest_invite.what" = "Un invité n’est pas membre de ce Maurice. Il ne voit que la personne qui l’a invité, et peut parler avec Maurice ici, sur le budget de ce Maurice.";
+"guest_invite.or_member" = "Pour ajouter un membre, utilisez plutôt « Inviter quelqu’un », plus haut.";
+"guest_invite.ask_admin" = "Pour ajouter un membre, demandez à la personne qui administre ce Maurice.";
+"guest_invite.whom" = "Qui voulez-vous inviter ?";
+"guest_invite.sure" = "Inviter un ami comme invité ?";
+"guest_invite.whom.member" = "Un nouveau membre";
+"guest_invite.whom.guest" = "Un ami, comme invité";
+"guest_invite.whom.message" = "Un membre a toute sa place ici : ses conversations, ses notes, son courrier. Un invité ne voit que vous.";
+"guest_invite.not_allowed" = "Votre compte ne peut pas inviter d’ami ici : demandez à la personne qui administre ce Maurice.";
+"members.guest" = "Invité";
+"member.delete.guest" = "Supprimer cet invité";
+"invitemail.namesake" = "Il y a déjà « %@ » ici.";
+"invitemail.namesake.guest" = "Il y a déjà « %@ » ici, comme invité.";
+"invitemail.namesake.message" = "S’il s’agit de la même personne, elle sera là deux fois, avec deux comptes séparés.";
+"invitemail.namesake.go_on" = "Inviter quand même";
 
 /* A conversation received read-only with an entry given from another household (E). */
 "chat.received.band" = "Conversation reçue de %@ — en lecture seule";

@@ -32,7 +32,6 @@ enum CrossHouseholdAPI {
     private static let importPath = "/api/v1/garden/entries/import"
     private static func conversationExportPath(_ id: String) -> String { "/api/conversations/\(id)/export" }
     private static let usersPath = "/api/users"
-    private static let guestInvitePath = "/api/me/guest-invite"
 
     // MARK: - Errors
 
@@ -148,36 +147,6 @@ enum CrossHouseholdAPI {
         let (data, _) = try await run(try request(target, importPath, method: "POST",
                                                   json: payload.json, timeout: 120))
         return try JSONDecoder().decode(Imported.self, from: data)
-    }
-
-    // MARK: - Guest invite (section A)
-
-    /// What POST /api/me/guest-invite answers: the code, the link the QR
-    /// carries, when it lapses. Same shape as a device code, plus the link.
-    struct GuestInvite: Decodable {
-        let code: String
-        let link: String?
-        let expires_at: String
-    }
-
-    /// GET /api/me/guest-invites/:code — `pending`, `used` or `expired`;
-    /// nil when the server cannot be reached or does not know the code.
-    static func guestInviteState(_ code: String) async -> String? {
-        guard let target = current,
-              let path = code.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
-              let request = try? request(target, "\(guestInvitePath)s/\(path)"),
-              let (data, _) = try? await run(request),
-              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
-        return obj["state"] as? String
-    }
-
-    /// A single-use invitation (seven days) that makes a guest whose only
-    /// contact is the member — on the household on screen. 403 `not_allowed`
-    /// for a guest, or a child the admin has not allowed.
-    static func guestInvite() async throws -> GuestInvite {
-        guard let target = current else { throw Failure.sessionEnded }
-        let (data, _) = try await run(try request(target, guestInvitePath, method: "POST", json: [String: Any]()))
-        return try JSONDecoder().decode(GuestInvite.self, from: data)
     }
 }
 
