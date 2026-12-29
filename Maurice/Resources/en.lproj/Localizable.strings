@@ -123,6 +123,16 @@
 "chat.add_to_room" = "Add to room";
 "chat.copy" = "Copy";
 "chat.regenerate" = "Regenerate";
+"chat.ask_maurice" = "Ask Maurice";
+"chat.message.edit" = "Edit";
+"chat.message.edited" = "edited";
+"chat.message.copy" = "Copy message";
+"chat.message.delete" = "Delete";
+"chat.message.delete.sure" = "Delete this message?";
+"chat.message.delete.room" = "It will disappear for everyone in the conversation.";
+"chat.message.too_late" = "Maurice has replied in the meantime: this message can no longer be changed.";
+"chat.message.report" = "Report message";
+"chat.message.block" = "Block %@";
 "chat.image_failed" = "Image failed to load";
 "chat.generating_image" = "Generating image…";
 "chat.review_context" = "Review context";

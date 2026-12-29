@@ -123,6 +123,16 @@
 "chat.add_to_room" = "Toevoegen aan ruimte";
 "chat.copy" = "Kopiëren";
 "chat.regenerate" = "Opnieuw genereren";
+"chat.ask_maurice" = "Vraag het Maurice";
+"chat.message.edit" = "Bewerken";
+"chat.message.edited" = "bewerkt";
+"chat.message.copy" = "Bericht kopiëren";
+"chat.message.delete" = "Verwijderen";
+"chat.message.delete.sure" = "Dit bericht verwijderen?";
+"chat.message.delete.room" = "Het verdwijnt voor iedereen in het gesprek.";
+"chat.message.too_late" = "Maurice heeft intussen geantwoord: dit bericht kan niet meer worden gewijzigd.";
+"chat.message.report" = "Bericht melden";
+"chat.message.block" = "%@ blokkeren";
 "chat.image_failed" = "Afbeelding kon niet laden";
 "chat.generating_image" = "Afbeelding genereren…";
 "chat.review_context" = "Context bekijken";

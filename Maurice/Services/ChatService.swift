@@ -200,6 +200,8 @@ final class ChatService {
     var shownDocumentId: String?
     /// Household roster, for the "add member" picker.
     var roster: [ServerUser] = []
+    /// The active conversation's server lets a member change their messages.
+    private var messageChanges = false
     /// Someone summoned Maurice and his reply hasn't landed — shown to observers
     /// who didn't send the summoning message themselves.
     var pendingSummon = false
@@ -1025,6 +1027,7 @@ final class ChatService {
             roomEvents = detail.events ?? []
             roomTable = nil
             documents = detail.documents
+            messageChanges = detail.message_changes ?? false
             if let shown = shownDocumentId, !(detail.documents ?? []).contains(where: { $0.id == shown }) {
                 shownDocumentId = nil
             }
@@ -1127,6 +1130,10 @@ final class ChatService {
         switch event.type {
         case "message":
             if let m = event.message { mergeIncoming(m) }
+        case "message_changed":
+            if let m = event.message { showChanged(m) }
+        case "message_removed":
+            if let id = event.id { messages.removeAll { $0.id == id } }
         case "participants":
             if let p = event.participants { participants = p }
         case "event":
@@ -1586,12 +1593,124 @@ final class ChatService {
         !isRoom && !isStreaming && !pendingSummon && messages.last?.role == "user"
     }
 
+    // MARK: - A message sent to the room alone, changed or deleted
+
+    /// The room's thread ends on a message of this member's that did not call
+    /// Maurice: they can hand it to him as it stands.
+    var canAskMaurice: Bool {
+        isRoom && !isStreaming && !pendingSummon
+            && messages.last?.role == "user" && messages.last?.author_id == session.activeUserId
+    }
+
+    /// Have Maurice answer the room's thread as it stands. The thread is read
+    /// again first: someone may have called him since, and his reply not be on
+    /// this screen yet. The server is told which message is meant, and refuses
+    /// when the thread no longer ends on it.
+    func askMaurice() async {
+        guard canAskMaurice, let api, let token,
+              let convoId = activeConversationId, let asked = messages.last else { return }
+        let seen = knownIds
+        isStreaming = true
+        let detail: ServerConversationDetail
+        do {
+            detail = try await api.get("/api/conversations/\(convoId)", token: token, timeout: 20)
+        } catch {
+            isStreaming = false
+            report(error)
+            return
+        }
+        // The thread was left, or ⏹ came first.
+        guard convoId == activeConversationId else { isStreaming = false; return }
+        guard isStreaming else { return }
+        // Its own id once the server's copy came; the local one until then.
+        let target = detail.messages.last {
+            $0.id == asked.id || (!seen.contains(asked.id) && !seen.contains($0.id)
+                                  && $0.role == "user" && $0.author_id == asked.author_id)
+        }
+        guard let target else {
+            isStreaming = false
+            if seen.contains(asked.id) {
+                // Deleted from another device meanwhile.
+                messages = detail.messages
+                knownIds = Set(detail.messages.map { $0.id })
+            } else {
+                // The room never received it: it stays on screen, with why.
+                error = L("chat.error.unsent")
+            }
+            return
+        }
+        messages = detail.messages
+        knownIds = Set(detail.messages.map { $0.id })
+        guard detail.messages.last?.id == target.id else { isStreaming = false; return }
+        await runAssistantStream(convoId: convoId, content: "", imageDataUris: [], regenerate: true,
+                                 answerTo: target.id, mauriceId: currentMauriceId)
+    }
+
+    /// A message of this member's that Maurice has not answered: theirs to
+    /// change or delete.
+    func canChange(_ message: ServerMessage) -> Bool {
+        guard messageChanges, !isStreaming, !pendingSummon,
+              message.role == "user", message.author_id == session.activeUserId,
+              knownIds.contains(message.id),
+              let i = messages.lastIndex(where: { $0.id == message.id }) else { return false }
+        return !messages[i...].contains { $0.role == "assistant" }
+    }
+
+    private struct ChangedMessage: Decodable { let message: ServerMessage }
+
+    /// Replace the text of a message; the photos it was sent with stay. In a
+    /// room, « @maurice » added to the last message calls him, as it would
+    /// have when it was sent. False when it could not be saved.
+    func changeMessage(_ message: ServerMessage, text: String, mayCall: Bool) async -> Bool {
+        guard let api, let token, let convoId = activeConversationId else { return false }
+        struct Body: Encodable { let content: String }
+        do {
+            let a: ChangedMessage = try await api.patch(
+                "/api/conversations/\(convoId)/messages/\(message.id)", body: Body(content: text), token: token)
+            guard convoId == activeConversationId else { return true }
+            showChanged(a.message)
+        } catch {
+            await changeRefused(error)
+            return false
+        }
+        if mayCall, !MauriceMention.calls(message.content), MauriceMention.calls(text),
+           messages.last?.id == message.id, canAskMaurice {
+            Task { await askMaurice() }
+        }
+        return true
+    }
+
+    func deleteMessage(_ message: ServerMessage) async {
+        guard let api, let token, let convoId = activeConversationId else { return }
+        do {
+            try await api.delete("/api/conversations/\(convoId)/messages/\(message.id)", token: token)
+            guard convoId == activeConversationId else { return }
+            messages.removeAll { $0.id == message.id }
+        } catch {
+            await changeRefused(error)
+        }
+    }
+
+    private func showChanged(_ message: ServerMessage) {
+        guard let i = messages.firstIndex(where: { $0.id == message.id }) else { return }
+        messages[i] = message
+    }
+
+    /// The server said no: Maurice answered meanwhile, or is answering. The
+    /// thread is read again, which shows it.
+    private func changeRefused(_ e: Error) async {
+        guard case APIError.server(let code, _) = e, code == 409 || code == 404 else { return report(e) }
+        await reloadActiveMessages()
+        error = L("chat.message.too_late")
+    }
+
     /// Shared streaming pipeline for both send and regenerate.
     private func runAssistantStream(
         convoId: String,
         content: String,
         imageDataUris: [String],
         regenerate: Bool = false,
+        answerTo: String? = nil,
         mauriceId: String? = nil,
         links: [String] = []
     ) async {
@@ -1603,6 +1722,7 @@ final class ChatService {
                 images: imageDataUris,
                 token: token,
                 regenerate: regenerate,
+                answerTo: answerTo,
                 summon: true,
                 mauriceId: mauriceId,
                 links: links
@@ -1703,6 +1823,9 @@ final class ChatService {
                     // task still alive came from the pump and is a drop.
                     if Task.isCancelled { return .abandoned }
                     if case APIError.server(let code, _) = error {
+                        // The thread went on without this screen: nothing was
+                        // asked, and reading it again shows what came.
+                        if code == 412 { return .nothingRunning }
                         if code == 409 {
                             // Not taken: Maurice is already answering here (an
                             // earlier request of ours, or another device).
@@ -2379,7 +2502,7 @@ struct RoomEvent: Decodable {
     let table: [ServerTableEntry]?
     /// "document": one was written or changed, or taken for editing by hand.
     let document: ServerDocument?
-    /// "document_removed": which one.
+    /// "document_removed", "message_removed": which one.
     let id: String?
 }
 
