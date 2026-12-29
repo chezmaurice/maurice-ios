@@ -741,7 +741,7 @@ struct ServerGarden: Decodable, Identifiable {
     var entries: [ServerGardenNote] { notes.filter { $0.isNote || $0.collection == "mail" } }
 }
 
-private struct GardensResponse: Decodable { let gardens: [ServerGarden]; let can_write: Bool? }
+private struct GardensResponse: Decodable { let gardens: [ServerGarden]; let can_write: Bool?; let trash: Int? }
 private struct NewNoteRequest: Encodable { let title: String; let text: String; let with: [String]; let can_write: Bool }
 private struct ShareRequest: Encodable { let member_id: String; let can_write: Bool }
 private struct NoteSaveRequest: Encodable { let title: String; let text: String; let base: String }
@@ -792,6 +792,9 @@ final class GardensStore {
     /// The note whose deletion is being asked about, and a deletion refused.
     var deleting: ServerGardenNote?
     var deleteFailed = false
+    /// How many deleted notes wait to be brought back; nil with a server that
+    /// deletes for good.
+    private(set) var trash: Int?
     /// Counts the times the open note went and a phone returns to the column.
     private(set) var backToColumn = 0
 
@@ -807,13 +810,14 @@ final class GardensStore {
 
     func load() async {
         if let me = session.activeUserId, me != holder {
-            if holder != nil { gardens = []; drafts = [:]; openGardenId = nil }
+            if holder != nil { gardens = []; drafts = [:]; trash = nil; openGardenId = nil }
             holder = me
         }
         guard let api, let t = session.tokenForActiveUser else { return }
         if let resp: GardensResponse = try? await api.get("/api/v1/gardens", token: t) {
             gardens = resp.gardens
             canWrite = resp.can_write == true
+            trash = resp.trash
             loaded = true
         }
     }
@@ -879,6 +883,25 @@ final class GardensStore {
             openNote = nil
         }
         await load()
+    }
+
+    func trashed() async -> TrashResponse? {
+        guard let api, let t = session.tokenForActiveUser else { return nil }
+        return try? await api.get("/api/v1/gardens/trash", token: t)
+    }
+    func restore(_ n: TrashedNote) async -> Bool {
+        guard let api, let t = session.tokenForActiveUser else { return false }
+        let done: GardenOk? = try? await api.post("/api/v1/gardens/trash/\(n.id)/restore", body: [String: String](), token: t)
+        await load()
+        return done != nil
+    }
+    /// For good: one of them, or all.
+    func empty(_ n: TrashedNote?) async -> Bool {
+        guard let api, let t = session.tokenForActiveUser else { return false }
+        var ok = true
+        do { try await api.delete("/api/v1/gardens/trash" + (n.map { "/\($0.id)" } ?? ""), token: t) } catch { ok = false }
+        await load()
+        return ok
     }
 
     func save(_ n: ServerGardenNote, draft: NoteDraft) async throws -> NoteResponse {
@@ -1461,6 +1484,7 @@ struct GardenPageView: View {
     @State private var visibleCount = GardenPageView.pageSize
     @State private var webThemes: [(id: String, label: String)] = [("default", "Default")]
     @State private var accessNote: ServerGardenNote?
+    @State private var showTrash = false
     /// Remembered across launches: a gardener who sorts by title means it.
     @AppStorage("maurice.garden.sort") private var sortRaw = GardenSort.defaultChoice.rawValue
     private var sort: GardenSort { GardenSort(rawValue: sortRaw) ?? .defaultChoice }
@@ -1518,6 +1542,20 @@ struct GardenPageView: View {
                     HStack(spacing: 6) {
                         SetKickerLine(session.localized("gardens.all_notes"))
                         Spacer(minLength: 0)
+                        if garden.mine, let n = gardens.trash, n > 0 {
+                            Button { showTrash = true } label: {
+                                HStack(spacing: 5) {
+                                    Image(systemName: "trash").font(.scaled(size: 13))
+                                    Text("\(n)").font(.scaled(size: 12)).monospacedDigit()
+                                }
+                                .foregroundStyle(theme.inkSoft)
+                                .padding(.horizontal, 8).frame(minHeight: 36)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .help(session.localized("trash.title"))
+                            .accessibilityLabel("\(session.localized("trash.title")), \(n)")
+                        }
                         SortMenu<GardenSort>(raw: $sortRaw, accent: accent)
                     }
                     .padding(.top, 26)
@@ -1551,6 +1589,9 @@ struct GardenPageView: View {
         .navigationBarBackButtonHidden(Platform.isPad)
         #endif
         .task { await loadWebThemes() }
+        .sheet(isPresented: $showTrash) {
+            NoteTrashSheet().environment(session).environment(gardens).environment(\.mauriceTheme, theme)
+        }
         .sheet(item: $accessNote) { note in
             NoteAccessSheet(note: note)
                 .environment(session).environment(gardens).environment(\.mauriceTheme, theme)

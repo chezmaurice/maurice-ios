@@ -338,6 +338,11 @@ struct NoteDeletion: ViewModifier {
     @Environment(SessionStore.self) private var session
     let gardens: GardensStore
 
+    private func said(_ note: ServerGardenNote) -> String {
+        let kept = gardens.trash != nil, shared = gardens.isShared(note)
+        return session.localized(kept ? (shared ? "note.delete.shared.trash" : "note.delete.trash") : (shared ? "note.delete.shared" : "note.delete.final"))
+    }
+
     func body(content: Content) -> some View {
         content
             .alert(session.localized("note.delete.confirm"),
@@ -346,12 +351,139 @@ struct NoteDeletion: ViewModifier {
                 Button(session.localized("sidebar.delete"), role: .destructive) { Task { await gardens.delete(note) } }
                 Button(session.localized("common.cancel"), role: .cancel) {}
             } message: { note in
-                Text(note.title + "\n" + session.localized(gardens.isShared(note) ? "note.delete.shared" : "note.delete.final"))
+                Text(note.title + "\n" + said(note))
             }
             .alert(session.localized("note.delete.failed"),
                    isPresented: Binding(get: { gardens.deleteFailed }, set: { gardens.deleteFailed = $0 })) {
                 Button("OK", role: .cancel) {}
             }
+    }
+}
+
+// MARK: - The trash
+
+struct TrashedNote: Decodable, Identifiable {
+    let id: String
+    let title: String
+    let days_left: Int
+    /// Others were reading it: they will again.
+    let shared: Bool
+}
+struct TrashResponse: Decodable {
+    let days: Int
+    let notes: [TrashedNote]
+}
+
+/// The notes deleted in the last thirty days, to bring back or to let go.
+struct NoteTrashSheet: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(GardensStore.self) private var gardens
+    @Environment(\.mauriceTheme) private var theme
+    @Environment(\.dismiss) private var dismiss
+    @State private var held: TrashResponse?
+    @State private var busy = false
+    @State private var failure: String?
+    @State private var dropping: TrashedNote?
+    @State private var emptying = false
+
+    private var red: Color { Color(hex: "b3382c").legible(onDark: theme.isDark) }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(session.localized("trash.hint", held?.days ?? 30))
+                        .font(.scaled(size: 14)).foregroundStyle(theme.inkSoft).padding(.bottom, 14)
+                    if let failure {
+                        Text(failure).font(.scaled(size: 13)).foregroundStyle(red).padding(.bottom, 12)
+                    }
+                    if let held {
+                        if held.notes.isEmpty {
+                            Text(session.localized("trash.empty")).font(.scaled(size: 16)).foregroundStyle(theme.inkMute)
+                                .frame(maxWidth: .infinity).padding(.top, 40)
+                        }
+                        ForEach(held.notes) { n in
+                            Rectangle().fill(theme.rule).frame(height: 0.5)
+                            row(n)
+                        }
+                        if !held.notes.isEmpty {
+                            Rectangle().fill(theme.rule).frame(height: 0.5)
+                            Button { emptying = true } label: {
+                                Text(session.localized("trash.empty_all")).font(.scaled(size: 15, weight: .medium)).foregroundStyle(red)
+                                    .frame(minHeight: 44).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain).padding(.top, 10)
+                        }
+                    } else if failure == nil {
+                        ProgressView().frame(maxWidth: .infinity, minHeight: 80)
+                    }
+                }
+                .padding(20)
+                .disabled(busy)
+            }
+            .background(theme.surface)
+            .navigationTitle(session.localized("trash.title"))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } } }
+        }
+        #if os(iOS)
+        .presentationDragIndicator(.visible)
+        #else
+        .frame(minWidth: 440, minHeight: 420)
+        #endif
+        .task { await load() }
+        .alert(session.localized("trash.drop.confirm"), isPresented: Binding(get: { dropping != nil }, set: { if !$0 { dropping = nil } }), presenting: dropping) { n in
+            Button(session.localized("sidebar.delete"), role: .destructive) { act { await gardens.empty(n) } }
+            Button(session.localized("common.cancel"), role: .cancel) {}
+        } message: { n in Text(n.title + "\n" + session.localized("note.delete.final")) }
+        .alert(session.localized("trash.empty_all.confirm"), isPresented: $emptying) {
+            Button(session.localized("trash.empty_all"), role: .destructive) { act { await gardens.empty(nil) } }
+            Button(session.localized("common.cancel"), role: .cancel) {}
+        } message: { Text(session.localized("trash.empty_all.body")) }
+    }
+
+    private func row(_ n: TrashedNote) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(n.title).font(.scaled(size: 16)).foregroundStyle(theme.ink).lineLimit(2)
+                HStack(spacing: 5) {
+                    if n.shared { Image(systemName: "person.2").font(.scaled(size: 11)) }
+                    Text(n.days_left == 1 ? session.localized("trash.day_left") : session.localized("trash.days_left", n.days_left))
+                }
+                .font(.scaled(size: 13)).foregroundStyle(theme.inkMute)
+            }
+            Spacer(minLength: 8)
+            Button { act { await gardens.restore(n) } } label: {
+                Text(session.localized("trash.restore")).font(.scaled(size: 14, weight: .semibold)).foregroundStyle(theme.bg)
+                    .padding(.horizontal, 13).frame(minHeight: 34)
+                    .background(theme.ink, in: Capsule()).fixedSize()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(session.localized("trash.restore")), \(n.title)")
+            Button { dropping = n } label: {
+                Image(systemName: "xmark").font(.scaled(size: 13, weight: .medium)).foregroundStyle(theme.inkMute)
+                    .frame(width: 36, height: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(session.localized("trash.drop"))
+            .accessibilityLabel("\(session.localized("trash.drop")), \(n.title)")
+        }
+        .frame(minHeight: 62)
+    }
+
+    private func load() async {
+        if let now = await gardens.trashed() { held = now } else if held == nil { failure = session.localized("note.share.failed") }
+    }
+    private func act(_ work: @escaping () async -> Bool) {
+        busy = true
+        failure = nil
+        Task {
+            if !(await work()) { failure = session.localized("note.share.failed") }
+            await load()
+            busy = false
+        }
     }
 }
 
