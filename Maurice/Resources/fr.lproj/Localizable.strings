@@ -1851,3 +1851,16 @@
 "evolution.example.cooking" = "La cuisine";
 "evolution.example.astronomy" = "L’astronomie";
 "evolution.example.parents" = "Mes parents";
+
+"chat.details.mute" = "Couper les notifications";
+"chat.details.mute.footer" = "Pour vous seul, sur tous vos appareils. La conversation reste signalée comme non lue ; les autres ne sont pas prévenus.";
+"explain.notes.link" = "Qu’est-ce qu’une note ?";
+"explain.notes.title" = "Les notes";
+"explain.notes.what" = "Une note garde ce que vous voulez retrouver : une idée, une recette, le compte rendu d’un appel. Elle est à vous, dans vos fichiers.";
+"explain.notes.how" = "Écrivez-la avec le +, ou demandez à Maurice de noter quelque chose pendant une conversation. Il s’en sert ensuite pour vous répondre.";
+"explain.notes.who" = "Vous seul la lisez, tant que vous ne la partagez pas.";
+"explain.projects.link" = "Qu’est-ce qu’un projet ?";
+"explain.projects.title" = "Les projets";
+"explain.projects.what" = "Un projet rassemble ce qui mène à un même résultat : ses conversations, ses fichiers, et ce qu’il faut savoir.";
+"explain.projects.how" = "Créez-en un avec le +, puis rangez-y des conversations. Maurice en connaît le but et les documents : plus besoin de tout lui réexpliquer.";
+"explain.projects.who" = "Vous seul le voyez, tant que vous n’y invitez personne.";

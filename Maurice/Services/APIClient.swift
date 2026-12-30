@@ -881,6 +881,9 @@ struct ServerConversation: Decodable, Identifiable {
     /// List rows only: a conversation Maurice opened that you have not opened
     /// yet — the unread dot on a cold start, before any socket event.
     let unread: Bool?
+    /// List rows only: this member wants no notification from it. Absent from
+    /// a server that cannot silence one.
+    var muted: Bool?
     let created_at: String
     let updated_at: String
     let message_count: Int?

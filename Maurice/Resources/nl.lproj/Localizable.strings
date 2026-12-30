@@ -1852,3 +1852,16 @@
 "evolution.example.cooking" = "Koken";
 "evolution.example.astronomy" = "Sterrenkunde";
 "evolution.example.parents" = "Mijn ouders";
+
+"chat.details.mute" = "Meldingen dempen";
+"chat.details.mute.footer" = "Alleen voor jou, op al je apparaten. Het gesprek blijft als ongelezen staan; de anderen krijgen er niets van te horen.";
+"explain.notes.link" = "Wat is een notitie?";
+"explain.notes.title" = "Notities";
+"explain.notes.what" = "Een notitie bewaart wat je wilt terugvinden: een idee, een recept, wat er in een gesprek is gezegd. Ze is van jou, in je eigen bestanden.";
+"explain.notes.how" = "Schrijf er een met de +, of vraag Maurice tijdens een gesprek iets te noteren. Later gebruikt hij het om je te antwoorden.";
+"explain.notes.who" = "Alleen jij leest ze, zolang je ze niet deelt.";
+"explain.projects.link" = "Wat is een project?";
+"explain.projects.title" = "Projecten";
+"explain.projects.what" = "Een project brengt samen wat tot één resultaat leidt: de gesprekken, de bestanden en wat je moet weten.";
+"explain.projects.how" = "Maak er een met de + en berg er gesprekken in op. Maurice kent het doel en de documenten: je hoeft niet alles opnieuw uit te leggen.";
+"explain.projects.who" = "Alleen jij ziet het, zolang je niemand uitnodigt.";

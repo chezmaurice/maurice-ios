@@ -69,6 +69,8 @@ struct SidebarView: View {
         chat.conversations
     }
 
+    private var hasNotes: Bool { gardens.gardens.contains { !$0.notes.isEmpty } }
+
     /// A query of two characters or more switches the list to search hits.
     private var searching: Bool {
         chat.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2
@@ -113,12 +115,13 @@ struct SidebarView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         // GARDENS — your garden first, then the shared sets, each
                         // named by its people. Collapsible, like the conversations below.
-                        if !gardens.gardens.isEmpty {
+                        if !gardens.gardens.isEmpty || gardens.loaded {
                             SidebarSectionHead(label: session.localized("gardens.section"), icon: "note.text",
-                                               count: gardens.gardens.count,
+                                               count: hasNotes ? gardens.gardens.count : 0,
                                                expanded: gardensExpanded, first: true,
                                                onToggle: { withAnimation(.easeInOut(duration: 0.18)) { gardensExpanded.toggle() } })
                             if gardensExpanded {
+                                if !hasNotes { SidebarExplainer(subject: .notes) }
                                 VStack(spacing: 1) {
                                     ForEach(gardens.gardens) { g in
                                         GardenRow(garden: g, active: gardens.openGardenId == g.id, onOpen: {
@@ -131,7 +134,7 @@ struct SidebarView: View {
                             }
                         }
                         ProjectsSidebarSection(onOpen: activate)
-                        if !gardens.gardens.isEmpty || projects.available {
+                        if !gardens.gardens.isEmpty || gardens.loaded || projects.available {
                             SidebarSectionHead(label: session.localized("gardens.conversations"), icon: "bubble.left.and.bubble.right")
                         }
                     }
@@ -600,6 +603,10 @@ private struct ConversationRow: View {
                 AvatarStack(participants: participants, serverBase: session.serverURL,
                             size: 24, ring: theme.surfaceAlt, max: 4)
             }
+            if conversation.muted == true {
+                Image(systemName: "bell.slash").font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
+                    .accessibilityLabel(session.localized("chat.details.mute"))
+            }
             if isUnread {
                 Circle().fill(accentColor).frame(width: 7, height: 7)
             }
@@ -1053,7 +1060,7 @@ func gardenAge(_ iso: String?, session: SessionStore) -> String {
 /// Conversations line up.
 enum SidebarMetrics {
     #if os(macOS)
-    static let head: CGFloat = 15
+    static let head: CGFloat = 14
     static let row: CGFloat = 13
     static let child: CGFloat = 12
     static let glyph: CGFloat = 11
@@ -1063,7 +1070,7 @@ enum SidebarMetrics {
     static let gap: CGFloat = 16
     static let avatar: CGFloat = 18
     #else
-    static let head: CGFloat = 20
+    static let head: CGFloat = 18
     static let row: CGFloat = 16
     static let child: CGFloat = 14.5
     static let glyph: CGFloat = 14
@@ -1098,8 +1105,9 @@ struct SidebarSectionHead: View {
                         .frame(width: TypeScale.scaled(SidebarMetrics.head + 6))
                     HStack(spacing: 6) {
                         Text(label).font(.scaled(size: SidebarMetrics.head, weight: .bold)).lineLimit(1)
-                        if let count {
-                            Text("\(count)").font(.scaled(size: SidebarMetrics.head - 5)).monospacedDigit().foregroundStyle(theme.inkSoft)
+                        // Nothing yet: no number, rather than a nought.
+                        if let count, count > 0 {
+                            Text("\(count)").font(.scaled(size: max(SidebarMetrics.head - 5, SidebarMetrics.child - 2))).monospacedDigit().foregroundStyle(theme.inkSoft)
                         }
                         if onToggle != nil {
                             Image(systemName: "chevron.down")
@@ -1124,6 +1132,56 @@ struct SidebarSectionHead: View {
         .padding(.trailing, 10)
         .padding(.top, first ? 0 : SidebarMetrics.gap)
         .padding(.bottom, 2)
+    }
+}
+
+/// What a section is for, while it is empty: a quiet link under its title,
+/// and a few sentences in a popup (a sheet on a phone).
+struct SidebarExplainer: View {
+    enum Subject: String { case notes, projects }
+
+    @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
+    let subject: Subject
+    @State private var shown = false
+
+    private func say(_ part: String) -> String { session.localized("explain.\(subject.rawValue).\(part)") }
+
+    var body: some View {
+        Button { shown = true } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "questionmark.circle").font(.scaled(size: SidebarMetrics.child))
+                Text(say("link")).font(.scaled(size: SidebarMetrics.child)).underline().lineLimit(1)
+            }
+            .foregroundStyle(theme.inkSoft)
+            .frame(maxWidth: .infinity, minHeight: TypeScale.scaled(SidebarMetrics.childHeight), alignment: .leading)
+            .padding(.horizontal, 20)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .popover(isPresented: $shown) { page }
+    }
+
+    private var page: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(say("title")).font(.scaled(size: 19, weight: .semibold)).foregroundStyle(theme.ink)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(["what", "how", "who"], id: \.self) { part in
+                    Text(say(part)).font(.scaled(size: 15)).foregroundStyle(theme.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(22)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(idealWidth: 340, idealHeight: 300)
+        #if os(iOS)
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+        #endif
+        .environment(\.mauriceTheme, theme)
     }
 }
 

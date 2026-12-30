@@ -1851,3 +1851,16 @@
 "evolution.example.cooking" = "Kochen";
 "evolution.example.astronomy" = "Astronomie";
 "evolution.example.parents" = "Meine Eltern";
+
+"chat.details.mute" = "Mitteilungen stummschalten";
+"chat.details.mute.footer" = "Nur für dich, auf allen deinen Geräten. Die Unterhaltung wird weiter als ungelesen angezeigt; die anderen erfahren nichts davon.";
+"explain.notes.link" = "Was ist eine Notiz?";
+"explain.notes.title" = "Notizen";
+"explain.notes.what" = "Eine Notiz bewahrt, was du wiederfinden willst: eine Idee, ein Rezept, was in einem Anruf gesagt wurde. Sie gehört dir und liegt in deinen Dateien.";
+"explain.notes.how" = "Schreib eine mit dem +, oder bitte Maurice in einer Unterhaltung, etwas zu notieren. Später stützt er sich darauf, wenn er dir antwortet.";
+"explain.notes.who" = "Nur du liest sie, solange du sie nicht teilst.";
+"explain.projects.link" = "Was ist ein Projekt?";
+"explain.projects.title" = "Projekte";
+"explain.projects.what" = "Ein Projekt sammelt, was zu einem Ergebnis führt: Unterhaltungen, Dateien und was man wissen muss.";
+"explain.projects.how" = "Leg eines mit dem + an und ordne Unterhaltungen ein. Maurice kennt Ziel und Dokumente, du musst nicht alles neu erklären.";
+"explain.projects.who" = "Nur du siehst es, solange du niemanden einlädst.";

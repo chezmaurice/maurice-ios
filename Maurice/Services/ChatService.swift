@@ -671,6 +671,8 @@ final class ChatService {
             guard !viewing else { return }
             unread.insert(id)
             bumpToFront(id)
+            // Silenced by this member: unread, and nothing more.
+            guard event.muted != true else { return }
             NotificationManager.shared.notify(
                 title: (event.title?.isEmpty == false ? event.title! : (event.author ?? "Maurice")),
                 body: "\(event.author ?? "Maurice"): \(event.preview ?? "")",
@@ -860,6 +862,21 @@ final class ChatService {
                 conversations[i].title = updated.title ?? title
             }
         } catch {
+            report(error)
+        }
+    }
+
+    /// Silence a conversation for this member, on all their devices.
+    func setMuted(_ muted: Bool, forConversation id: String) async {
+        guard let api, let token else { return }
+        func show(_ value: Bool?) {
+            if let i = conversations.firstIndex(where: { $0.id == id }) { conversations[i].muted = value }
+        }
+        show(muted)
+        do {
+            let _: OkResponse = try await api.put("/api/conversations/\(id)/muted", body: ["muted": muted], token: token)
+        } catch {
+            show(!muted)
             report(error)
         }
     }
@@ -2519,6 +2536,7 @@ struct UserEvent: Decodable {
     let change: String?       // conversations_changed: "created" | "renamed" | "deleted" | "left"
     let count: Int?           // suggestions: how many wait on your word
     let kept: Int?            // suggestions: how many you kept
+    let muted: Bool?          // activity: you silenced this conversation
 }
 
 /// What a conversation offers you to keep in your garden, as two numbers.

@@ -1196,6 +1196,7 @@ private struct ConversationDetailsSheet: View {
             set: { next in Task { await chat.setDomain(next, forConversation: conversation.id) } }
         )
     }
+    private var live: ServerConversation { chat.conversations.first { $0.id == conversation.id } ?? conversation }
     private var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var titleChanged: Bool {
         !trimmedTitle.isEmpty && trimmedTitle != (conversation.title ?? "")
@@ -1217,6 +1218,18 @@ private struct ConversationDetailsSheet: View {
                         #if os(iOS)
                         .submitLabel(.done)
                         #endif
+                }
+
+                // Alone with Maurice, a conversation never notifies.
+                if multi, live.muted != nil {
+                    Section {
+                        Toggle(session.localized("chat.details.mute"), isOn: Binding(
+                            get: { live.muted == true },
+                            set: { on in Task { await chat.setMuted(on, forConversation: conversation.id) } }
+                        ))
+                    } footer: {
+                        Text(session.localized("chat.details.mute.footer"))
+                    }
                 }
 
                 Section(session.localized("chat.details")) {

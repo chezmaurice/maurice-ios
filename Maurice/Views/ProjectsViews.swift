@@ -99,6 +99,7 @@ struct ProjectsSidebarSection: View {
                 }
             }
             if expanded {
+                if store.active.isEmpty { SidebarExplainer(subject: .projects) }
                 VStack(spacing: 1) {
                     ForEach(store.active.prefix(shown)) { p in
                         ProjectSidebarRow(project: p, open: isOpen(p), onToggle: { toggle(p) }, onOpen: onOpen)
