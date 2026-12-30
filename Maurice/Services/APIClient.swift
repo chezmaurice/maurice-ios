@@ -1055,6 +1055,8 @@ struct ServerConversationDetail: Decodable {
     /// This server lets a member change or delete a message of theirs. Absent
     /// from an older one: the app then offers neither.
     let message_changes: Bool?
+    /// The note it is about. Absent from an older server.
+    let about_note: ServerNoteState?
 }
 
 /// An id the server sends as a string or a number (a book's is a number).

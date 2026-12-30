@@ -748,7 +748,7 @@ struct ServerGarden: Decodable, Identifiable {
     var entries: [ServerGardenNote] { notes.filter { $0.isNote || $0.collection == "mail" } }
 }
 
-private struct GardensResponse: Decodable { let gardens: [ServerGarden]; let can_write: Bool?; let trash: Int? }
+private struct GardensResponse: Decodable { let gardens: [ServerGarden]; let can_write: Bool?; let trash: Int?; let beside: Bool? }
 private struct NewNoteRequest: Encodable { let title: String; let text: String; let with: [String]; let can_write: Bool }
 private struct ShareRequest: Encodable { let member_id: String; let can_write: Bool }
 private struct NoteSaveRequest: Encodable { let title: String; let text: String; let base: String }
@@ -784,6 +784,12 @@ final class GardensStore {
     var loaded = false
     /// The server takes a note written by hand (older ones do not).
     var canWrite = false
+    /// A conversation can be about a note (older servers: it fills the pane).
+    var besideChat = false
+    /// Shows a note beside the conversation, and hears that one was deleted
+    /// (ContentView: the conversation is ChatService's).
+    @ObservationIgnored var onBeside: ((ServerGardenNote) -> Void)?
+    @ObservationIgnored var onDeleted: ((ServerGardenNote) -> Void)?
     /// The set a new note is being written in; its sheet is up while set.
     var writingIn: ServerGarden?
     /// Which garden's tool page fills the main pane (nil → the chat).
@@ -824,6 +830,7 @@ final class GardensStore {
         if let resp: GardensResponse = try? await api.get("/api/v1/gardens", token: t) {
             gardens = resp.gardens
             canWrite = resp.can_write == true
+            besideChat = resp.beside == true
             trash = resp.trash
             loaded = true
         }
@@ -856,8 +863,18 @@ final class GardensStore {
 
     /// A tap on a note: in the app when it is one, in the browser for a fiche
     /// or a card, and with a server that does not hand its text over.
-    func open(_ n: ServerGardenNote) {
-        if n.isNote, canWrite { openNote = n } else { browseNote(n) }
+    /// True when it opened in the app.
+    @discardableResult func open(_ n: ServerGardenNote) -> Bool {
+        guard n.isNote, canWrite else { browseNote(n); return false }
+        if besideChat, let onBeside {
+            openGardenId = nil
+            onBeside(n)
+        } else { openNote = n }
+        return true
+    }
+
+    func note(_ ownerId: String, _ slug: String) -> ServerGardenNote? {
+        gardens.lazy.flatMap(\.notes).first { $0.owner_id == ownerId && $0.slug == slug && $0.isNote }
     }
 
     /// The note a `[[link]]` in `from` names: among its owner's first.
@@ -885,6 +902,7 @@ final class GardensStore {
             if case APIError.server(404, "Note not found") = error {} else { deleteFailed = true; return }
         }
         drafts[n.id] = nil
+        onDeleted?(n)
         if openNote?.id == n.id {
             if openGardenId == nil { backToColumn += 1 }
             openNote = nil
@@ -1295,6 +1313,7 @@ struct SidebarChildRow: View {
 /// One set of notes in the sidebar, named by its people and with their faces.
 /// It unfolds on its latest notes.
 private struct GardenRow: View {
+    @Environment(ChatService.self) private var chat
     @Environment(SessionStore.self) private var session
     @Environment(GardensStore.self) private var gardens
     @Environment(\.mauriceTheme) private var theme
@@ -1345,10 +1364,9 @@ private struct GardenRow: View {
                 .padding(.horizontal, 10)
         }
         ForEach(all.prefix(shown)) { n in
-            SidebarChildRow(text: n.title, here: gardens.openNote?.id == n.id) {
+            SidebarChildRow(text: n.title, here: (gardens.openNote ?? chat.besideNote)?.id == n.id) {
                 gardens.openGardenId = nil
-                gardens.open(n)
-                if gardens.openNote != nil { onShow() }
+                if gardens.open(n) { onShow() }
             }
             .noteMenu(n) { accessNote = n }
         }

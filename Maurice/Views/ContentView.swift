@@ -134,6 +134,13 @@ struct ContentView: View {
             if code != nil, session.isPaired { showSignupLink = true }
         }
         .modifier(NoteDeletion(gardens: gardens))
+        .onAppear {
+            gardens.onBeside = { [chat] n in Task { await chat.openBeside(n) } }
+            gardens.onDeleted = { [chat] n in
+                if chat.besideNote?.id == n.id { Task { await chat.closeBeside() } }
+                Task { await chat.refreshAboutNote() }
+            }
+        }
         .onChange(of: gardens.backToColumn) { preferredColumn = .sidebar }
         .sheet(isPresented: $showSignupLink) {
             PairingView(onPaired: { showSignupLink = false })

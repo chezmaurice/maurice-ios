@@ -197,7 +197,25 @@ final class ChatService {
     /// text. Nil when the household's server knows nothing of documents.
     var documents: [ServerDocument]?
     /// The document shown beside the thread, when one is open.
-    var shownDocumentId: String?
+    var shownDocumentId: String? {
+        didSet { if shownDocumentId != nil { besideNote = nil } }
+    }
+    /// The note this conversation is about. Nil when the household's server
+    /// knows nothing of that.
+    var aboutNote: ServerNoteState?
+    /// The note shown beside the thread — read there, whether or not the
+    /// conversation is about it yet: the first request makes it so.
+    var besideNote: ServerGardenNote? {
+        didSet { if besideNote != nil { shownDocumentId = nil } else { freshNoteChange = nil } }
+    }
+    /// The member may write in it, so Maurice may on their word.
+    var besideWritable = true
+    /// The change Maurice has just made in it: marked in the text until the
+    /// note is closed.
+    var freshNoteChange: String?
+    /// The conversation left when a note was opened from the list: closing the
+    /// note without asking anything returns there.
+    private var beforeNote: String?
     /// Household roster, for the "add member" picker.
     var roster: [ServerUser] = []
     /// The active conversation's server lets a member change their messages.
@@ -583,6 +601,8 @@ final class ChatService {
     }
 
     func selectConversation(_ id: String) async {
+        // The note in view was the other conversation's.
+        if id != activeConversationId { besideNote = nil; beforeNote = nil; aboutNote = nil }
         activeConversationId = id
         messagesLoadedFor = nil
         unread.remove(id)
@@ -827,6 +847,7 @@ final class ChatService {
             roomEvents = []
             documents = nil
             shownDocumentId = nil
+            aboutNote = nil
             knownIds = []
             pendingSummon = false
             // Held from no entry: the one the previous thread was held from
@@ -913,6 +934,8 @@ final class ChatService {
             roomEvents = []
             documents = nil
             shownDocumentId = nil
+            aboutNote = nil
+            besideNote = nil
             participants = []
             knownIds = []
             activeEntry = nil
@@ -946,6 +969,7 @@ final class ChatService {
         roomEvents = []
         documents = nil
         shownDocumentId = nil
+        aboutNote = nil
         knownIds = []
     }
 
@@ -1016,6 +1040,9 @@ final class ChatService {
         roomEvents = []
         documents = nil
         shownDocumentId = nil
+        aboutNote = nil
+        besideNote = nil
+        beforeNote = nil
         participants = []
         activeEntry = nil
         knownIds = []
@@ -1044,6 +1071,7 @@ final class ChatService {
             roomEvents = detail.events ?? []
             roomTable = nil
             documents = detail.documents
+            aboutNote = detail.about_note
             messageChanges = detail.message_changes ?? false
             if let shown = shownDocumentId, !(detail.documents ?? []).contains(where: { $0.id == shown }) {
                 shownDocumentId = nil
@@ -1153,6 +1181,10 @@ final class ChatService {
             if let id = event.id { messages.removeAll { $0.id == id } }
         case "participants":
             if let p = event.participants { participants = p }
+            // In company, the conversation is about no note.
+            if aboutNote != nil { Task { await refreshAboutNote() } }
+        case "note":
+            Task { await refreshAboutNote() }
         case "event":
             if let e = event.event, !roomEvents.contains(where: { $0.id == e.id }) { roomEvents.append(e) }
         case "table":
@@ -1265,6 +1297,77 @@ final class ChatService {
     func exportDocument(_ id: String, format: String, title: String) async throws -> URL {
         guard let api, let token, let path = documentPath(id) else { throw APIError.requestFailed }
         return try await api.download(path + "/export?format=\(format)", token: token, fallbackName: "\(title.isEmpty ? "document" : title).\(format)")
+    }
+
+    // MARK: - The note it is about
+
+    /// Show a note beside the thread. From the list it is read next to a blank
+    /// page, where the first request will start a conversation of its own —
+    /// unless the one on screen is about it already, or Maurice is answering:
+    /// he is not cut short for a note one only wants to read.
+    func openBeside(_ n: ServerGardenNote, following: Bool = false) async {
+        if !following, let here = activeConversationId, aboutNote?.isAbout(n) != true, !isStreaming {
+            let back = beforeNote ?? here
+            await startNewConversation()
+            beforeNote = back
+        }
+        besideWritable = true
+        freshNoteChange = nil
+        besideNote = n
+    }
+
+    func closeBeside() async {
+        besideNote = nil
+        let back = beforeNote
+        beforeNote = nil
+        guard activeConversationId == nil, messages.isEmpty, !isStreaming,
+              let back, conversations.contains(where: { $0.id == back }) else { return }
+        await selectConversation(back)
+    }
+
+    private func notePath(_ rest: String = "") -> String? { activeConversationId.map { "/api/conversations/\($0)/note\(rest)" } }
+
+    func refreshAboutNote() async {
+        guard let api, let token, let id = activeConversationId, let path = notePath() else { return }
+        if let now: ServerNoteState = try? await api.get(path, token: token), id == activeConversationId { aboutNote = now }
+    }
+
+    /// Before a message goes: the conversation is about the note in view.
+    /// False when that could not be told to the server, and the message waits.
+    private func joinBesideNote(_ convoId: String) async -> Bool {
+        guard let api, let token, let n = besideNote, besideWritable, !isRoom, aboutNote?.isAbout(n) != true else { return true }
+        struct Body: Encodable { let owner_id: String; let slug: String }
+        do {
+            aboutNote = try await api.put("/api/conversations/\(convoId)/note", body: Body(owner_id: n.owner_id, slug: n.slug), token: token)
+        } catch APIError.server(let status, _) where [403, 404, 409].contains(status) {
+            // Not theirs to change after all: the message goes without it.
+            besideWritable = false
+        } catch {
+            report(error)
+            return false
+        }
+        return true
+    }
+
+    /// The conversation is no longer about it.
+    func partFromNote() async {
+        guard let api, let token, let path = notePath() else { return }
+        do { try await api.delete(path, token: token) } catch { report(error) }
+        await refreshAboutNote()
+    }
+
+    /// "undo", "accept" or "refuse" a change Maurice made or proposed.
+    func settleNote(_ change: String, _ answer: String) async {
+        guard let api, let token, let id = activeConversationId, let path = notePath("/changes/\(change)/\(answer)") else { return }
+        do {
+            let now: ServerNoteState = try await api.post(path, body: NoBody(), token: token)
+            guard id == activeConversationId else { return }
+            freshNoteChange = answer == "accept" ? change : nil
+            aboutNote = now
+        } catch {
+            if case APIError.server(409, _) = error { self.error = L("note.change.too_late") } else { report(error) }
+            await refreshAboutNote()
+        }
     }
 
     // MARK: - Participants
@@ -1441,6 +1544,7 @@ final class ChatService {
             await onCreated?(id)
         }
         guard let convoId = activeConversationId else { return false }
+        guard await joinBesideNote(convoId) else { isStreaming = false; return false }
 
         // Remember who we just sent to, so the next new conversation arms them.
         defaultMauriceId = currentMauriceId
@@ -2044,6 +2148,10 @@ final class ChatService {
                 // Maurice wrote in a document: the list follows at once, even
                 // where the socket has not said so yet (a conversation just
                 // created), and the panel beside the thread reads it again.
+                if data.cardKind == "note" {
+                    freshNoteChange = data["change"]?.string("id")
+                    Task { await refreshAboutNote() }
+                }
                 if data.cardKind == "document", let d = data["document"], let id = d["id"]?.stringValue {
                     let seen = ServerDocument(
                         id: id, title: d.string("title"), version: d.int("version"), chars: d.int("chars"),
@@ -2123,6 +2231,9 @@ final class ChatService {
         roomEvents = []
         documents = nil
         shownDocumentId = nil
+        aboutNote = nil
+        besideNote = nil
+        beforeNote = nil
         participants = []
         roster = []
         knownIds = []

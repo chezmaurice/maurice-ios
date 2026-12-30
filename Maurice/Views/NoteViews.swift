@@ -39,9 +39,12 @@ struct NotePageView: View {
     @Environment(\.horizontalSizeClass) private var hSize
     #endif
     let note: ServerGardenNote
+    /// Next to the conversation rather than in its place (NoteBesideViews).
+    var beside = false
     var onOpenSidebar: () -> Void = {}
     var onToggleSidebar: () -> Void = {}
 
+    @Environment(ChatService.self) private var chat
     @State private var loaded: NoteResponse?
     @State private var failure: String?
     @State private var saving = false
@@ -62,7 +65,8 @@ struct NotePageView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if !Platform.isPad { bar }
+            if beside || !Platform.isPad { bar }
+            if let latest = proposal, !editing { proposalBand(latest) }
             if let notice {
                 Text(notice).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -72,21 +76,15 @@ struct NotePageView: View {
             if editing { editor } else { reader }
         }
         .background(theme.bg)
-        .navigationTitle("")
-        #if os(iOS)
-        .toolbar(Platform.isPad ? .visible : .hidden, for: .navigationBar)
-        .toolbar {
-            if Platform.isPad {
-                ToolbarItem(placement: .topBarLeading) { leading }.plainGlass()
-                ToolbarItem(placement: .topBarTrailing) { trailing }.plainGlass()
-            }
-        }
-        .toolbar(removing: .sidebarToggle)
-        .navigationBarBackButtonHidden(Platform.isPad)
-        #endif
+        .modifier(PageBar(on: !beside, leading: { leading }, trailing: { trailing }))
         // Not `.task`: on a phone the pane is taken down and put back while it
         // slides in, and the reading would be cancelled on the way.
         .onAppear { Task { await load() } }
+        // Maurice wrote in it, or a change was undone: read it again.
+        .onChange(of: chat.aboutNote) { _, now in
+            guard now?.isAbout(note) == true else { return }
+            Task { await load(); if loaded?.note.title != note.title { await gardens.load() } }
+        }
         .sheet(isPresented: $sharing, onDismiss: { Task { await load() } }) {
             NoteAccessSheet(note: note)
                 .environment(session).environment(gardens).environment(\.mauriceTheme, theme)
@@ -122,7 +120,7 @@ struct NotePageView: View {
         }
         .padding(.horizontal, 14)
         .frame(minHeight: 56)
-        .trafficLightInset()
+        .modifier(TrafficLightRoom(on: !beside))
     }
 
     /// Back to the set's page when it was opened from there, to the column
@@ -132,6 +130,11 @@ struct NotePageView: View {
             Button(session.localized("common.cancel")) { if changed { confirmDrop = true } else { stop() } }
                 .buttonStyle(.plain).foregroundStyle(theme.ink).font(.scaled(size: 16))
                 .frame(minHeight: 40).disabled(saving)
+        } else if beside {
+            EmptyView()
+        } else if chat.besideNote?.id == note.id {
+            // Enlarged from beside the conversation: back there.
+            round("arrow.down.right.and.arrow.up.left", "note.beside.reduce") { gardens.openNote = nil }
         } else if gardens.openGardenId != nil {
             round("chevron.left", "note.back") { gardens.openNote = nil }
         } else {
@@ -158,6 +161,7 @@ struct NotePageView: View {
             HStack(spacing: 8) {
                 if loaded?.can_write == true { round("pencil", "note.edit", action: start) }
                 if loaded?.is_owner == true {
+                    if beside { round("person.badge.plus", "gardens.share") { sharing = true } } else {
                     Button { sharing = true } label: {
                         HStack(spacing: 7) {
                             Image(systemName: "person.badge.plus").font(.scaled(size: 14, weight: .medium))
@@ -169,6 +173,7 @@ struct NotePageView: View {
                         .fixedSize()
                     }
                     .buttonStyle(.plain)
+                    }
                 }
                 Menu {
                     Button { gardens.browseNote(note) } label: { Label(session.localized("note.browser"), systemImage: "safari") }
@@ -182,6 +187,10 @@ struct NotePageView: View {
                 } label: { disc("ellipsis") }
                     .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                     .accessibilityLabel(session.localized("note.more"))
+                if beside {
+                    if !inSheet { round("arrow.up.left.and.arrow.down.right", "note.beside.expand") { gardens.openNote = note } }
+                    round("xmark", "common.close") { Task { await chat.closeBeside() } }
+                }
             }
         }
     }
@@ -208,13 +217,16 @@ struct NotePageView: View {
         if let now = loaded?.note {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(now.title)
+                    Text(proposal?.title_after ?? now.title)
                         .font(.scaled(size: 27, weight: .semibold, design: .serif)).foregroundStyle(theme.ink)
                         .textSelection(.enabled)
                         .accessibilityAddTraits(.isHeader)
                     Button { sharing = true } label: { audience }
                         .buttonStyle(.plain).padding(.top, 10).padding(.bottom, 20)
-                    if now.text.isEmpty {
+                    if let marked {
+                        NoteChangesText(before: marked.text_before, after: marked.text_after, showsRemoved: marked.state == "proposed", accent: accent)
+                            .environment(\.openURL, OpenURLAction(handler: follow))
+                    } else if now.text.isEmpty {
                         Text(session.localized("note.empty")).font(.scaled(size: 16)).foregroundStyle(theme.inkMute)
                     } else {
                         ReplyText(markdown: NoteLinks.marked(now.text))
@@ -253,9 +265,54 @@ struct NotePageView: View {
 
     private func follow(_ url: URL) -> OpenURLAction.Result {
         guard let slug = NoteLinks.slug(url) else { return .systemAction }
-        if let target = gardens.linked(slug, from: note) { gardens.open(target) }
+        if let target = gardens.linked(slug, from: note) {
+            // Beside a conversation, the next note takes this one's place there.
+            if beside, target.isNote { Task { await chat.openBeside(target, following: true) } } else { gardens.open(target) }
+        }
         else { notice = session.localized("note.link_missing") }
         return .handled
+    }
+
+    // MARK: What Maurice changed
+
+    private var latest: ServerNoteState.Latest? {
+        guard beside, let about = chat.aboutNote, about.isAbout(note) else { return nil }
+        return about.latest
+    }
+    /// A change that waits for the member's word: others read this note.
+    private var proposal: ServerNoteState.Latest? { latest?.state == "proposed" ? latest : nil }
+    /// The change to mark in the text: a proposal, or what has just been done —
+    /// once the note has been read again with it in.
+    private var marked: ServerNoteState.Latest? {
+        if let proposal { return proposal }
+        guard let latest, latest.id == chat.freshNoteChange, latest.text_after == loaded?.note.text else { return nil }
+        return latest
+    }
+
+    private func proposalBand(_ p: ServerNoteState.Latest) -> some View {
+        HStack(spacing: 10) {
+            Text(session.localized("note.beside.proposal")).font(.scaled(size: 13.5)).foregroundStyle(theme.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
+            Button(session.localized("note.change.refuse")) { Task { await chat.settleNote(p.id, "refuse") } }
+                .buttonStyle(.plain).font(.scaled(size: 14, weight: .medium)).foregroundStyle(theme.ink)
+                .frame(minHeight: 36).fixedSize()
+            Button { Task { await chat.settleNote(p.id, "accept") } } label: {
+                Text(session.localized("note.change.accept")).font(.scaled(size: 14, weight: .semibold)).foregroundStyle(theme.bg)
+                    .padding(.horizontal, 14).frame(minHeight: 34).background(theme.ink, in: Capsule())
+            }
+            .buttonStyle(.plain).fixedSize()
+        }
+        .padding(.horizontal, 20).padding(.vertical, 8)
+        .background(theme.surfaceAlt)
+    }
+
+    private var inSheet: Bool {
+        #if os(iOS)
+        hSize == .compact
+        #else
+        false
+        #endif
     }
 
     // MARK: Writing
@@ -292,6 +349,7 @@ struct NotePageView: View {
     private func start() {
         guard let now = loaded?.note else { return }
         notice = nil
+        chat.freshNoteChange = nil
         gardens.drafts[note.id] = NoteDraft(title: now.title, text: now.text, base: now.version)
     }
     private func stop() {
@@ -301,7 +359,13 @@ struct NotePageView: View {
 
     private func load() async {
         switch await gardens.read(note) {
-        case .success(let r): loaded = r; failure = nil
+        case .success(let r):
+            loaded = r
+            failure = nil
+            if beside {
+                chat.besideWritable = r.can_write
+                if !r.can_write, r.is_owner == false { notice = session.localized("note.beside.not_yours") }
+            }
         case .failure(let e):
             guard loaded == nil else { return }
             if case APIError.server(let status, _) = e, status == 404 || status == 403 {
@@ -331,6 +395,37 @@ struct NotePageView: View {
             }
         }
     }
+}
+
+/// The system's bar, for the page that fills the pane; beside the conversation
+/// the bar is the conversation's.
+private struct PageBar<Leading: View, Trailing: View>: ViewModifier {
+    let on: Bool
+    @ViewBuilder let leading: () -> Leading
+    @ViewBuilder let trailing: () -> Trailing
+
+    func body(content: Content) -> some View {
+        if on {
+            content
+                .navigationTitle("")
+                #if os(iOS)
+                .toolbar(Platform.isPad ? .visible : .hidden, for: .navigationBar)
+                .toolbar {
+                    if Platform.isPad {
+                        ToolbarItem(placement: .topBarLeading) { leading() }.plainGlass()
+                        ToolbarItem(placement: .topBarTrailing) { trailing() }.plainGlass()
+                    }
+                }
+                .toolbar(removing: .sidebarToggle)
+                .navigationBarBackButtonHidden(Platform.isPad)
+                #endif
+        } else { content }
+    }
+}
+
+private struct TrafficLightRoom: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View { if on { content.trafficLightInset() } else { content } }
 }
 
 /// The question asked before a note goes, wherever it was asked from.

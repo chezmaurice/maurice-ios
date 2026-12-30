@@ -1878,3 +1878,27 @@
 "explain.projects.what" = "Un proyecto reúne lo que lleva a un mismo resultado: sus conversaciones, sus archivos y lo que hay que saber.";
 "explain.projects.how" = "Crea uno con el + y guarda conversaciones en él. Maurice conoce su objetivo y sus documentos: no hace falta volver a explicárselo todo.";
 "explain.projects.who" = "Solo lo ves tú, mientras no invites a nadie.";
+
+/* A note beside the conversation */
+"note.beside.added" = "añadido:";
+"note.beside.removed" = "quitado:";
+"note.beside.joined" = "Nota: %@";
+"note.beside.reopen" = "Reabrir";
+"note.beside.part" = "Dejar de hablar de esta nota";
+"note.beside.ask" = "Pedir un cambio…";
+"note.beside.send" = "Enviar";
+"note.beside.stop" = "Detener";
+"note.beside.expand" = "Ampliar";
+"note.beside.reduce" = "Reducir";
+"note.beside.not_yours" = "Puede leer esta nota, pero no modificarla: Maurice no tiene acceso a ella aquí.";
+"note.beside.proposal" = "Maurice propone este cambio. Otras personas leen esta nota.";
+"note.change.applied" = "Nota modificada";
+"note.change.proposed" = "Cambio propuesto";
+"note.change.undone" = "Cambio deshecho";
+"note.change.refused" = "Cambio rechazado";
+"note.change.replaced" = "Sustituido por la propuesta siguiente";
+"note.change.outdated" = "La nota ha cambiado desde entonces";
+"note.change.undo" = "Deshacer";
+"note.change.accept" = "Aceptar";
+"note.change.refuse" = "Rechazar";
+"note.change.too_late" = "La nota ha cambiado entretanto: no se ha tocado nada.";

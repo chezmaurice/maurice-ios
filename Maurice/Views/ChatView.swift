@@ -58,6 +58,8 @@ struct ChatView: View {
     @State private var turn = TurnExtent()
     @FocusState private var isInputFocused: Bool
     #if os(iOS)
+    /// How high the note's sheet stands.
+    @State private var noteDetent: PresentationDetent = .large
     @Environment(\.horizontalSizeClass) private var hSize
     #endif
 
@@ -181,10 +183,14 @@ struct ChatView: View {
         // The conversation's document, beside the thread: a column on iPad
         // and Mac, a sheet on iPhone (the system's choice for a narrow width).
         .inspector(isPresented: Binding(
-            get: { chat.shownDocumentId != nil },
-            set: { if !$0 { chat.shownDocumentId = nil } }
+            get: { chat.shownDocumentId != nil || (chat.besideNote != nil && !noteInSheet) },
+            set: { if !$0 { chat.shownDocumentId = nil; if chat.besideNote != nil { Task { await chat.closeBeside() } } } }
         )) {
-            if let id = chat.shownDocumentId {
+            if let note = chat.besideNote, !noteInSheet {
+                NotePageView(note: note, beside: true)
+                    .id(note.id)
+                    .inspectorColumnWidth(min: 340, ideal: 480, max: 760)
+            } else if let id = chat.shownDocumentId {
                 DocumentPanel(documentId: id)
                     .id(id)
                     .inspectorColumnWidth(min: 340, ideal: 480, max: 760)
@@ -194,7 +200,43 @@ struct ChatView: View {
                     #endif
             }
         }
+        #if os(iOS)
+        .sheet(isPresented: Binding(
+            get: { chat.besideNote != nil && noteInSheet },
+            set: { if !$0, noteInSheet { Task { await chat.closeBeside() } } }
+        )) {
+            if let note = chat.besideNote {
+                NoteBesideSheet(note: note, onAsk: askAboutNote, detent: $noteDetent)
+                    .presentationDetents([.medium, .large], selection: $noteDetent)
+                    .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                    .presentationDragIndicator(.visible)
+            }
+        }
+        .onChange(of: chat.besideNote?.id) { _, id in if id != nil { noteDetent = .large } }
+        #endif
     }
+
+    /// Where there is no room for a column, the note is a sheet with a field
+    /// of its own (`NoteBesideSheet`).
+    private var noteInSheet: Bool {
+        #if os(iOS)
+        hSize == .compact
+        #else
+        false
+        #endif
+    }
+
+    #if os(iOS)
+    /// What is asked from the note's own field. It goes to the conversation
+    /// behind it, like anything typed there.
+    private func askAboutNote(_ text: String) async -> Bool {
+        guard aiConsent.mayUseAI else { return false }
+        armPin = true
+        let sent = await chat.send(text)
+        if !sent { armPin = false }
+        return sent
+    }
+    #endif
 
     /// Whether the bar has pastilles to show (`DomainPastilles`) — asked before
     /// adding the toolbar item, since an empty one still draws its glass.
@@ -607,7 +649,10 @@ struct ChatView: View {
     /// conversation received read-only from another household, its band.
     @ViewBuilder
     private var composerDock: some View {
-        if let household = chat.activeReceivedFrom {
+        if noteInSheet, chat.besideNote != nil {
+            // Under the note's sheet: the thread ends above it.
+            Color.clear.frame(height: noteSheetHeight)
+        } else if let household = chat.activeReceivedFrom {
             ReceivedConversationBand(household: household, accent: accent) {
                 Task { await chat.startFromReceived() }
             }
@@ -636,6 +681,7 @@ struct ChatView: View {
             } else if aiConsent.loaded, !aiConsent.mayUseAI, !aiConsent.needsAnswer {
                 AIDeclinedBanner(accent: accent) { aiConsent.reviewing = true }
             }
+            NoteJoinedLine()
             ComposerBar(inputText: $inputText, pendingImages: $pendingImages, pendingPastes: $pendingPastes,
                         isFocused: _isInputFocused,
                         onAddContext: { trayOpen = true; showAddContext = true },
@@ -667,6 +713,7 @@ struct ChatView: View {
             } else if aiConsent.loaded, !aiConsent.mayUseAI, !aiConsent.needsAnswer {
                 AIDeclinedBanner(accent: accent) { aiConsent.reviewing = true }
             }
+            NoteJoinedLine()
             ComposerBar(inputText: $inputText, pendingImages: $pendingImages, pendingPastes: $pendingPastes,
                         isFocused: _isInputFocused,
                         onAddContext: { trayOpen = true; showAddContext = true },
@@ -754,6 +801,15 @@ struct ChatView: View {
         let cards = composer.cardsToSend(text: inputText, articles: articles)
         composer.dismissedLinks = []
         return cards
+    }
+
+    /// Half the screen, less the home indicator's inset the thread already has.
+    private var noteSheetHeight: CGFloat {
+        #if os(iOS)
+        UIScreen.main.bounds.height / 2 - 24
+        #else
+        0
+        #endif
     }
 
     /// The content's padding under the end of the text.
@@ -2071,7 +2127,7 @@ private struct EditMessageSheet: View {
 private struct DataCardStack: View {
     let blocks: [DataBlock]
 
-    static let answerKinds: Set<String> = ["candidates", "media", "fact", "review", "page_offer", "document", "files", "app"]
+    static let answerKinds: Set<String> = ["candidates", "media", "fact", "review", "page_offer", "document", "note", "files", "app"]
 
     static func hasCards(_ blocks: [DataBlock]) -> Bool {
         blocks.contains { answerKinds.contains($0.data.cardKind ?? "") }
@@ -2087,6 +2143,7 @@ private struct DataCardStack: View {
                 case "review": ReviewCard(data: block.data)
                 case "page_offer": PageOfferCard(data: block.data)
                 case "document": DocumentCard(data: block.data)
+                case "note": NoteChangeCard(data: block.data)
                 case "files": FilesCard(data: block.data)
                 case "app": ActionCard(data: block.data)
                 default: EmptyView()

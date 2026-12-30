@@ -1879,3 +1879,27 @@
 "explain.projects.what" = "Een project brengt samen wat tot één resultaat leidt: de gesprekken, de bestanden en wat je moet weten.";
 "explain.projects.how" = "Maak er een met de + en berg er gesprekken in op. Maurice kent het doel en de documenten: je hoeft niet alles opnieuw uit te leggen.";
 "explain.projects.who" = "Alleen jij ziet het, zolang je niemand uitnodigt.";
+
+/* A note beside the conversation */
+"note.beside.added" = "toegevoegd:";
+"note.beside.removed" = "verwijderd:";
+"note.beside.joined" = "Notitie: %@";
+"note.beside.reopen" = "Heropenen";
+"note.beside.part" = "Niet meer over deze notitie praten";
+"note.beside.ask" = "Vraag om een wijziging…";
+"note.beside.send" = "Versturen";
+"note.beside.stop" = "Stoppen";
+"note.beside.expand" = "Vergroten";
+"note.beside.reduce" = "Verkleinen";
+"note.beside.not_yours" = "U kunt deze notitie lezen, maar niet wijzigen: Maurice heeft er hier geen toegang toe.";
+"note.beside.proposal" = "Maurice stelt deze wijziging voor. Anderen lezen deze notitie ook.";
+"note.change.applied" = "Notitie gewijzigd";
+"note.change.proposed" = "Wijziging voorgesteld";
+"note.change.undone" = "Wijziging ongedaan gemaakt";
+"note.change.refused" = "Wijziging geweigerd";
+"note.change.replaced" = "Vervangen door het volgende voorstel";
+"note.change.outdated" = "De notitie is sindsdien gewijzigd";
+"note.change.undo" = "Ongedaan maken";
+"note.change.accept" = "Accepteren";
+"note.change.refuse" = "Weigeren";
+"note.change.too_late" = "De notitie is intussen gewijzigd: er is niets aangeraakt.";

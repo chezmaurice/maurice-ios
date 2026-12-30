@@ -163,6 +163,7 @@
 		9B9BA3FA8E520B6D273D0A0C /* AddEntrySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18D70B949A009B5BC910964B /* AddEntrySheet.swift */; };
 		9BCAFB3EF7CD1C5F4BB61912 /* DomainsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2BCD320C3B31E341073ED84 /* DomainsViews.swift */; };
 		9C4200653E508A9BA223B713 /* CarnetAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12B11D88FDCACE6797C6C9B8 /* CarnetAPI.swift */; };
+		9CF40C1ECC9C219F86B93A4F /* NoteBesideViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8087B2DE2217E0C75D51D58A /* NoteBesideViews.swift */; };
 		9D9DF97BC7877EAA7D02BEB9 /* WhoIsHereView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F591DC86F1FED08B6FCB3EB /* WhoIsHereView.swift */; };
 		9FF2AB015DA84E55DABF3AAB /* ReadingSamples.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EE5522B4467595040B7D61E /* ReadingSamples.swift */; };
 		A04F46A18485EA53AC39D716 /* CarnetKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 337B9AEFCEC71A20AD890DC2 /* CarnetKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -260,6 +261,7 @@
 		EB450FDE172B80A8A5CD7B73 /* DocumentViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 583B88CD51FCB07CA7AC37B0 /* DocumentViews.swift */; };
 		EB4C28812634CBBFFA2D4B02 /* MauriceShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FFEC5DA17CABDEC1BF693557 /* MauriceShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		EB6BD85EB4FCD927530471E6 /* HouseholdTranscription.swift in Sources */ = {isa = PBXBuildFile; fileRef = B184A04E7DF78AA35C41DBBE /* HouseholdTranscription.swift */; };
+		EBCD1042903D37BF6693A778 /* NoteBesideViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8087B2DE2217E0C75D51D58A /* NoteBesideViews.swift */; };
 		EC5E8D139CC03275DE8A1A9F /* ShareExtensionPreprocessor.js in Resources */ = {isa = PBXBuildFile; fileRef = 1471437CC5C770C8DECCD439 /* ShareExtensionPreprocessor.js */; };
 		EC7A3545D2324B90F08E304E /* CarnetOffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ACC1137506B015776EF6F8D /* CarnetOffer.swift */; };
 		ED50C0B176EE6BC4F5861734 /* SharedArticles.swift in Sources */ = {isa = PBXBuildFile; fileRef = E76EA458EBA05810D312BA7F /* SharedArticles.swift */; };
@@ -481,6 +483,7 @@
 		792647171AC67A7F3BFAC9DD /* nl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nl; path = nl.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		7A157516CA9C98CE6FB4E293 /* ComposerViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposerViews.swift; sourceTree = "<group>"; };
 		7B394F78582FEC721B474D27 /* Paper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Paper.swift; sourceTree = "<group>"; };
+		8087B2DE2217E0C75D51D58A /* NoteBesideViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteBesideViews.swift; sourceTree = "<group>"; };
 		80CECD646454B1689B89E47B /* WebLogin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebLogin.swift; sourceTree = "<group>"; };
 		80DE6D850DDF965E6A5241FF /* ReplyGallery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplyGallery.swift; sourceTree = "<group>"; };
 		80E53FE06E2F55494ED14D66 /* EvolutionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvolutionStore.swift; sourceTree = "<group>"; };
@@ -805,6 +808,7 @@
 				296B89407BF1B0213C4FAA6D /* MailMembersViews.swift */,
 				4E267E2FE3DFBB12F850E721 /* ModelsPane.swift */,
 				20D9492CD169800719A16C6D /* MyDataView.swift */,
+				8087B2DE2217E0C75D51D58A /* NoteBesideViews.swift */,
 				86707E07BD7986CF3FC7C21D /* NoteViews.swift */,
 				00B700626149A3D1C0D6D5CB /* PairingView.swift */,
 				E787764ABF2A58E353CC45C2 /* PersonReviewView.swift */,
@@ -1361,6 +1365,7 @@
 				5DF005A2A1E5A2B26E0DBCF4 /* MauriceTheme.swift in Sources */,
 				E46E4DFF17DC4D0B545B7189 /* ModelsPane.swift in Sources */,
 				3B8F2AC09DACB08C880BF36D /* MyDataView.swift in Sources */,
+				EBCD1042903D37BF6693A778 /* NoteBesideViews.swift in Sources */,
 				E3DB8331C74FECF3D109093F /* NoteViews.swift in Sources */,
 				13D7AEF70186BD458531FA85 /* PairingView.swift in Sources */,
 				88E6E164BA795228884BB442 /* PendingLogouts.swift in Sources */,
@@ -1467,6 +1472,7 @@
 				775815BED73706273BEE92F3 /* MauriceTheme.swift in Sources */,
 				3B8F6892BA224181A21CC7CD /* ModelsPane.swift in Sources */,
 				55C05838479D1BE65C3871C7 /* MyDataView.swift in Sources */,
+				9CF40C1ECC9C219F86B93A4F /* NoteBesideViews.swift in Sources */,
 				9902F7A644EC6D62EE9B4780 /* NoteViews.swift in Sources */,
 				FF9F6DF88F721A8C74CFAEF4 /* PairingView.swift in Sources */,
 				7259C60288DC234E1B740394 /* PendingLogouts.swift in Sources */,
