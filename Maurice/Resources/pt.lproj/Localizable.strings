@@ -1723,10 +1723,8 @@
 "project.delete.message" = "As instruções, a lista de documentos e o que as suas ações guardaram serão apagadas. As conversas e os próprios documentos ficam.";
 "project.actions" = "Ações do projeto";
 "project.failed" = "Não funcionou. Verifique a ligação e tente novamente.";
-"project.sidebar.open" = "aberto";
-"project.sidebar.closed" = "fechado";
+"project.sidebar.calls" = "há algo para ver";
 "project.sidebar.page" = "Fontes e definições";
-"project.sidebar.more" = "Mostrar mais";
 "project.sidebar.empty" = "Ainda sem conversas";
 "project.screen.reload" = "Atualizar";
 "project.screen.failed" = "Não foi possível abrir este ecrã.";

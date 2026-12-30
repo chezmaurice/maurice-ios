@@ -1723,10 +1723,8 @@
 "project.delete.message" = "De instructies, de documentenlijst en wat de acties hebben bewaard worden gewist. De gesprekken en de documenten zelf blijven.";
 "project.actions" = "Projectacties";
 "project.failed" = "Dat is niet gelukt. Controleer de verbinding en probeer het opnieuw.";
-"project.sidebar.open" = "open";
-"project.sidebar.closed" = "gesloten";
+"project.sidebar.calls" = "er is iets te zien";
 "project.sidebar.page" = "Bronnen en instellingen";
-"project.sidebar.more" = "Meer tonen";
 "project.sidebar.empty" = "Nog geen gesprek";
 "project.screen.reload" = "Vernieuwen";
 "project.screen.failed" = "Dit scherm kon niet worden geopend.";

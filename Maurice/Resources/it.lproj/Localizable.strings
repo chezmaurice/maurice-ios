@@ -1722,10 +1722,8 @@
 "project.delete.message" = "Le istruzioni, l’elenco dei documenti e ciò che le sue azioni hanno salvato saranno cancellati. Le conversazioni e i documenti stessi restano.";
 "project.actions" = "Azioni del progetto";
 "project.failed" = "Non ha funzionato. Controlli la connessione e riprovi.";
-"project.sidebar.open" = "aperto";
-"project.sidebar.closed" = "chiuso";
+"project.sidebar.calls" = "c'è qualcosa da vedere";
 "project.sidebar.page" = "Fonti e impostazioni";
-"project.sidebar.more" = "Mostra altro";
 "project.sidebar.empty" = "Ancora nessuna conversazione";
 "project.screen.reload" = "Aggiorna";
 "project.screen.failed" = "Impossibile aprire questa schermata.";

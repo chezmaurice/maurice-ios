@@ -75,8 +75,6 @@ struct ProjectsSidebarSection: View {
     @Environment(SessionStore.self) private var session
     @Environment(\.mauriceTheme) private var theme
     @AppStorage("maurice.sidebar.projects") private var expanded = true
-    /// The projects unfolded on their conversations, by id.
-    @AppStorage("maurice.sidebar.projects.open") private var openIds = ""
     /// Goes to the chat: the compact layout slides to it.
     let onOpen: () -> Void
     @State private var invitation: ProjectInvitation?
@@ -102,7 +100,7 @@ struct ProjectsSidebarSection: View {
                 if store.active.isEmpty { SidebarExplainer(subject: .projects) }
                 VStack(spacing: 1) {
                     ForEach(store.active.prefix(shown)) { p in
-                        ProjectSidebarRow(project: p, open: isOpen(p), onToggle: { toggle(p) }, onOpen: onOpen)
+                        ProjectSidebarRow(project: p, onOpen: onOpen)
                     }
                     // What Maurice suggests is in that list, not here.
                     if !store.suggested.isEmpty || !store.finished.isEmpty || store.active.count > shown {
@@ -112,13 +110,6 @@ struct ProjectsSidebarSection: View {
                 .padding(.horizontal, 10)
             }
         }
-    }
-
-    private func isOpen(_ p: Project) -> Bool { openIds.split(separator: ",").contains(Substring(p.id)) }
-    private func toggle(_ p: Project) {
-        var ids = openIds.split(separator: ",").map(String.init).filter { store.project($0) != nil }
-        if isOpen(p) { ids.removeAll { $0 == p.id } } else { ids.append(p.id) }
-        withAnimation(.easeInOut(duration: 0.18)) { openIds = ids.joined(separator: ",") }
     }
 
     private func row(_ label: String, icon: String, action: @escaping () -> Void) -> some View {
@@ -142,8 +133,8 @@ struct ProjectsSidebarSection: View {
     }
 }
 
-/// One project in the sidebar: its name opens its page, the rest of the line
-/// unfolds its conversations, the + starts one in it.
+/// One project in the sidebar: the line opens it in the column's place, the +
+/// starts a conversation in it.
 private struct ProjectSidebarRow: View {
     @Environment(ProjectsStore.self) private var store
     @Environment(ChatService.self) private var chat
@@ -151,113 +142,192 @@ private struct ProjectSidebarRow: View {
     @Environment(SessionStore.self) private var session
     @Environment(\.mauriceTheme) private var theme
     let project: Project
-    let open: Bool
-    let onToggle: () -> Void
+    let onOpen: () -> Void
+    @State private var busy = false
+
+    /// One of its screens has something to say.
+    private var calls: Bool { (project.rawId.flatMap { store.screens[$0] } ?? []).contains { !$0.badges.isEmpty } }
+
+    var body: some View {
+        let ink = (session.activeDeviceUser?.color ?? .blue).legible(onDark: theme.isDark)
+        SidebarEntryRow(name: project.name, spoken: spoken,
+                        addLabel: "\(session.localized("project.new_conversation")), \(project.name)",
+                        onOpen: enter, onAdd: begin) {
+            if !project.mine || project.people?.contains(where: \.isIn) == true {
+                Image(systemName: "person.2").font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
+            }
+            if project.waiting || project.developingUntil != nil {
+                Image(systemName: project.waiting ? "exclamationmark.circle" : "hammer").font(.scaled(size: 11, weight: .medium)).foregroundStyle(ink)
+            }
+            if calls { Circle().fill(ink).frame(width: 7, height: 7) }
+        }
+        .disabled(busy)
+        .contextMenu {
+            Button(action: begin) { Label(session.localized("project.new_conversation"), systemImage: "plus") }
+            Button { store.page = project } label: { Label(session.localized("project.sidebar.page"), systemImage: "gearshape") }
+        }
+        .modifier(KeepsScreens(project: project.rawId))
+    }
+
+    private var spoken: String {
+        var words: [String] = []
+        if project.waiting { words.append(session.localized("project.version.new")) } else if project.developingUntil != nil { words.append(session.localized("project.dev")) }
+        if calls { words.append(session.localized("project.sidebar.calls")) }
+        return words.joined(separator: ", ")
+    }
+
+    private func enter() {
+        guard let id = project.rawId else { return }
+        withAnimation(.easeOut(duration: 0.22)) { gardens.column = .project(id) }
+    }
+    private func begin() {
+        guard !busy else { return }
+        busy = true
+        Task {
+            if await store.begin(in: project, chat: chat) { gardens.openNote = nil; onOpen() }
+            busy = false
+        }
+    }
+}
+
+/// Reads a project's screens again after each answer, which may have changed
+/// what it keeps, and once its page is closed or the app comes back.
+private struct KeepsScreens: ViewModifier {
+    @Environment(ProjectsStore.self) private var store
+    @Environment(ChatService.self) private var chat
+    @Environment(\.scenePhase) private var scenePhase
+    let project: String?
+
+    func body(content: Content) -> some View {
+        content.task(id: "\(chat.isStreaming)/\(store.page == nil)/\(scenePhase == .active)") {
+            guard !chat.isStreaming, store.page == nil, scenePhase == .active, let project else { return }
+            await store.loadScreens(of: project)
+        }
+    }
+}
+
+/// A project in the side column's place: its notes, its screens and its
+/// conversations. What fills the main pane does not change with it.
+struct ProjectColumn: View {
+    @Environment(ProjectsStore.self) private var store
+    @Environment(ChatService.self) private var chat
+    @Environment(GardensStore.self) private var gardens
+    @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
+    let id: String
+    /// Brings the main pane forward, on a phone.
     let onOpen: () -> Void
 
-    @Environment(\.scenePhase) private var scenePhase
     @State private var listed: [ProjectConversation]?
-    @State private var shown = Self.first
     @State private var busy = false
-    private static let first = 5
+
+    private var project: Project? { store.project(id) }
 
     /// The project's conversations, newest first: the server's list, corrected
     /// by what the chat has seen since (one just begun, renamed or filed).
     private var conversations: [ProjectConversation] {
         var all = Dictionary((listed ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         for c in chat.conversations {
-            if c.project_id == project.rawId { all[c.id] = ProjectConversation(id: c.id, title: c.title, updatedAt: c.updated_at) } else { all[c.id] = nil }
+            if c.project_id == id { all[c.id] = ProjectConversation(id: c.id, title: c.title, updatedAt: c.updated_at) } else { all[c.id] = nil }
         }
         return all.values.sorted { ($0.updatedAt, $0.id) > ($1.updatedAt, $1.id) }
     }
 
     var body: some View {
-        VStack(spacing: 1) {
-            SidebarEntryRow(name: project.name, open: open,
-                            pageLabel: session.localized("project.sidebar.page"),
-                            addLabel: "\(session.localized("project.new_conversation")), \(project.name)",
-                            onPage: { store.page = project }, onToggle: onToggle, onAdd: begin) {
-                if !project.mine || project.people?.contains(where: \.isIn) == true {
-                    Image(systemName: "person.2").font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
-                }
-                if project.waiting || project.developingUntil != nil {
-                    Image(systemName: project.waiting ? "exclamationmark.circle" : "hammer").font(.scaled(size: 11, weight: .medium))
-                        .foregroundStyle((session.activeDeviceUser?.color ?? .blue).legible(onDark: theme.isDark))
-                        .accessibilityLabel(session.localized(project.waiting ? "project.version.new" : "project.dev"))
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            ColumnBack { withAnimation(.easeOut(duration: 0.22)) { gardens.column = nil } }
+            if let project {
+                head(project)
+                ScrollView { inside(project).padding(.horizontal, 10).padding(.top, 6).padding(.bottom, 16) }
+                    #if os(iOS)
+                    .refreshable { await store.load(); await read(); await store.loadScreens(of: id) }
+                    #endif
             }
-            .disabled(busy)
-            .contextMenu {
-                Button(action: begin) { Label(session.localized("project.new_conversation"), systemImage: "plus") }
-                Button { store.page = project } label: { Label(session.localized("project.sidebar.page"), systemImage: "folder") }
-            }
-            if open { inside }
         }
-        .task(id: "\(open)/\(project.conversations)/\(chat.conversations.count)") {
-            guard open, let id = project.rawId else { return }
-            if let now = await store.conversations(of: id) { listed = now }
+        #if os(iOS)
+        .safeAreaInset(edge: .bottom, spacing: 0) { SectionBar().padding(.bottom, Platform.isPad ? 10 : 4) }
+        #endif
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        // Deleted, or no longer shared with the member.
+        .onChange(of: store.available && project == nil, initial: true) { _, gone in
+            if gone { withAnimation(.easeOut(duration: 0.22)) { gardens.column = nil } }
         }
-        // After each answer, which may have changed what the project keeps, and
-        // once its page is closed or the app comes back: a screen may be new.
-        .task(id: "\(open)/\(chat.isStreaming)/\(store.page == nil)/\(scenePhase == .active)") {
-            guard open, !chat.isStreaming, store.page == nil, scenePhase == .active, let id = project.rawId else { return }
-            await store.loadScreens(of: id)
-        }
-        .onChange(of: open) { if !open { shown = Self.first } }
+        .task(id: "\(project?.conversations ?? 0)/\(chat.conversations.count)") { await read() }
+        .modifier(KeepsScreens(project: id))
     }
 
-    @ViewBuilder
-    private var inside: some View {
-        let all = conversations
-        if let notes = project.notes, let id = project.rawId {
-            NotesLinkRow(name: session.localized("gardens.section"), count: gardens.notes(notes).count, child: true) {
-                withAnimation(.easeOut(duration: 0.22)) { gardens.column = .project(id) }
+    private func read() async { if let now = await store.conversations(of: id) { listed = now } }
+
+    private func head(_ project: Project) -> some View {
+        HStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Image(systemName: "folder").font(.scaled(size: SidebarMetrics.head - 3, weight: .medium))
+                Text(project.name).font(.scaled(size: SidebarMetrics.head, weight: .bold)).lineLimit(2)
             }
+            .foregroundStyle(theme.ink)
+            .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 6)
+            SidebarPlus(label: session.localized("project.new_conversation"), strong: true) { begin(project) }.disabled(busy)
+            Button { store.page = project } label: {
+                Image(systemName: "ellipsis")
+                    .font(.scaled(size: SidebarMetrics.glyph + 2, weight: .medium)).foregroundStyle(theme.ink)
+                    .frame(width: TypeScale.scaled(SidebarMetrics.hit), height: TypeScale.scaled(SidebarMetrics.hit))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(session.localized("project.sidebar.page"))
+            .accessibilityLabel(session.localized("project.sidebar.page"))
         }
-        if let id = project.rawId {
-            ForEach(store.screens[id] ?? []) { s in
+        .padding(.leading, 20).padding(.trailing, 10).padding(.top, 4)
+    }
+
+    private func inside(_ project: Project) -> some View {
+        let all = conversations, screens = store.screens[id] ?? []
+        return LazyVStack(spacing: 1) {
+            if let notes = project.notes {
+                NotesLinkRow(name: session.localized("gardens.section"), count: gardens.notes(notes).count) {
+                    withAnimation(.easeOut(duration: 0.22)) { gardens.column = .projectNotes(id) }
+                }
+            }
+            ForEach(screens) { s in
                 ScreenLinkRow(screen: s, here: store.openScreen?.project == id && store.openScreen?.slug == s.slug) {
                     gardens.openNote = nil
                     onOpen()
                     store.openScreen = .init(project: id, slug: s.slug, title: s.title)
                 }
             }
-        }
-        if all.isEmpty, listed != nil {
-            Text(session.localized("project.sidebar.empty")).font(.scaled(size: SidebarMetrics.child)).foregroundStyle(theme.inkMute)
-                .frame(maxWidth: .infinity, minHeight: TypeScale.scaled(SidebarMetrics.childHeight), alignment: .leading).padding(.horizontal, 10)
-        }
-        ForEach(all.prefix(shown)) { c in
-            let here = c.id == chat.activeConversationId && gardens.openNote == nil && store.openScreen == nil
-            SidebarChildRow(text: c.title ?? session.localized("chat.new_conversation"), ink: here || chat.unread.contains(c.id) ? theme.ink : theme.inkSoft, bold: chat.unread.contains(c.id), here: here) {
-                gardens.openNote = nil
-                onOpen()
-                Task { await chat.selectConversation(c.id) }
+            if project.notes != nil || !screens.isEmpty {
+                Rectangle().fill(theme.ruleHard).frame(height: 0.5).padding(.horizontal, 10).padding(.vertical, 8)
             }
-            .contextMenu {
-                Button {
-                    Task { if await chat.setProject(nil, forConversation: c.id) { listed?.removeAll { $0.id == c.id }; await store.load() } }
-                } label: { Label(session.localized("project.take_out"), systemImage: "minus.circle") }
+            if all.isEmpty, listed != nil {
+                Text(session.localized("project.sidebar.empty")).font(.scaled(size: SidebarMetrics.child)).foregroundStyle(theme.inkMute)
+                    .frame(maxWidth: .infinity, minHeight: TypeScale.scaled(SidebarMetrics.childHeight), alignment: .leading).padding(.horizontal, 10)
             }
-        }
-        if all.count > shown {
-            SidebarChildRow(text: session.localized("project.sidebar.more"), ink: theme.inkMute) { withAnimation(.easeInOut(duration: 0.18)) { shown += 10 } }
+            ForEach(all) { c in
+                let here = c.id == chat.activeConversationId && gardens.openNote == nil && store.openScreen == nil
+                let unread = chat.unread.contains(c.id)
+                SidebarChildRow(text: c.title ?? session.localized("chat.new_conversation"), ink: theme.ink, bold: unread, here: here, full: true) {
+                    gardens.openNote = nil
+                    onOpen()
+                    Task { await chat.selectConversation(c.id) }
+                }
+                .contextMenu {
+                    Button {
+                        Task { if await chat.setProject(nil, forConversation: c.id) { listed?.removeAll { $0.id == c.id }; await store.load() } }
+                    } label: { Label(session.localized("project.take_out"), systemImage: "minus.circle") }
+                }
+            }
         }
     }
 
-    /// A new conversation in the project; the one on screen when it is that
-    /// already and has not begun.
-    private func begin() {
-        let now = chat.conversations.first { $0.id == chat.activeConversationId }
-        if chat.activeConversationIsEmpty, let now, now.project_id == project.rawId { return shownChat() }
+    private func begin(_ project: Project) {
         guard !busy else { return }
         busy = true
         Task {
-            if await chat.createConversation(projectId: project.rawId, force: true) { shownChat(); await store.load() }
+            if await store.begin(in: project, chat: chat) { gardens.openNote = nil; onOpen() }
             busy = false
         }
     }
-    private func shownChat() { gardens.openNote = nil; onOpen() }
 }
 
 /// One of the project's screens: its title, and its badges at the end.
@@ -271,14 +341,14 @@ private struct ScreenLinkRow: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Image(systemName: "macwindow")
-                    .font(.scaled(size: SidebarMetrics.child)).foregroundStyle(theme.inkSoft)
+                    .font(.scaled(size: SidebarMetrics.glyph + 1)).foregroundStyle(theme.inkSoft)
                     .frame(width: TypeScale.scaled(SidebarMetrics.glyph + 5))
-                Text(screen.title).font(.scaled(size: SidebarMetrics.child)).foregroundStyle(theme.ink).lineLimit(1)
+                Text(screen.title).font(.scaled(size: SidebarMetrics.row)).foregroundStyle(theme.ink).lineLimit(1)
                 Spacer(minLength: 4)
                 ScreenBadges(badges: screen.badges)
             }
             .padding(.horizontal, 10)
-            .frame(minHeight: TypeScale.scaled(SidebarMetrics.childHeight))
+            .frame(minHeight: TypeScale.scaled(SidebarMetrics.rowHeight))
             .background(here ? theme.ink.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8))
             .contentShape(Rectangle())
         }
@@ -592,7 +662,7 @@ struct ProjectPage: View {
         let filed = project.contextItems.filter(\.filed).count
         if filed > 0 {
             link("project.notes.filed", icon: "note.text") {
-                gardens.column = project.rawId.map { .project($0) }
+                gardens.column = project.rawId.map { .projectNotes($0) }
                 onClose()
                 // Where a phone shows one pane at a time, that is the column.
                 gardens.showColumn()

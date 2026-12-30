@@ -206,8 +206,12 @@ final class ProjectsStore {
     private var soon: Task<Void, Never>?
 
     /// The titles and the badges as they are known, then those out of date
-    /// worked out again, one after the other.
+    /// worked out again, one after the other. To the end, even when the view
+    /// that asked for it is gone: an answer cut short is not a failure.
     func loadScreens(of project: String) async {
+        await Task { await workOutScreens(of: project) }.value
+    }
+    private func workOutScreens(of project: String) async {
         guard !working.contains(project) else { return }
         working.insert(project)
         defer { working.remove(project) }
@@ -232,6 +236,7 @@ final class ProjectsStore {
     private func run(_ project: String, _ slug: String) async -> ScreenAnswer? {
         let (status, json) = await request("POST", "/api/projects/\(project)/screens/\(slug)", body: [:])
         let a = (200..<300).contains(status) ? json.flatMap { try? JSONSerialization.data(withJSONObject: $0) }.flatMap { try? JSONDecoder().decode(ScreenAnswer.self, from: $0) } : nil
+        guard status != 0 else { return nil }
         if a == nil || a?.words.isEmpty == true || a?.result["isError"] != nil { failing.insert(project + "/" + slug) } else { failing.remove(project + "/" + slug) }
         return a
     }
@@ -270,8 +275,16 @@ final class ProjectsStore {
         }
     }
 
+    /// The household and the member these are of. The column asks each time it
+    /// comes back, on a phone: only another member's are put away first.
+    private var holder: String?
+    func load(for who: String) async {
+        if who != holder { reset(); holder = who }
+        await load()
+    }
+
     /// Nothing of the previous member's stays on screen while theirs loads.
-    func reset() {
+    private func reset() {
         projects = []; invitations = []; available = false
         showList = false; page = nil; draft = nil
         openScreen = nil; screens = [:]; failing = []; soon?.cancel()
@@ -285,6 +298,16 @@ final class ProjectsStore {
             guard let id = r["id"] as? String else { return nil }
             return ProjectConversation(id: id, title: r["title"] as? String, updatedAt: r["updated_at"] as? String ?? "")
         }
+    }
+
+    /// A new conversation in the project; the one on screen when it is that
+    /// already and has not begun. False when it could not be made.
+    func begin(in p: Project, chat: ChatService) async -> Bool {
+        let now = chat.conversations.first { $0.id == chat.activeConversationId }
+        if chat.activeConversationIsEmpty, let now, now.project_id == p.rawId { return true }
+        guard await chat.createConversation(projectId: p.rawId, force: true) else { return false }
+        await load()
+        return true
     }
 
     /// Nil for a server that does not ask for the member's yes.

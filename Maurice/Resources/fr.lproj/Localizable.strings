@@ -1722,10 +1722,8 @@
 "project.delete.message" = "Ce que Maurice sait du projet, sa liste de documents et ce que ses actions ont enregistré seront effacés. Les conversations et les documents eux-mêmes restent.";
 "project.actions" = "Actions du projet";
 "project.failed" = "Cela n’a pas fonctionné. Vérifiez la connexion et réessayez.";
-"project.sidebar.open" = "ouvert";
-"project.sidebar.closed" = "fermé";
+"project.sidebar.calls" = "quelque chose à voir";
 "project.sidebar.page" = "Sources et réglages";
-"project.sidebar.more" = "Afficher plus";
 "project.sidebar.empty" = "Pas encore de conversation";
 "project.screen.reload" = "Actualiser";
 "project.screen.failed" = "Cet écran n’a pas pu s’ouvrir.";

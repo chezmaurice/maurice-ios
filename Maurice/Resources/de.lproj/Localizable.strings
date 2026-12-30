@@ -1722,10 +1722,8 @@
 "project.delete.message" = "Die Anweisungen, die Dokumentenliste und was seine Aktionen gespeichert haben, werden gelöscht. Die Unterhaltungen und die Dokumente selbst bleiben.";
 "project.actions" = "Projektaktionen";
 "project.failed" = "Das hat nicht geklappt. Prüfen Sie die Verbindung und versuchen Sie es erneut.";
-"project.sidebar.open" = "geöffnet";
-"project.sidebar.closed" = "geschlossen";
+"project.sidebar.calls" = "es gibt etwas zu sehen";
 "project.sidebar.page" = "Quellen und Einstellungen";
-"project.sidebar.more" = "Mehr anzeigen";
 "project.sidebar.empty" = "Noch keine Unterhaltung";
 "project.screen.reload" = "Aktualisieren";
 "project.screen.failed" = "Diese Ansicht konnte nicht geöffnet werden.";

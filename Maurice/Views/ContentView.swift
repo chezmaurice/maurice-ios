@@ -150,7 +150,7 @@ struct ContentView: View {
         // On a phone, a note opened from a list and closed goes back to the
         // list, for the next one; not when Maurice was spoken to meanwhile.
         .onChange(of: chat.besideNote == nil) { _, closed in
-            if closed, gardens.column != nil, !talked { preferredColumn = .sidebar }
+            if closed, gardens.column?.listsNotes == true, !talked { preferredColumn = .sidebar }
         }
         .sheet(isPresented: $showSignupLink) {
             PairingView(onPaired: { showSignupLink = false })

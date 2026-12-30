@@ -1722,10 +1722,8 @@
 "project.delete.message" = "Its instructions, its list of documents and what its actions have recorded will be erased. The conversations and the documents themselves stay.";
 "project.actions" = "Project actions";
 "project.failed" = "That did not work. Check the connection and try again.";
-"project.sidebar.open" = "open";
-"project.sidebar.closed" = "closed";
+"project.sidebar.calls" = "something to see";
 "project.sidebar.page" = "Sources and settings";
-"project.sidebar.more" = "Show more";
 "project.sidebar.empty" = "No conversation yet";
 "project.screen.reload" = "Refresh";
 "project.screen.failed" = "This screen could not be opened.";

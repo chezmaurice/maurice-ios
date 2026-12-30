@@ -11,7 +11,7 @@ struct NotesColumn: View {
     @Environment(ProjectsStore.self) private var projects
     @Environment(ChatService.self) private var chat
     @Environment(\.mauriceTheme) private var theme
-    let place: NotesPlace
+    let place: ColumnPlace
     /// Brings the main pane forward, on a phone.
     let onShow: () -> Void
 
@@ -28,7 +28,7 @@ struct NotesColumn: View {
     private struct WebThemes: Decodable { let themes: [WebTheme] }
 
     private var garden: ServerGarden? { if case .set(let id) = place { return gardens.garden(id) } else { return nil } }
-    private var project: Project? { if case .project(let id) = place { return projects.project(id) } else { return nil } }
+    private var project: Project? { projects.project(place.projectId) }
 
     private var all: [ServerGardenNote] {
         let found = garden.map(gardens.entries) ?? gardens.notes(project?.notes ?? [])
@@ -45,7 +45,7 @@ struct NotesColumn: View {
         let q = query.trimmingCharacters(in: .whitespaces), all = all
         let shown = q.isEmpty ? all : all.filter { $0.title.localizedStandardContains(q) || $0.slug.localizedStandardContains(q) }
         VStack(alignment: .leading, spacing: 0) {
-            back
+            ColumnBack(action: leave)
             head
             field
             ScrollView {
@@ -71,7 +71,7 @@ struct NotesColumn: View {
         #endif
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         // Its last note moved on, or the project was finished elsewhere.
-        .onChange(of: garden == nil && project == nil) { _, gone in if gone { leave() } }
+        .onChange(of: garden == nil && project == nil && (place.projectId == nil || projects.available)) { _, gone in if gone { leave() } }
         .task { await loadWebThemes() }
         .sheet(isPresented: $showTrash) {
             NoteTrashSheet().environment(session).environment(gardens).environment(\.mauriceTheme, theme)
@@ -83,22 +83,7 @@ struct NotesColumn: View {
 
     private func leave() {
         searching = false
-        withAnimation(.easeOut(duration: 0.22)) { gardens.column = nil }
-    }
-
-    private var back: some View {
-        Button(action: leave) {
-            HStack(spacing: 5) {
-                Image(systemName: "chevron.left").font(.scaled(size: SidebarMetrics.glyph, weight: .semibold))
-                Text(session.localized("note.back")).font(.scaled(size: SidebarMetrics.row, weight: .medium))
-            }
-            .foregroundStyle((session.activeDeviceUser?.color ?? .blue).legible(onDark: theme.isDark))
-            .padding(.horizontal, 10)
-            .frame(minHeight: TypeScale.scaled(SidebarMetrics.rowHeight + 6))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.horizontal, 10)
+        withAnimation(.easeOut(duration: 0.22)) { gardens.column = place.parent }
     }
 
     private var head: some View {

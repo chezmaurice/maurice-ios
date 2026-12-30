@@ -83,12 +83,23 @@ struct SidebarView: View {
     var body: some View {
         // One or the other, never both: what is not seen is not read out.
         ZStack {
-            if let place = gardens.column {
+            if gardens.column == nil {
+                root.transition(.move(edge: .leading).combined(with: .opacity))
+            }
+            // A project stays, set aside, while its notes are listed: the way
+            // back finds it as it was left.
+            if let id = gardens.column?.projectId {
+                let aside = gardens.column?.listsNotes == true
+                ProjectColumn(id: id, onOpen: activate)
+                    .id(id)
+                    .offset(x: aside ? -80 : 0).opacity(aside ? 0 : 1)
+                    .disabled(aside).allowsHitTesting(!aside).accessibilityHidden(aside)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+            if let place = gardens.column, place.listsNotes {
                 NotesColumn(place: place, onShow: activate)
                     .id("\(place)")
                     .transition(.move(edge: .trailing).combined(with: .opacity))
-            } else {
-                root.transition(.move(edge: .leading).combined(with: .opacity))
             }
         }
         .glassSidebarBackground(theme)
@@ -104,8 +115,7 @@ struct SidebarView: View {
         #endif
         .task(id: session.activeUserId) { await gardens.load() }
         .task(id: "\(session.currentHouseholdId ?? "")/\(session.activeUserId ?? "")") {
-            projects.reset()
-            await projects.load()
+            await projects.load(for: "\(session.currentHouseholdId ?? "")/\(session.activeUserId ?? "")")
         }
     }
 
@@ -140,8 +150,7 @@ struct SidebarView: View {
                 .padding(.bottom, 18)
             }
 
-            // Gardens, projects and conversations scroll together: a project
-            // unfolds on its own. The list runs to the bottom, with a soft fade
+            // Gardens, projects and conversations scroll together. The list runs to the bottom, with a soft fade
             // where titles meet the bottom edge.
             ScrollView {
                 // Out of the way of what a search finds.
@@ -755,8 +764,21 @@ struct ServerGardenNote: Decodable, Identifiable {
     var isNote: Bool { (kind ?? "note") == "note" }
 }
 
-/// What takes the side column's place: a set of notes, or a project's.
-enum NotesPlace: Equatable { case set(String), project(String) }
+/// What takes the side column's place: a set of notes, a project, or that
+/// project's notes, one level further down.
+enum ColumnPlace: Equatable {
+    case set(String), project(String), projectNotes(String)
+
+    var projectId: String? {
+        switch self {
+        case .set: nil
+        case .project(let id), .projectNotes(let id): id
+        }
+    }
+    var listsNotes: Bool { if case .project = self { false } else { true } }
+    /// Where its way back leads; nil: the column itself.
+    var parent: ColumnPlace? { if case .projectNotes(let id) = self { .project(id) } else { nil } }
+}
 
 struct ServerGarden: Decodable, Identifiable {
     let id: String
@@ -816,9 +838,9 @@ final class GardensStore {
     var writingIn: ServerGarden?
     /// The project that new note is filed in, when it is written from there.
     var writingFor: String?
-    /// The notes listed in place of the side column (nil: the column itself).
-    /// What fills the main pane does not change with it.
-    var column: NotesPlace?
+    /// What is in place of the side column (nil: the column itself). What
+    /// fills the main pane does not change with it.
+    var column: ColumnPlace?
     /// The note that fills the main pane.
     var openNote: ServerGardenNote?
     /// Changes begun and not saved, by note.
@@ -1260,81 +1282,85 @@ struct SidebarPlus: View {
     }
 }
 
-/// A project. The name and its gear open the page; the rest
-/// of the line unfolds; the + makes something in it.
+/// A project. The line opens it in the column's place; the + makes something
+/// in it.
 struct SidebarEntryRow<Marks: View>: View {
-    @Environment(SessionStore.self) private var session
     @Environment(\.mauriceTheme) private var theme
     let name: String
-    let open: Bool
-    let pageLabel: String
+    /// What the marks say, for whoever does not see them.
+    let spoken: String
     let addLabel: String
-    let onPage: () -> Void
-    let onToggle: () -> Void
-    /// nil: nothing can be made here.
-    let onAdd: (() -> Void)?
+    let onOpen: () -> Void
+    let onAdd: () -> Void
     @ViewBuilder let marks: Marks
 
     var body: some View {
         HStack(spacing: 0) {
-            Button(action: onPage) {
+            Button(action: onOpen) {
                 HStack(spacing: 8) {
                     Text(name)
                         .font(.scaled(size: SidebarMetrics.row, weight: .semibold))
                         .foregroundStyle(theme.ink).lineLimit(1)
                     marks
-                    Image(systemName: "gearshape")
-                        .font(.scaled(size: SidebarMetrics.glyph))
-                        .foregroundStyle(theme.inkSoft)
-                }
-                .frame(minHeight: TypeScale.scaled(SidebarMetrics.rowHeight))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            // The name takes what it needs before the line is shared out.
-            .layoutPriority(1)
-            .help(pageLabel)
-            .accessibilityLabel(name)
-            .accessibilityHint(pageLabel)
-            Button(action: onToggle) {
-                HStack(spacing: 0) {
-                    // A long name is cut before this is: there is always
-                    // somewhere to unfold from.
-                    Spacer(minLength: 12)
+                    Spacer(minLength: 4)
                     Image(systemName: "chevron.right")
                         .font(.scaled(size: SidebarMetrics.glyph - 1, weight: .medium))
                         .foregroundStyle(theme.inkSoft)
-                        .rotationEffect(.degrees(open ? 90 : 0))
                         .frame(width: TypeScale.scaled(SidebarMetrics.hit))
                 }
                 .frame(minHeight: TypeScale.scaled(SidebarMetrics.rowHeight))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel(name)
-            .accessibilityValue(session.localized(open ? "project.sidebar.open" : "project.sidebar.closed"))
-            if let onAdd { SidebarPlus(label: addLabel, action: onAdd) }
+            .accessibilityValue(spoken)
+            .accessibilityAddTraits(.isButton)
+            SidebarPlus(label: addLabel, action: onAdd)
         }
         .padding(.leading, 10)
     }
 }
 
-/// A line of what a set or a project holds: smaller and quieter than the names
-/// above it, and starting at the same edge.
+/// The way back, at the top of what took the column's place.
+struct ColumnBack: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Image(systemName: "chevron.left").font(.scaled(size: SidebarMetrics.glyph, weight: .semibold))
+                Text(session.localized("note.back")).font(.scaled(size: SidebarMetrics.row, weight: .medium))
+            }
+            .foregroundStyle((session.activeDeviceUser?.color ?? .blue).legible(onDark: theme.isDark))
+            .padding(.horizontal, 10)
+            .frame(minHeight: TypeScale.scaled(SidebarMetrics.rowHeight + 6))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 10)
+    }
+}
+
+/// A line under a name: smaller and quieter, and starting at the same edge.
+/// `full`: one of a list of its own, at the size of any line.
 struct SidebarChildRow: View {
     @Environment(\.mauriceTheme) private var theme
     let text: String
     var ink: Color? = nil
     var bold = false
     var here = false
+    var full = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text(text)
-                .font(.scaled(size: SidebarMetrics.child, weight: bold ? .semibold : .regular)).lineLimit(1)
+                .font(.scaled(size: full ? SidebarMetrics.row : SidebarMetrics.child, weight: bold ? .semibold : .regular)).lineLimit(1)
                 .foregroundStyle(ink ?? theme.inkSoft)
-                .frame(maxWidth: .infinity, minHeight: TypeScale.scaled(SidebarMetrics.childHeight), alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: TypeScale.scaled(full ? SidebarMetrics.rowHeight : SidebarMetrics.childHeight), alignment: .leading)
                 .padding(.horizontal, 10)
                 .background(here ? theme.ink.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8))
                 .contentShape(Rectangle())
@@ -1352,18 +1378,16 @@ struct NotesLinkRow: View {
     let name: String
     let count: Int
     var people: [ServerParticipant] = []
-    /// Among what a project holds, at that size.
-    var child = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Image(systemName: "note.text")
-                    .font(.scaled(size: child ? SidebarMetrics.child : SidebarMetrics.glyph + 1))
+                    .font(.scaled(size: SidebarMetrics.glyph + 1))
                     .foregroundStyle(theme.inkSoft)
                     .frame(width: TypeScale.scaled(SidebarMetrics.glyph + 5))
-                Text(name).font(.scaled(size: child ? SidebarMetrics.child : SidebarMetrics.row)).foregroundStyle(theme.ink).lineLimit(1)
+                Text(name).font(.scaled(size: SidebarMetrics.row)).foregroundStyle(theme.ink).lineLimit(1)
                 if !people.isEmpty {
                     AvatarStack(participants: people, serverBase: session.serverURL, size: SidebarMetrics.avatar, ring: theme.surfaceAlt, max: 2)
                         .fixedSize()
@@ -1374,7 +1398,7 @@ struct NotesLinkRow: View {
                 }
             }
             .padding(.horizontal, 10)
-            .frame(minHeight: TypeScale.scaled(child ? SidebarMetrics.childHeight : SidebarMetrics.rowHeight))
+            .frame(minHeight: TypeScale.scaled(SidebarMetrics.rowHeight))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
