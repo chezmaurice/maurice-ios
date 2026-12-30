@@ -1537,8 +1537,27 @@ struct MailAccountRow: Decodable, Identifiable, Equatable {
     /// Whether a search that names no mailbox looks here; nil from a server
     /// that does not know the setting yet.
     var search_default: Bool?
+    /// The login opens mailboxes shared with the member: which to read is
+    /// asked before the server walks any. Only in the answer to an addition.
+    var choose_boxes: Bool?
 }
 private struct SearchDefaultBody: Encodable { let on: Bool }
+/// The mailboxes behind one login, and the member's own folders
+/// (`/api/mail-accounts/:id/boxes`).
+struct MailBoxList: Decodable, Equatable {
+    let boxes: [MailBoxRow]
+    let folders: [MailBoxRow]
+}
+struct MailBoxRow: Decodable, Equatable, Identifiable {
+    let key: String
+    let name: String
+    let shared: Bool
+    let read: Bool
+    let messages: Int
+    var id: String { key }
+}
+private struct MailBoxChoice: Encodable { let read: [String]; let skip: [String]; let forget: [String] }
+private struct MailBoxChoiceResult: Decodable { let forgotten: ForgetResult? }
 struct MailAccountsResponse: Decodable { let accounts: [MailAccountRow] }
 /// Where the header walk is (`/api/mail-accounts/scan`): the job's state
 /// (running, paused, done, failed, idle, none), what the store holds, and
@@ -1854,6 +1873,10 @@ private struct MailPane: View {
     @State private var forgetting: MailAccountRow?
     /// The mailbox the server is forgetting now: up to a minute on a large one.
     @State private var forgettingNow: String?
+    /// The account whose mailboxes are being chosen.
+    @State private var choosing: MailAccountRow?
+    /// Chosen from the drawer: opened once it has closed.
+    @State private var chooseNext: MailAccountRow?
     /// How the last forgetting ended, said at the top of the page.
     @State private var forgotten: ForgetNotice?
     /// Where the header walk is (GET /api/mail-accounts/scan); nil until read.
@@ -1917,12 +1940,24 @@ private struct MailPane: View {
         }
         // Each mailbox's drawer: its numbers, what reading it takes, its
         // senders, and the actions that used to line up on the card.
-        .sheet(item: $managing) { account in
+        .sheet(item: $managing, onDismiss: { choosing = chooseNext; chooseNext = nil }) { account in
             manageSheet(account)
             #if os(iOS)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
             #endif
+        }
+        // On a view of its own: two sheets on one view, and only one opens.
+        .background {
+            Color.clear.sheet(item: $choosing) { account in
+                MailBoxesSheet(account: account) { result in
+                    if let result {
+                        forgotten = ForgetNotice(done: session.localized("mail.forget.done", result.gone, result.changed, result.removed))
+                    }
+                    Task { await loadScan() }
+                }
+                .environment(session)
+            }
         }
     }
 
@@ -2125,6 +2160,7 @@ private struct MailPane: View {
                     .buttonStyle(.plain).foregroundStyle(theme.inkMute)
                     .accessibilityLabel(L("common.done"))
             }
+            .padding(13)
         }
     }
 
@@ -2255,6 +2291,10 @@ private struct MailPane: View {
                         .disabled(busy || newPassword.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
+            Button { chooseNext = account; managing = nil } label: {
+                Label(session.localized("mail.boxes.choose"), systemImage: "checklist")
+            }
+            .disabled(busy)
             Divider().padding(.vertical, 2)
             Button(role: .destructive) { removing = account } label: {
                 Label(session.localized("mail.remove"), systemImage: "minus.circle")
@@ -2752,6 +2792,7 @@ private struct MailPane: View {
             let row: MailAccountRow = try await api.post("/api/mail-accounts", body: body, token: token)
             accounts = (accounts ?? []) + [row]
             added = session.localized("mail.added")
+            if row.choose_boxes == true { choosing = row }
             address = ""; password = ""; host = ""; port = ""; login = ""; workspace = false
             // The server started the header walk on its own: show it moving.
             await loadScan()
@@ -2818,6 +2859,160 @@ private struct MailPane: View {
     private func replace(_ row: MailAccountRow) {
         guard let i = accounts?.firstIndex(where: { $0.id == row.id }) else { return }
         accounts?[i] = row
+    }
+}
+
+// MARK: - The mailboxes behind one login
+
+/// Which mailboxes Maurice reads, when a login opens more than the member's
+/// own — a support address a team shares, a box delegated to them — and which
+/// of their own folders. A shared one is off until switched on. Switching off
+/// what was already read asks whether to forget what came of it too.
+struct MailBoxesSheet: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
+    @Environment(\.dismiss) private var dismiss
+    let account: MailAccountRow
+    /// Saved; what was forgotten, when something was.
+    fileprivate let done: (ForgetResult?) -> Void
+
+    @State private var list: MailBoxList?
+    @State private var on: Set<String> = []
+    @State private var busy = false
+    @State private var error: String?
+    @State private var asking = false
+
+    fileprivate init(account: MailAccountRow, done: @escaping (ForgetResult?) -> Void) {
+        self.account = account
+        self.done = done
+    }
+
+    private var api: APIClient? { session.serverURL.map { APIClient(baseURL: $0) } }
+    private var rows: [MailBoxRow] { (list?.boxes ?? []) + (list?.folders ?? []) }
+    private var ownOn: Bool { on.contains("") }
+    private var shared: [MailBoxRow] { (list?.boxes ?? []).filter(\.shared) }
+
+    /// Something is still read: a shared mailbox, or a folder of their own.
+    private var valid: Bool {
+        guard let list else { return false }
+        return shared.contains { on.contains($0.key) }
+            || (ownOn && (list.folders.isEmpty || list.folders.contains { on.contains($0.key) }))
+    }
+
+    /// Just switched off, with messages already held: what could be forgotten.
+    private var dropped: [MailBoxRow] {
+        rows.filter { !$0.key.isEmpty && !on.contains($0.key) && $0.messages > 0 }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if let list {
+                    Section {
+                        ForEach(list.boxes) { row($0) }
+                    } header: {
+                        Text(session.localized("mail.boxes.section"))
+                    } footer: {
+                        Text(session.localized(shared.isEmpty ? "mail.boxes.footer.own" : "mail.boxes.footer.shared"))
+                    }
+                    if list.folders.count > 1 {
+                        Section {
+                            ForEach(list.folders) { row($0).disabled(!ownOn) }
+                        } header: {
+                            Text(session.localized("mail.boxes.folders"))
+                        }
+                    }
+                } else if error == nil {
+                    HStack(spacing: 10) {
+                        ProgressView().controlSize(.small)
+                        Text(session.localized("mail.boxes.loading")).foregroundStyle(theme.inkMute)
+                    }
+                }
+                if busy {
+                    HStack(alignment: .top, spacing: 10) {
+                        ProgressView().controlSize(.small)
+                        Text(session.localized("mail.boxes.saving")).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                if let error {
+                    Text(error).font(.scaled(size: 12.5)).foregroundStyle(.red).textSelection(.enabled)
+                }
+            }
+            .formStyle(.grouped)
+            .disabled(busy)
+            .navigationTitle(session.localized("mail.boxes.title"))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L("common.cancel")) { dismiss() }.disabled(busy)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(session.localized("mail.save")) {
+                        if dropped.isEmpty { Task { await save(forget: false) } } else { asking = true }
+                    }
+                    .disabled(busy || !valid)
+                }
+            }
+            .alert(session.localized("mail.boxes.forget.title"), isPresented: $asking) {
+                Button(session.localized("mail.boxes.forget.yes"), role: .destructive) { Task { await save(forget: true) } }
+                Button(session.localized("mail.boxes.forget.no")) { Task { await save(forget: false) } }
+                Button(L("common.cancel"), role: .cancel) {}
+            } message: {
+                Text(session.localized("mail.boxes.forget.message", dropped.map(\.name).joined(separator: ", ")))
+            }
+        }
+        .interactiveDismissDisabled(busy)
+        .task { await load() }
+        #if os(macOS)
+        .frame(minWidth: 460, minHeight: 440)
+        #endif
+    }
+
+    private func row(_ box: MailBoxRow) -> some View {
+        Toggle(isOn: Binding(
+            get: { on.contains(box.key) },
+            set: { if $0 { on.insert(box.key) } else { on.remove(box.key) } }
+        )) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(box.name).lineLimit(1).truncationMode(.middle)
+                if box.shared || box.messages > 0 {
+                    Text([box.shared ? session.localized("mail.boxes.shared") : nil,
+                          box.messages > 0 ? session.localized("mail.boxes.messages", box.messages.formatted(.number)) : nil]
+                        .compactMap { $0 }.joined(separator: " · "))
+                        .font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute)
+                }
+            }
+        }
+    }
+
+    private func load() async {
+        guard let api, let token = session.tokenForActiveUser else { return }
+        do {
+            let l: MailBoxList = try await api.get("/api/mail-accounts/\(account.id)/boxes", token: token)
+            on = Set((l.boxes + l.folders).filter(\.read).map(\.key))
+            list = l
+        } catch { show(error) }
+    }
+
+    private func save(forget: Bool) async {
+        guard let api, let token = session.tokenForActiveUser else { return }
+        busy = true; error = nil
+        defer { busy = false }
+        let choice = MailBoxChoice(
+            read: shared.map(\.key).filter(on.contains),
+            skip: rows.map(\.key).filter { !on.contains($0) },
+            forget: forget ? dropped.map(\.key) : [])
+        do {
+            let r: MailBoxChoiceResult = try await api.put("/api/mail-accounts/\(account.id)/boxes", body: choice, token: token, timeout: 900)
+            done(r.forgotten)
+            dismiss()
+        } catch { show(error) }
+    }
+
+    private func show(_ err: Error) {
+        if case APIError.server(_, let message) = err { error = message } else { error = err.localizedDescription }
     }
 }
 

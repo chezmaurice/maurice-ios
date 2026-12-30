@@ -78,9 +78,10 @@ final class APIClient: Sendable {
     func put<T: Decodable>(
         _ path: String,
         body: some Encodable,
-        token: String? = nil
+        token: String? = nil,
+        timeout: TimeInterval? = nil
     ) async throws -> T {
-        var request = buildRequest(path, method: "PUT", token: token)
+        var request = buildRequest(path, method: "PUT", token: token, timeout: timeout)
         request.httpBody = try JSONEncoder().encode(body)
         return try await perform(request)
     }
