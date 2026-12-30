@@ -3754,10 +3754,7 @@ private struct ComposerBar: View {
         #if os(iOS)
         return UIPasteboard.general.hasImages
         #else
-        let pb = NSPasteboard.general
-        if pb.canReadObject(forClasses: [NSImage.self], options: nil) { return true }
-        return (pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL])?
-            .contains { isImageFile($0) } ?? false
+        return ClipboardImages.available()
         #endif
     }
 
@@ -3768,16 +3765,7 @@ private struct ComposerBar: View {
         guard let image = UIPasteboard.general.image, let data = image.pngData() else { return }
         attachPhoto(data)
         #else
-        let pb = NSPasteboard.general
-        if let image = pb.readObjects(forClasses: [NSImage.self], options: nil)?.first as? NSImage,
-           let data = image.tiffRepresentation {
-            attachPhoto(data)
-            return
-        }
-        if let url = (pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL])?
-            .first(where: { isImageFile($0) }), let data = try? Data(contentsOf: url) {
-            attachPhoto(data)
-        }
+        ClipboardImages.read().forEach(attachPhoto)
         #endif
     }
 
@@ -3828,32 +3816,6 @@ private struct ComposerBar: View {
         guard pendingImages.count < kMaxPhotosPerMessage else { return }
         pendingImages.append(normalizeToJPEG(data) ?? data)
     }
-
-    #if os(macOS)
-    private func isImageFile(_ url: URL) -> Bool {
-        (try? url.resourceValues(forKeys: [.contentTypeKey]).contentType)?.conforms(to: .image) ?? false
-    }
-
-    /// The paste command's providers: an image's bytes, or a file URL to one.
-    private func attachImage(from providers: [NSItemProvider]) {
-        guard let provider = providers.first(where: {
-            $0.hasItemConformingToTypeIdentifier(UTType.image.identifier)
-                || $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier)
-        }) else { return }
-        if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
-            provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
-                guard let data else { return }
-                Task { @MainActor in attachPhoto(data) }
-            }
-        } else {
-            provider.loadDataRepresentation(forTypeIdentifier: UTType.fileURL.identifier) { data, _ in
-                guard let data, let url = URL(dataRepresentation: data, relativeTo: nil),
-                      isImageFile(url), let bytes = try? Data(contentsOf: url) else { return }
-                Task { @MainActor in attachPhoto(bytes) }
-            }
-        }
-    }
-    #endif
 
     /// Send, closing dictation first. stop() delivers the final text
     /// synchronously, so the words spoken up to the tap are in the field before
@@ -4120,14 +4082,12 @@ private struct ComposerBar: View {
                 #endif
                 // ⌘V with an image on the clipboard attaches it, the way a
                 // photo from the picker would. The text field handles string
-                // pastes itself; an image is not something it can read, so the
-                // command falls through to us (macOS) — or, on iPad, arrives
-                // as a hardware-keyboard press we take only when there is no
-                // text to paste instead.
+                // pastes itself and refuses an image: on the Mac its editor is
+                // taught to take one (see MacImagePasteEnabler); on iPad ⌘V
+                // arrives as a hardware-keyboard press we take only when there
+                // is no text to paste instead.
                 #if os(macOS)
-                .onPasteCommand(of: [.image, .fileURL]) { providers in
-                    attachImage(from: providers)
-                }
+                .background(MacImagePasteEnabler(onPaste: { pasteImageFromClipboard() }))
                 #else
                 .onKeyPress(phases: .down) { press in
                     guard press.modifiers.contains(.command), press.characters == "v",
