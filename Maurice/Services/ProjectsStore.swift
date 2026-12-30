@@ -19,6 +19,9 @@ struct Project: Identifiable, Equatable {
     var state: State = .active
     var contextItems: [TrayItem] = []
     var conversations = 0
+    /// Its notes, by slug: the member's own. Nil for a server that files none,
+    /// and for someone else's project.
+    var notes: [String]?
     /// Its place in the member's library. `knowsFolder` is false for a server
     /// from before projects had one: nothing of it is shown then.
     var folder: ProjectFolder?
@@ -48,7 +51,7 @@ struct Project: Identifiable, Equatable {
         return Project(rawId: id, name: name, goal: d["goal"] as? String ?? "",
                        instructions: d["instructions"] as? String ?? "", state: state,
                        contextItems: (d["context"] as? [[String: Any]] ?? []).compactMap { ComposerStore.itemFromSpec($0) },
-                       conversations: d["conversations"] as? Int ?? 0,
+                       conversations: d["conversations"] as? Int ?? 0, notes: d["notes"] as? [String],
                        folder: (d["folder"] as? [String: Any]).flatMap(ProjectFolder.init), knowsFolder: d.keys.contains("folder"),
                        actionsEverywhere: d["actions_everywhere"] as? Bool,
                        owner: d["mine"] as? Bool == false ? (d["owner"] as? [String: Any])?["name"] as? String ?? "?" : nil,
@@ -277,6 +280,14 @@ final class ProjectsStore {
         guard let id = p.rawId else { return nil }
         let (status, json) = await request("PATCH", "/api/projects/\(id)", body: ["state": state.rawValue])
         return await settled(status, json)
+    }
+
+    /// A note filed in the project, or taken out of it.
+    @discardableResult
+    func file(_ slug: String, in p: Project, _ on: Bool) async -> Bool {
+        guard let id = p.rawId, let slug = slug.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(.init(charactersIn: "-_"))) else { return false }
+        let (status, json) = await request(on ? "PUT" : "DELETE", "/api/projects/\(id)/notes/\(slug)")
+        return await settled(status, json) != nil
     }
 
     func setActionsEverywhere(_ on: Bool, of p: Project) async -> Project? {

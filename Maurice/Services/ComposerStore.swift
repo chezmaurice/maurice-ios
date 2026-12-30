@@ -54,6 +54,8 @@ struct TrayItem: Identifiable, Equatable {
     /// the server's snapshot, never sent.
     var arrived: [String] = []
     var held: [String] = []
+    /// Put in a project from the notes, not chosen as a source: kept as sent.
+    var filed = false
     /// How many notes it brings, itself among them.
     var noteCount = 1
     /// Its page in the member's garden.
@@ -71,8 +73,10 @@ struct TrayItem: Identifiable, Equatable {
     func payload() -> [String: Any] {
         switch type {
         case .note:
-            return ["type": "note", "id": rawId, "recurse": recurse,
-                    "include_archived": includeArchived, "exclude": exclude]
+            var d: [String: Any] = ["type": "note", "id": rawId, "recurse": recurse,
+                                    "include_archived": includeArchived, "exclude": exclude]
+            if filed { d["filed"] = true }
+            return d
         case .book:
             var scope: [String: Any] = ["mode": scopeMode]
             if scopeMode == "up_to" { scope["chapter"] = uptoChapter }
@@ -656,6 +660,7 @@ final class ComposerStore {
             it.recurse = d["recurse"] as? Bool ?? false
             it.includeArchived = d["include_archived"] as? Bool ?? false
             it.exclude = d["exclude"] as? [String] ?? []
+            it.filed = d["filed"] as? Bool ?? false
             it.encrypted = snap?["encrypted"] as? Bool ?? false
             let titles = { (key: String) in (snap?[key] as? [[String: Any]] ?? []).compactMap { $0["title"] as? String } }
             it.arrived = titles("arrived"); it.held = titles("held")

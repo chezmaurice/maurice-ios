@@ -319,6 +319,8 @@
 "gardens.section" = "Notizen";
 "gardens.conversations" = "Unterhaltungen";
 "gardens.mine" = "Meine Notizen";
+"gardens.all_mine" = "Alle meine Notizen";
+"gardens.shared" = "Geteilt";
 "gardens.with" = "Mit %@";
 "gardens.and" = "%@ und %@";
 "gardens.with_more" = "Mit %@ und %d weiteren";
@@ -371,15 +373,10 @@
 "note.stale.mine" = "Meine behalten";
 "note.stale.theirs" = "Die andere nehmen";
 "gardens.whole_house" = "Das ganze Haus";
-"gardens.garden" = "Notizen";
-"gardens.browse" = "Öffnen";
 "gardens.browse_garden" = "Diese Notizen im Browser ansehen";
-"gardens.open_tool" = "Notiz-Einstellungen · Suche";
 "gardens.browse_note" = "Diese Notiz im Browser ansehen";
 "gardens.search" = "In diesen Notizen suchen…";
 "gardens.webtheme" = "Web-Thema";
-"gardens.webtheme_hint" = "So sehen diese Notizen im Web aus — alle, die sie teilen, sehen es.";
-"gardens.all_notes" = "Alle diese Notizen";
 "gardens.notes" = "Notizen";
 "gardens.empty" = "Noch nichts hier — teile eine Notiz, dann erscheint sie hier.";
 "gardens.no_match" = "Keine passenden Notizen.";
@@ -1696,6 +1693,8 @@
 "project.pastille" = "Projekt: %@";
 "project.file_in" = "In ein Projekt einordnen";
 "project.take_out" = "Aus dem Projekt nehmen";
+"project.notes.empty" = "Noch keine Notiz in diesem Projekt. Mit + schreiben Sie eine; um eine vorhandene einzuordnen, halten Sie sie in Ihren Notizen gedrückt (oder klicken Sie mit der rechten Maustaste).";
+"project.notes.filed" = "Hier eingeordnete Notizen";
 "project.name" = "Name";
 "project.name.hint" = "Den Umzug vorbereiten";
 "project.instructions" = "Was Maurice wissen soll";

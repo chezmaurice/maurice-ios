@@ -81,6 +81,35 @@ struct SidebarView: View {
     }
 
     var body: some View {
+        // One or the other, never both: what is not seen is not read out.
+        ZStack {
+            if let place = gardens.column {
+                NotesColumn(place: place, onShow: activate)
+                    .id("\(place)")
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            } else {
+                root.transition(.move(edge: .leading).combined(with: .opacity))
+            }
+        }
+        .glassSidebarBackground(theme)
+        .sheet(isPresented: $showSettings) {
+            SettingsView()
+                .environment(session)
+                .environment(budget)
+        }
+        .navigationTitle("")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { sidebarToolbar }
+        #endif
+        .task(id: session.activeUserId) { await gardens.load() }
+        .task(id: "\(session.currentHouseholdId ?? "")/\(session.activeUserId ?? "")") {
+            projects.reset()
+            await projects.load()
+        }
+    }
+
+    private var root: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Header: wordmark only — identity + foyer switching live in the
             // pinned bottom bar, leaving breathing room before New conversation.
@@ -129,10 +158,11 @@ struct SidebarView: View {
                                 if !hasNotes { SidebarExplainer(subject: .notes) }
                                 VStack(spacing: 1) {
                                     ForEach(gardens.gardens) { g in
-                                        GardenRow(garden: g, active: gardens.openGardenId == g.id, onOpen: {
-                                            gardens.openGardenId = g.id
-                                            activate()
-                                        }, onShow: activate)
+                                        NotesLinkRow(name: gardens.title(of: g), count: gardens.entries(of: g).count,
+                                                     people: gardens.others(of: g)) {
+                                            searchFocused = false
+                                            withAnimation(.easeOut(duration: 0.22)) { gardens.column = .set(g.id) }
+                                        }
                                     }
                                 }
                                 .padding(.horizontal, 10)
@@ -155,7 +185,7 @@ struct SidebarView: View {
                         }
                         ForEach(chat.searchResults) { hit in
                             Button {
-                                gardens.openGardenId = nil
+                                gardens.openNote = nil
                                 activate()
                                 Task { await chat.selectConversation(hit.conversation.id) }
                             } label: {
@@ -169,7 +199,7 @@ struct SidebarView: View {
                     }
                     ForEach(searching ? [] : visibleConversations) { convo in
                         Button {
-                            gardens.openGardenId = nil
+                            gardens.openNote = nil
                             activate()
                             Task { await chat.selectConversation(convo.id) }
                         } label: {
@@ -230,22 +260,6 @@ struct SidebarView: View {
                     #endif
                 }
             }
-        }
-        .glassSidebarBackground(theme)
-        .sheet(isPresented: $showSettings) {
-            SettingsView()
-                .environment(session)
-                .environment(budget)
-        }
-        .navigationTitle("")
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar { sidebarToolbar }
-        #endif
-        .task(id: session.activeUserId) { await gardens.load() }
-        .task(id: "\(session.currentHouseholdId ?? "")/\(session.activeUserId ?? "")") {
-            projects.reset()
-            await projects.load()
         }
     }
 
@@ -321,7 +335,7 @@ struct SidebarView: View {
     /// conversation already: the button just goes to it.
     private var newConversationButton: some View {
         Button {
-            gardens.openGardenId = nil
+            gardens.openNote = nil
             activate()
             if !chat.activeConversationIsEmpty {
                 Task { await chat.createConversation(mauriceId: nil) }
@@ -741,6 +755,9 @@ struct ServerGardenNote: Decodable, Identifiable {
     var isNote: Bool { (kind ?? "note") == "note" }
 }
 
+/// What takes the side column's place: a set of notes, or a project's.
+enum NotesPlace: Equatable { case set(String), project(String) }
+
 struct ServerGarden: Decodable, Identifiable {
     let id: String
     let mine: Bool
@@ -754,7 +771,7 @@ struct ServerGarden: Decodable, Identifiable {
 }
 
 private struct GardensResponse: Decodable { let gardens: [ServerGarden]; let can_write: Bool?; let trash: Int?; let beside: Bool? }
-private struct NewNoteRequest: Encodable { let title: String; let text: String; let with: [String]; let can_write: Bool }
+private struct NewNoteRequest: Encodable { let title: String; let text: String; let with: [String]; let can_write: Bool; let project: String? }
 private struct ShareRequest: Encodable { let member_id: String; let can_write: Bool }
 private struct NoteSaveRequest: Encodable { let title: String; let text: String; let base: String }
 private struct NewNoteResponse: Decodable { struct Note: Decodable { let id: String }; let note: Note }
@@ -797,13 +814,12 @@ final class GardensStore {
     @ObservationIgnored var onDeleted: ((ServerGardenNote) -> Void)?
     /// The set a new note is being written in; its sheet is up while set.
     var writingIn: ServerGarden?
-    /// Which garden's tool page fills the main pane (nil → the chat).
-    var openGardenId: String? = nil {
-        // Whatever goes elsewhere leaves the note too.
-        didSet { if openNote != nil { openNote = nil } }
-    }
-    /// The note that fills the main pane, over its set's page when it was
-    /// opened from there.
+    /// The project that new note is filed in, when it is written from there.
+    var writingFor: String?
+    /// The notes listed in place of the side column (nil: the column itself).
+    /// What fills the main pane does not change with it.
+    var column: NotesPlace?
+    /// The note that fills the main pane.
     var openNote: ServerGardenNote?
     /// Changes begun and not saved, by note.
     var drafts: [String: NoteDraft] = [:]
@@ -815,10 +831,25 @@ final class GardensStore {
     private(set) var trash: Int?
     /// Counts the times the open note went and a phone returns to the column.
     private(set) var backToColumn = 0
+    func showColumn() { backToColumn += 1 }
 
     init(session: SessionStore) { self.session = session }
 
     func garden(_ id: String) -> ServerGarden? { gardens.first { $0.id == id } }
+
+    /// What a set lists. The member's own: all of theirs, those they share
+    /// among them, which are in the set of their readers too.
+    func entries(of g: ServerGarden) -> [ServerGardenNote] {
+        guard g.mine else { return g.entries }
+        return g.entries + gardens.filter { !$0.mine }.flatMap(\.entries).filter { $0.owner_id == session.activeUserId }
+    }
+    /// The member's own notes, by slug: those a project holds.
+    func notes(_ slugs: [String]) -> [ServerGardenNote] {
+        let wanted = Set(slugs), me = session.activeUserId
+        return gardens.flatMap(\.notes).filter { $0.isNote && $0.owner_id == me && wanted.contains($0.slug) }
+    }
+    /// What the set is called where it is listed.
+    func title(of g: ServerGarden) -> String { g.mine ? session.localized("gardens.all_mine") : label(for: g) }
 
     private var api: APIClient? { session.serverURL.map { APIClient(baseURL: $0) } }
 
@@ -828,7 +859,7 @@ final class GardensStore {
 
     func load() async {
         if let me = session.activeUserId, me != holder {
-            if holder != nil { gardens = []; drafts = [:]; trash = nil; openGardenId = nil }
+            if holder != nil { gardens = []; drafts = [:]; trash = nil; column = nil; openNote = nil }
             holder = me
         }
         guard let api, let t = session.tokenForActiveUser else { return }
@@ -872,7 +903,7 @@ final class GardensStore {
     @discardableResult func open(_ n: ServerGardenNote) -> Bool {
         guard n.isNote, canWrite else { browseNote(n); return false }
         if besideChat, let onBeside {
-            openGardenId = nil
+            openNote = nil
             onBeside(n)
         } else { openNote = n }
         return true
@@ -909,7 +940,7 @@ final class GardensStore {
         drafts[n.id] = nil
         onDeleted?(n)
         if openNote?.id == n.id {
-            if openGardenId == nil { backToColumn += 1 }
+            backToColumn += 1
             openNote = nil
         }
         await load()
@@ -949,11 +980,11 @@ final class GardensStore {
 
     /// A note written by hand, in one's own garden, read by the people of `g`
     /// from the start. False when the server did not take it.
-    func write(title: String, text: String, in g: ServerGarden, writable: Bool) async -> Bool {
+    func write(title: String, text: String, in g: ServerGarden, writable: Bool, project: String? = nil) async -> Bool {
         guard let api, let t = session.tokenForActiveUser else { return false }
         let with = g.mine ? [] : g.members.map(\.member_id).filter { $0 != session.activeUserId }
         guard let _: NewNoteResponse = try? await api.post(
-            "/api/v1/gardens/notes", body: NewNoteRequest(title: title, text: text, with: with, can_write: writable), token: t) else { return false }
+            "/api/v1/gardens/notes", body: NewNoteRequest(title: title, text: text, with: with, can_write: writable, project: project), token: t) else { return false }
         await load()
         return true
     }
@@ -1229,14 +1260,13 @@ struct SidebarPlus: View {
     }
 }
 
-/// A set of notes or a project. The name and its gear open the page; the rest
+/// A project. The name and its gear open the page; the rest
 /// of the line unfolds; the + makes something in it.
 struct SidebarEntryRow<Marks: View>: View {
     @Environment(SessionStore.self) private var session
     @Environment(\.mauriceTheme) private var theme
     let name: String
     let open: Bool
-    var active = false
     let pageLabel: String
     let addLabel: String
     let onPage: () -> Void
@@ -1250,7 +1280,7 @@ struct SidebarEntryRow<Marks: View>: View {
             Button(action: onPage) {
                 HStack(spacing: 8) {
                     Text(name)
-                        .font(.scaled(size: SidebarMetrics.row, weight: active ? .medium : .regular))
+                        .font(.scaled(size: SidebarMetrics.row, weight: .semibold))
                         .foregroundStyle(theme.ink).lineLimit(1)
                     marks
                     Image(systemName: "gearshape")
@@ -1286,7 +1316,6 @@ struct SidebarEntryRow<Marks: View>: View {
             if let onAdd { SidebarPlus(label: addLabel, action: onAdd) }
         }
         .padding(.leading, 10)
-        .background(active ? (session.activeDeviceUser?.color ?? .blue).opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 10))
     }
 }
 
@@ -1315,81 +1344,48 @@ struct SidebarChildRow: View {
     }
 }
 
-/// One set of notes in the sidebar, named by its people and with their faces.
-/// It unfolds on its latest notes.
-private struct GardenRow: View {
-    @Environment(ChatService.self) private var chat
+/// The link to some notes, which open in the column's place. The same glyph
+/// wherever it is met: that is what tells it from a project's name.
+struct NotesLinkRow: View {
     @Environment(SessionStore.self) private var session
-    @Environment(GardensStore.self) private var gardens
     @Environment(\.mauriceTheme) private var theme
-    let garden: ServerGarden
-    let active: Bool
-    let onOpen: () -> Void
-    /// Brings the main pane forward, on a phone.
-    let onShow: () -> Void
-    /// The sets unfolded on their notes, by id, across launches.
-    @AppStorage("maurice.sidebar.gardens.open") private var openIds = ""
-    @State private var shown = Self.first
-    @State private var accessNote: ServerGardenNote?
-    private static let first = 5
-
-    private var open: Bool { openIds.split(separator: ",").contains(Substring(garden.id)) }
-    /// Newest first, as the server hands them over; fiches and cards stay on
-    /// the page.
-    private var notes: [ServerGardenNote] { garden.notes.filter(\.isNote) }
+    let name: String
+    let count: Int
+    var people: [ServerParticipant] = []
+    /// Among what a project holds, at that size.
+    var child = false
+    let action: () -> Void
 
     var body: some View {
-        VStack(spacing: 1) {
-            SidebarEntryRow(name: gardens.label(for: garden), open: open, active: active,
-                            pageLabel: session.localized("gardens.open_tool"),
-                            addLabel: session.localized("gardens.new_note"),
-                            onPage: onOpen, onToggle: toggle,
-                            onAdd: gardens.canWrite ? { gardens.writingIn = garden } : nil) {
-                if !garden.mine {
-                    AvatarStack(participants: gardens.others(of: garden), serverBase: session.serverURL,
-                                size: SidebarMetrics.avatar, ring: theme.surfaceAlt, max: 2)
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: "note.text")
+                    .font(.scaled(size: child ? SidebarMetrics.child : SidebarMetrics.glyph + 1))
+                    .foregroundStyle(theme.inkSoft)
+                    .frame(width: TypeScale.scaled(SidebarMetrics.glyph + 5))
+                Text(name).font(.scaled(size: child ? SidebarMetrics.child : SidebarMetrics.row)).foregroundStyle(theme.ink).lineLimit(1)
+                if !people.isEmpty {
+                    AvatarStack(participants: people, serverBase: session.serverURL, size: SidebarMetrics.avatar, ring: theme.surfaceAlt, max: 2)
                         .fixedSize()
                 }
+                Spacer(minLength: 4)
+                if count > 0 {
+                    Text("\(count)").font(.scaled(size: SidebarMetrics.child)).monospacedDigit().foregroundStyle(theme.inkSoft)
+                }
             }
-            if open { inside }
+            .padding(.horizontal, 10)
+            .frame(minHeight: TypeScale.scaled(child ? SidebarMetrics.childHeight : SidebarMetrics.rowHeight))
+            .contentShape(Rectangle())
         }
-        .onChange(of: open) { if !open { shown = Self.first } }
-        .sheet(item: $accessNote) { note in
-            NoteAccessSheet(note: note)
-                .environment(session).environment(gardens).environment(\.mauriceTheme, theme)
-        }
-    }
-
-    @ViewBuilder private var inside: some View {
-        let all = notes
-        if all.isEmpty {
-            Text(session.localized("gardens.sidebar.empty"))
-                .font(.scaled(size: SidebarMetrics.child)).foregroundStyle(theme.inkMute)
-                .frame(maxWidth: .infinity, minHeight: TypeScale.scaled(SidebarMetrics.childHeight), alignment: .leading)
-                .padding(.horizontal, 10)
-        }
-        ForEach(all.prefix(shown)) { n in
-            SidebarChildRow(text: n.title, here: (gardens.openNote ?? chat.besideNote)?.id == n.id) {
-                gardens.openGardenId = nil
-                if gardens.open(n) { onShow() }
-            }
-            .noteMenu(n) { accessNote = n }
-        }
-        if all.count > shown {
-            SidebarChildRow(text: session.localized("project.sidebar.more"), ink: theme.inkMute) {
-                withAnimation(.easeInOut(duration: 0.18)) { shown += 10 }
-            }
-        }
-    }
-
-    private func toggle() {
-        var ids = openIds.split(separator: ",").map(String.init).filter { gardens.garden($0) != nil }
-        if open { ids.removeAll { $0 == garden.id } } else { ids.append(garden.id) }
-        withAnimation(.easeInOut(duration: 0.18)) { openIds = ids.joined(separator: ",") }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(name)
+        .accessibilityValue("\(count) \(session.localized("gardens.notes"))")
+        .accessibilityAddTraits(.isButton)
     }
 }
 
-private extension View {
+extension View {
     /// A long press (a right click) on a note: who reads it, or the browser.
     /// Fiches and cards are their owner's own.
     func noteMenu(_ note: ServerGardenNote, onAccess: @escaping () -> Void) -> some View {
@@ -1405,6 +1401,7 @@ private struct NoteMenu: ViewModifier {
 
     func body(content: Content) -> some View {
         content.contextMenu {
+            NoteFilingMenu(note: note)
             if note.isNote {
                 Button(action: onAccess) { Label(session.localized(note.owner_id == session.activeUserId ? "note.share_menu" : "gardens.note_access"), systemImage: "person.badge.plus") }
             }
@@ -1423,7 +1420,10 @@ struct NewNoteSheet: View {
     @Environment(GardensStore.self) private var gardens
     @Environment(\.mauriceTheme) private var theme
     @Environment(\.dismiss) private var dismiss
+    @Environment(ProjectsStore.self) private var projects
     let garden: ServerGarden
+    /// Filed there as it is kept.
+    var project: Project?
     @State private var title = ""
     @State private var text = ""
     @State private var writable = false
@@ -1443,7 +1443,7 @@ struct NewNoteSheet: View {
                         AvatarStack(participants: gardens.others(of: garden), serverBase: session.serverURL,
                                     size: SidebarMetrics.avatar, ring: theme.bg, max: 4)
                     }
-                    Text(gardens.label(for: garden)).font(.scaled(size: 14)).foregroundStyle(theme.inkSoft).lineLimit(1)
+                    Text(project?.name ?? gardens.label(for: garden)).font(.scaled(size: 14)).foregroundStyle(theme.inkSoft).lineLimit(1)
                 }
                 .padding(.horizontal, 20).padding(.top, 14)
                 TextField(session.localized("gardens.new_note.title"), text: $title, axis: .vertical)
@@ -1521,8 +1521,9 @@ struct NewNoteSheet: View {
         saving = true
         failed = false
         Task {
-            let ok = await gardens.write(title: title, text: text, in: garden, writable: writable)
+            let ok = await gardens.write(title: title, text: text, in: garden, writable: writable, project: project?.rawId)
             saving = false
+            if ok, project != nil { await projects.load() }
             if ok { dismiss() } else { failed = true }
         }
     }
@@ -1538,543 +1539,6 @@ enum GardenSort: String, SortChoice {
         switch self {
         case .recent: return "sort.recent"
         case .title: return "sort.title"
-        }
-    }
-}
-
-// MARK: - Garden tool page (the › destination: search · theme · manage notes)
-
-struct GardenPageView: View {
-    @Environment(SessionStore.self) private var session
-    @Environment(GardensStore.self) private var gardens
-    @Environment(\.mauriceTheme) private var theme
-    let garden: ServerGarden
-    var onOpenSidebar: () -> Void = {}
-    /// Shows/hides the sidebar on iPad/regular width, from the toolbar's toggle.
-    var onToggleSidebar: () -> Void = {}
-
-    @State private var query = ""
-    @FocusState private var queryFocused: Bool
-    /// How many rows are currently built. A garden runs to a few hundred
-    /// entries once fiches and cards join the notes, and building them all up
-    /// front costs a visible beat on entry and on every keystroke in the search
-    /// field. Grows as the reader reaches the end.
-    @State private var visibleCount = GardenPageView.pageSize
-    @State private var webThemes: [(id: String, label: String)] = [("default", "Default")]
-    @State private var accessNote: ServerGardenNote?
-    @State private var showTrash = false
-    /// Remembered across launches: a gardener who sorts by title means it.
-    @AppStorage("maurice.garden.sort") private var sortRaw = GardenSort.defaultChoice.rawValue
-    private var sort: GardenSort { GardenSort(rawValue: sortRaw) ?? .defaultChoice }
-
-    private var accent: Color { session.activeDeviceUser?.color ?? .blue }
-
-    /// One page's worth of rows, and how far a scroll-to-end grows the window.
-    fileprivate static let pageSize = 60
-
-    private var filteredNotes: [ServerGardenNote] {
-        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        let matching = q.isEmpty
-            ? garden.entries
-            : garden.entries.filter { $0.title.lowercased().contains(q) || $0.slug.contains(q) }
-        // The server already hands the notes over newest-edit first, so the
-        // default order costs nothing; only the other axes re-sort.
-        switch sort {
-        case .recent: return matching
-        case .title: return matching.sorted { byTitle($0, $1) }
-        }
-    }
-
-    private func byTitle(_ a: ServerGardenNote, _ b: ServerGardenNote) -> Bool {
-        let c = a.title.localizedCaseInsensitiveCompare(b.title)
-        return c == .orderedSame ? a.id < b.id : c == .orderedAscending
-    }
-
-    /// The slice actually rendered. Search filters the whole garden, not the
-    /// window — otherwise a match further down than the current page would
-    /// simply not be found.
-    private var visibleNotes: ArraySlice<ServerGardenNote> {
-        filteredNotes.prefix(visibleCount)
-    }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            // iPhone draws the custom breadcrumb bar; iPad re-homes it into the
-            // system toolbar (gardenToolbar) so iPadOS hosts the controls inline.
-            if !Platform.isPad { topBar }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    header
-                    searchField
-                        .padding(.top, 22)
-                    SetKickerLine(session.localized("gardens.webtheme"))
-                        .padding(.top, 24)
-                    GardenThemeChips(themes: webThemes, active: gardens.themeId(of: garden), accent: accent) { id in
-                        Task { await gardens.setTheme(id, for: garden) }
-                    }
-                    .padding(.top, 10)
-                    Text(session.localized("gardens.webtheme_hint"))
-                        .font(.scaled(size: 11.5))
-                        .foregroundStyle(theme.inkMute)
-                        .padding(.top, 8)
-                    HStack(spacing: 6) {
-                        SetKickerLine(session.localized("gardens.all_notes"))
-                        Spacer(minLength: 0)
-                        if garden.mine, let n = gardens.trash, n > 0 {
-                            Button { showTrash = true } label: {
-                                HStack(spacing: 5) {
-                                    Image(systemName: "trash").font(.scaled(size: 13))
-                                    Text("\(n)").font(.scaled(size: 12)).monospacedDigit()
-                                }
-                                .foregroundStyle(theme.inkSoft)
-                                .padding(.horizontal, 8).frame(minHeight: 36)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .help(session.localized("trash.title"))
-                            .accessibilityLabel("\(session.localized("trash.title")), \(n)")
-                        }
-                        SortMenu<GardenSort>(raw: $sortRaw, accent: accent)
-                    }
-                    .padding(.top, 26)
-                    notesCard
-                        .padding(.top, 8)
-                }
-                .frame(maxWidth: 620)
-                // Phone: edge-to-edge reading column (~16px) and the hero a
-                // breath (~28px) under the context bar; the deep 40/46px
-                // insets are desktop luxuries.
-                #if os(iOS)
-                .padding(.horizontal, 16)
-                .padding(.top, 28)
-                #else
-                .padding(.horizontal, 40)
-                .padding(.top, 46)
-                #endif
-                .padding(.bottom, 46)
-                .frame(maxWidth: .infinity)
-            }
-        }
-        .background(theme.bg)
-        .navigationTitle("")
-        #if os(iOS)
-        // iPhone: no system bar — the custom breadcrumb bar is the page's one top
-        // row. iPad: a real bar so iPadOS 26 hosts the window controls + sidebar
-        // toggle inline; the breadcrumb is re-homed into `gardenToolbar`.
-        .toolbar(Platform.isPad ? .visible : .hidden, for: .navigationBar)
-        .toolbar { gardenToolbar }
-        .toolbar(removing: .sidebarToggle)
-        .navigationBarBackButtonHidden(Platform.isPad)
-        #endif
-        .task { await loadWebThemes() }
-        .sheet(isPresented: $showTrash) {
-            NoteTrashSheet().environment(session).environment(gardens).environment(\.mauriceTheme, theme)
-        }
-        .sheet(item: $accessNote) { note in
-            NoteAccessSheet(note: note)
-                .environment(session).environment(gardens).environment(\.mauriceTheme, theme)
-        }
-    }
-
-    #if os(iOS)
-    /// iPad only: the breadcrumb bar re-homed as toolbar items, so iPadOS 26 hosts
-    /// the window controls + sidebar toggle inline. Emits nothing on iPhone.
-    @ToolbarContentBuilder
-    private var gardenToolbar: some ToolbarContent {
-        if Platform.isPad {
-            // Sidebar toggle + breadcrumb, one plain item (no glass capsule) —
-            // replaces the custom breadcrumb bar and the collapsed back chevron.
-            ToolbarItem(placement: .topBarLeading) {
-                HStack(spacing: 8) {
-                    SidebarToggle(action: onToggleSidebar)
-                    if !garden.mine {
-                        AvatarStack(participants: gardens.others(of: garden),
-                                    serverBase: session.serverURL, size: 22, ring: theme.bg)
-                    }
-                    Text(gardens.label(for: garden))
-                        .font(.scaled(size: 14, weight: .medium))
-                        .foregroundStyle(theme.ink)
-                        .lineLimit(1)
-                    // "My notes" reads alone; a shared set gets "/ notes".
-                    if !garden.mine {
-                        Text("/")
-                            .font(.scaled(size: 12, design: .monospaced))
-                            .foregroundStyle(theme.inkMute)
-                        Text(session.localized("gardens.garden"))
-                            .font(.scaled(size: 15, design: .serif).italic())
-                            .foregroundStyle(theme.inkSoft)
-                            .lineLimit(1)
-                    }
-                }
-            }
-            .plainGlass()
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { gardens.browseGarden(garden) } label: {
-                    HStack(spacing: 6) {
-                        Text(session.localized("gardens.browse"))
-                            .font(.scaled(size: 12, weight: .medium))
-                        Image(systemName: "arrow.up.forward")
-                            .font(.scaled(size: 10, weight: .semibold))
-                    }
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 11).padding(.vertical, 5)
-                    .background(accent, in: Capsule())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-    #endif
-
-    /// Set context + the browser exit: in-app = tend, browser = stroll.
-    /// One back affordance (the leading ‹), and for "My garden" no lead chip —
-    /// the leaf lives in the hero only.
-    private var topBar: some View {
-        HStack(spacing: 10) {
-            #if os(iOS)
-            Button(action: onOpenSidebar) {
-                Image(systemName: "chevron.left")
-                    .font(.scaled(size: 16, weight: .semibold))
-                    .foregroundStyle(theme.inkSoft)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(.leading, -12)
-            #endif
-            if !garden.mine {
-                AvatarStack(participants: gardens.others(of: garden),
-                            serverBase: session.serverURL, size: 22, ring: theme.bg)
-            }
-            Text(gardens.label(for: garden))
-                .font(.scaled(size: 13, weight: .medium))
-                .foregroundStyle(theme.ink)
-                .lineLimit(1)
-                .truncationMode(.tail)
-            // "My notes" reads alone; a shared set gets "/ notes".
-            if !garden.mine {
-                Text("/")
-                    .font(.scaled(size: 11, design: .monospaced))
-                    .foregroundStyle(theme.inkMute)
-                Text(session.localized("gardens.garden"))
-                    .font(.scaled(size: 15, design: .serif).italic())
-                    .foregroundStyle(theme.inkSoft)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 8)
-            Button { gardens.browseGarden(garden) } label: {
-                HStack(spacing: 6) {
-                    Text(session.localized("gardens.browse"))
-                        .font(.scaled(size: 11.5, weight: .medium))
-                    Image(systemName: "arrow.up.forward")
-                        .font(.scaled(size: 10, weight: .semibold))
-                }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 11)
-                .padding(.vertical, 5)
-                .background(accent, in: Capsule())
-                // The pill must never wrap — it sizes to content and the
-                // breadcrumb texts give way instead.
-                .fixedSize()
-            }
-            .buttonStyle(.plain)
-        }
-        #if os(iOS)
-        .padding(.horizontal, 16)
-        #else
-        .padding(.horizontal, 22)
-        #endif
-        .frame(minHeight: 52)
-        .trafficLightInset()
-        .overlay(alignment: .bottom) { Rectangle().fill(theme.rule).frame(height: 0.5) }
-    }
-
-    private var header: some View {
-        HStack(spacing: 14) {
-            if garden.mine {
-                Circle().fill(accent.opacity(0.14)).frame(width: 30, height: 30)
-                    .overlay(Image(systemName: "leaf").font(.scaled(size: 16)).foregroundStyle(accent.legible(onDark: theme.isDark)))
-            } else {
-                AvatarStack(participants: garden.members.map(\.participant),
-                            serverBase: session.serverURL, size: 30, ring: theme.bg, max: 4)
-            }
-            VStack(alignment: .leading, spacing: 4) {
-                Text(gardens.label(for: garden))
-                    // Display serif at regular weight (Young Serif stays
-                    // reserved for the wordmark), with the design's -0.01em.
-                    .font(.scaled(size: 27, weight: .regular, design: .serif))
-                    .tracking(-0.3)
-                    .foregroundStyle(theme.ink)
-                    .lineLimit(1)
-                Text("\(garden.entries.count) \(session.localized("gardens.notes")) · \(gardens.hostLine(for: garden))")
-                    .font(.scaled(size: 10, design: .monospaced))
-                    .foregroundStyle(theme.inkMute)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-        }
-    }
-
-    private var searchField: some View {
-        HStack(spacing: 9) {
-            Image(systemName: "magnifyingglass")
-                .font(.scaled(size: 13))
-                .foregroundStyle(theme.inkMute)
-            TextField(session.localized("gardens.search"), text: $query)
-                .textFieldStyle(.plain)
-                .font(.scaled(size: 13.5))
-                .foregroundStyle(theme.ink)
-                .focused($queryFocused)
-            #if os(iOS)
-            if queryFocused && query.isEmpty {
-                HideKeyboardButton(focus: $queryFocused, color: theme.inkMute,
-                                   label: session.localized("chat.hide_keyboard"))
-                    .frame(height: 16)
-            }
-            #endif
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .strokeBorder(theme.ruleHard, lineWidth: 0.5))
-    }
-
-    private var notesCard: some View {
-        LazyVStack(spacing: 0) {
-            ForEach(Array(visibleNotes.enumerated()), id: \.element.id) { i, n in
-                GardenNoteRow(note: n, last: i == filteredNotes.count - 1) {
-                    accessNote = n
-                }
-                .onAppear {
-                    // Reaching the last built row grows the window. No paging
-                    // request behind it: the garden arrives in one payload, so
-                    // this is purely about how much is built at once.
-                    if i == visibleCount - 1 { revealMore() }
-                }
-            }
-            if filteredNotes.isEmpty {
-                Text(session.localized(query.isEmpty ? "gardens.empty" : "gardens.no_match"))
-                    .font(.scaled(size: 12.5))
-                    .foregroundStyle(theme.inkMute)
-                    .frame(maxWidth: .infinity, minHeight: 56)
-            }
-        }
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .strokeBorder(theme.rule, lineWidth: 0.5))
-        // A new search — or a new order — starts from the top of its results.
-        .onChange(of: query) { _, _ in visibleCount = Self.pageSize }
-        .onChange(of: sortRaw) { _, _ in visibleCount = Self.pageSize }
-    }
-
-    private func revealMore() {
-        guard visibleCount < filteredNotes.count else { return }
-        visibleCount = min(visibleCount + Self.pageSize, filteredNotes.count)
-    }
-
-    private func loadWebThemes() async {
-        guard let serverURL = session.serverURL else { return }
-        let api = APIClient(baseURL: serverURL)
-        if let resp: GardenWebThemesResponse = try? await api.get("/api/web-themes", token: session.tokenForActiveUser),
-           !resp.themes.isEmpty {
-            webThemes = resp.themes.map { ($0.id, $0.name) }
-        }
-    }
-}
-
-private struct GardenWebThemesResponse: Decodable {
-    struct Theme: Decodable { let id: String; let name: String }
-    let themes: [Theme]
-}
-
-/// Mono uppercase kicker used by the garden page sections.
-private struct SetKickerLine: View {
-    @Environment(\.mauriceTheme) private var theme
-    let text: String
-    init(_ text: String) { self.text = text }
-    var body: some View {
-        Text(text)
-            .font(.scaled(size: 9.5, design: .monospaced))
-            .tracking(1.0)
-            .textCase(.uppercase)
-            .foregroundStyle(theme.inkMute)
-    }
-}
-
-/// Wrapping pill chips — the active theme is the accent-filled one.
-private struct GardenThemeChips: View {
-    @Environment(\.mauriceTheme) private var theme
-    let themes: [(id: String, label: String)]
-    let active: String
-    let accent: Color
-    let onPick: (String) -> Void
-
-    var body: some View {
-        FlowHStack(spacing: 7) {
-            ForEach(themes, id: \.id) { t in
-                let on = t.id == active
-                Button { onPick(t.id) } label: {
-                    HStack(spacing: 6) {
-                        if on {
-                            Image(systemName: "checkmark")
-                                .font(.scaled(size: 11, weight: .semibold))
-                        }
-                        Text(t.label)
-                            .font(.scaled(size: 12, weight: on ? .medium : .regular))
-                    }
-                    .foregroundStyle(on ? .white : theme.inkSoft)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 5)
-                    .background(on ? accent : Color.clear, in: Capsule())
-                    .overlay {
-                        if !on { Capsule().strokeBorder(theme.ruleHard, lineWidth: 0.5) }
-                    }
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-}
-
-/// Minimal wrapping layout for the theme chips.
-private struct FlowHStack: Layout {
-    var spacing: CGFloat = 7
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? .infinity
-        var x: CGFloat = 0, y: CGFloat = 0, rowH: CGFloat = 0
-        for v in subviews {
-            let s = v.sizeThatFits(.unspecified)
-            if x > 0 && x + s.width > width { x = 0; y += rowH + spacing; rowH = 0 }
-            x += s.width + spacing
-            rowH = max(rowH, s.height)
-        }
-        return CGSize(width: width == .infinity ? x : width, height: y + rowH)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x = bounds.minX, y = bounds.minY, rowH: CGFloat = 0
-        for v in subviews {
-            let s = v.sizeThatFits(.unspecified)
-            if x > bounds.minX && x + s.width > bounds.maxX { x = bounds.minX; y += rowH + spacing; rowH = 0 }
-            v.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(s))
-            x += s.width + spacing
-            rowH = max(rowH, s.height)
-        }
-    }
-}
-
-/// The design's hairline leaf (GsIcon "leaf", 16×16 box): decoration on note
-/// rows, deliberately lighter than any tappable glyph.
-private struct HairlineLeaf: Shape {
-    func path(in rect: CGRect) -> Path {
-        let s = rect.width / 16
-        var p = Path()
-        p.move(to: CGPoint(x: 12.8 * s, y: 3.2 * s))
-        p.addCurve(to: CGPoint(x: 4 * s, y: 10.4 * s),
-                   control1: CGPoint(x: 7 * s, y: 3.4 * s),
-                   control2: CGPoint(x: 4 * s, y: 6.4 * s))
-        p.addQuadCurve(to: CGPoint(x: 4.8 * s, y: 12.8 * s),
-                       control: CGPoint(x: 4 * s, y: 12 * s))
-        p.addCurve(to: CGPoint(x: 12.8 * s, y: 3.2 * s),
-                   control1: CGPoint(x: 5.6 * s, y: 12 * s),
-                   control2: CGPoint(x: 12.6 * s, y: 9 * s))
-        p.closeSubpath()
-        p.move(to: CGPoint(x: 3.2 * s, y: 13.6 * s))
-        p.addQuadCurve(to: CGPoint(x: 11 * s, y: 6.4 * s),
-                       control: CGPoint(x: 6.6 * s, y: 9.4 * s))
-        return p
-    }
-}
-
-/// One note in the garden tool — the same affordance pair as garden rows:
-/// boxed ↗ browses the note on the web, › (and the row) opens NOTE ACCESS.
-/// The glyphs stay small; on touch platforms their hit areas pad out to 44pt.
-private struct GardenNoteRow: View {
-    @Environment(SessionStore.self) private var session
-    @Environment(GardensStore.self) private var gardens
-    @Environment(\.mauriceTheme) private var theme
-    let note: ServerGardenNote
-    let last: Bool
-    let onAccess: () -> Void
-
-    #if os(macOS)
-    private var rowMinHeight: CGFloat { TypeScale.scaled(42) }
-    private let hitSize: CGFloat = 20
-    private let trailSpacing: CGFloat = 11
-    #else
-    private var rowMinHeight: CGFloat { TypeScale.scaled(44) }
-    private let hitSize: CGFloat = 44
-    private let trailSpacing: CGFloat = 2
-    #endif
-
-    var body: some View {
-        Button { gardens.open(note) } label: {
-            HStack(spacing: 11) {
-                // The leaf marks a note. A fiche and a card get their own glyph:
-                // in one mixed list, what a row IS matters more than its title.
-                Group {
-                    if note.isNote {
-                        HairlineLeaf()
-                            .stroke(theme.inkMute, style: StrokeStyle(lineWidth: 1.3, lineCap: .round, lineJoin: .round))
-                    } else {
-                        Image(systemName: note.kind == "fiche" ? "text.page" : "rectangle.portrait")
-                            .font(.scaled(size: 11))
-                            .foregroundStyle(theme.inkMute)
-                    }
-                }
-                .frame(width: 13, height: 13)
-                Text(note.title)
-                    .font(.scaled(size: 13.5))
-                    .foregroundStyle(theme.ink)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: trailSpacing) {
-                    // Written by Maurice, not reviewed yet: the moon of the
-                    // night's work and the word, until the reader keeps it.
-                    if note.isUnreviewed {
-                        HStack(spacing: 3) {
-                            Image(systemName: "moon.stars").font(.scaled(size: 9))
-                            Text(session.localized("gardens.unreviewed"))
-                        }
-                        .font(.scaled(size: 10, design: .monospaced))
-                        .foregroundStyle(theme.inkMute)
-                        .padding(.horizontal, 6).padding(.vertical, 2)
-                        .overlay(Capsule().strokeBorder(theme.ruleHard, style: StrokeStyle(lineWidth: 0.5, dash: [2, 2])))
-                        .help(session.localized("gardens.unreviewed.help"))
-                    }
-                    Text(gardenAge(note.updated_at, session: session))
-                        .font(.scaled(size: 10, design: .monospaced))
-                        .foregroundStyle(theme.inkMute)
-                    if note.isNote {
-                        Button(action: onAccess) {
-                            Image(systemName: "person.badge.plus")
-                                .font(.scaled(size: 12, weight: .medium))
-                                .foregroundStyle(theme.inkSoft)
-                                .frame(width: hitSize, height: hitSize)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .help(session.localized("gardens.note_access"))
-                        .accessibilityLabel(session.localized("gardens.note_access"))
-                    }
-                    Image(systemName: "chevron.right")
-                        .font(.scaled(size: 10, weight: .semibold))
-                        .foregroundStyle(theme.inkMute)
-                }
-            }
-            .padding(.horizontal, 14)
-            .frame(minHeight: rowMinHeight)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .noteMenu(note, onAccess: onAccess)
-        .overlay(alignment: .bottom) {
-            if !last {
-                Rectangle().fill(theme.rule).frame(height: 0.5).padding(.leading, 14)
-            }
         }
     }
 }

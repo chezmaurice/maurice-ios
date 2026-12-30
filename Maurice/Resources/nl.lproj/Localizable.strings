@@ -319,6 +319,8 @@
 "gardens.section" = "Notities";
 "gardens.conversations" = "Gesprekken";
 "gardens.mine" = "Mijn notities";
+"gardens.all_mine" = "Al mijn notities";
+"gardens.shared" = "Gedeeld";
 "gardens.with" = "Met %@";
 "gardens.and" = "%@ en %@";
 "gardens.with_more" = "Met %@ en %d anderen";
@@ -371,15 +373,10 @@
 "note.stale.mine" = "De mijne bewaren";
 "note.stale.theirs" = "De andere nemen";
 "gardens.whole_house" = "Het hele huis";
-"gardens.garden" = "notities";
-"gardens.browse" = "Openen";
 "gardens.browse_garden" = "Deze notities in de browser bekijken";
-"gardens.open_tool" = "Notitie-instellingen · zoeken";
 "gardens.browse_note" = "Deze notitie in de browser bekijken";
 "gardens.search" = "Zoek in deze notities…";
 "gardens.webtheme" = "Webthema";
-"gardens.webtheme_hint" = "Zo zien deze notities er op het web uit — iedereen die ze deelt ziet het.";
-"gardens.all_notes" = "Al deze notities";
 "gardens.notes" = "notities";
 "gardens.empty" = "Nog niets hier — deel een notitie en ze verschijnt hier.";
 "gardens.no_match" = "Geen notities gevonden.";
@@ -1697,6 +1694,8 @@
 "project.pastille" = "Project: %@";
 "project.file_in" = "In een project plaatsen";
 "project.take_out" = "Uit het project halen";
+"project.notes.empty" = "Nog geen notitie in dit project. Met + schrijft u er een; om een bestaande hier te plaatsen, houdt u die ingedrukt (of klikt u met rechts) in uw notities.";
+"project.notes.filed" = "Notities hier geplaatst";
 "project.name" = "Naam";
 "project.name.hint" = "De verhuizing voorbereiden";
 "project.instructions" = "Wat Maurice moet weten";

@@ -319,6 +319,8 @@
 "gardens.section" = "Notes";
 "gardens.conversations" = "Conversations";
 "gardens.mine" = "My notes";
+"gardens.all_mine" = "All my notes";
+"gardens.shared" = "Shared";
 "gardens.with" = "With %@";
 "gardens.and" = "%@ and %@";
 "gardens.with_more" = "With %@ and %d others";
@@ -371,15 +373,10 @@
 "note.stale.mine" = "Keep mine";
 "note.stale.theirs" = "Take the other";
 "gardens.whole_house" = "The whole house";
-"gardens.garden" = "notes";
-"gardens.browse" = "Browse";
 "gardens.browse_garden" = "Browse these notes in the browser";
-"gardens.open_tool" = "Notes settings · search";
 "gardens.browse_note" = "Browse this note in the browser";
 "gardens.search" = "Search these notes…";
 "gardens.webtheme" = "Web theme";
-"gardens.webtheme_hint" = "How these notes look on the web — everyone who shares them sees it.";
-"gardens.all_notes" = "All these notes";
 "gardens.notes" = "notes";
 "gardens.empty" = "Nothing here yet — share a note and it will show here.";
 "gardens.no_match" = "No notes match.";
@@ -1696,6 +1693,8 @@
 "project.pastille" = "Project: %@";
 "project.file_in" = "File in a project";
 "project.take_out" = "Take out of the project";
+"project.notes.empty" = "No note in this project yet. The + writes one; to file one you already have, long-press (or right-click) it in your notes.";
+"project.notes.filed" = "Notes filed here";
 "project.name" = "Name";
 "project.name.hint" = "Prepare the move";
 "project.instructions" = "What Maurice should know";

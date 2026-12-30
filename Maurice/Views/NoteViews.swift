@@ -134,8 +134,6 @@ struct NotePageView: View {
         .modifier(TrafficLightRoom(on: !beside))
     }
 
-    /// Back to the set's page when it was opened from there, to the column
-    /// otherwise.
     @ViewBuilder private var leading: some View {
         if editing {
             Button(session.localized("common.cancel")) { if changed { confirmDrop = true } else { stop() } }
@@ -157,8 +155,6 @@ struct NotePageView: View {
         if chat.besideNote?.id == note.id {
             // Enlarged from beside the conversation: back there.
             round("arrow.down.right.and.arrow.up.left", "note.beside.reduce") { gardens.openNote = nil }
-        } else if gardens.openGardenId != nil {
-            round("chevron.left", "note.back") { gardens.openNote = nil }
         } else {
             #if os(iOS)
             if !Platform.isPad {

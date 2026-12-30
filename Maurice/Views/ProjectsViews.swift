@@ -202,14 +202,19 @@ private struct ProjectSidebarRow: View {
     @ViewBuilder
     private var inside: some View {
         let all = conversations
+        if let notes = project.notes, let id = project.rawId {
+            NotesLinkRow(name: session.localized("gardens.section"), count: gardens.notes(notes).count, child: true) {
+                withAnimation(.easeOut(duration: 0.22)) { gardens.column = .project(id) }
+            }
+        }
         if all.isEmpty, listed != nil {
             Text(session.localized("project.sidebar.empty")).font(.scaled(size: SidebarMetrics.child)).foregroundStyle(theme.inkMute)
                 .frame(maxWidth: .infinity, minHeight: TypeScale.scaled(SidebarMetrics.childHeight), alignment: .leading).padding(.horizontal, 10)
         }
         ForEach(all.prefix(shown)) { c in
-            let here = c.id == chat.activeConversationId && gardens.openGardenId == nil && gardens.openNote == nil
+            let here = c.id == chat.activeConversationId && gardens.openNote == nil
             SidebarChildRow(text: c.title ?? session.localized("chat.new_conversation"), ink: here || chat.unread.contains(c.id) ? theme.ink : theme.inkSoft, bold: chat.unread.contains(c.id), here: here) {
-                gardens.openGardenId = nil
+                gardens.openNote = nil
                 onOpen()
                 Task { await chat.selectConversation(c.id) }
             }
@@ -236,7 +241,7 @@ private struct ProjectSidebarRow: View {
             busy = false
         }
     }
-    private func shownChat() { gardens.openGardenId = nil; onOpen() }
+    private func shownChat() { gardens.openNote = nil; onOpen() }
 }
 
 // MARK: - The list
@@ -528,7 +533,17 @@ struct ProjectPage: View {
             Text(session.localized("project.documents.hint")).font(.scaled(size: 13)).foregroundStyle(theme.inkMute)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        ForEach(project.contextItems) { item in
+        // Those filed from the notes are listed where all of its notes are.
+        let filed = project.contextItems.filter(\.filed).count
+        if filed > 0 {
+            link("project.notes.filed", icon: "note.text") {
+                gardens.column = project.rawId.map { .project($0) }
+                onClose()
+                // Where a phone shows one pane at a time, that is the column.
+                gardens.showColumn()
+            }
+        }
+        ForEach(project.contextItems.filter { !$0.filed }) { item in
             VStack(alignment: .leading, spacing: 3) {
                 if let path = item.webPath {
                     Button { Task { await openInGarden(path, session: session) } } label: { sourceTitle(item) }.buttonStyle(.plain)
@@ -801,7 +816,7 @@ struct ProjectPage: View {
     }
 
     private func shown() {
-        gardens.openGardenId = nil
+        gardens.openNote = nil
         onClose()
         onOpen()
     }

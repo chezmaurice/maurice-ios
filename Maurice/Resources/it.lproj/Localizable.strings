@@ -319,6 +319,8 @@
 "gardens.section" = "Note";
 "gardens.conversations" = "Conversazioni";
 "gardens.mine" = "Le mie note";
+"gardens.all_mine" = "Tutte le mie note";
+"gardens.shared" = "Condivisa";
 "gardens.with" = "Con %@";
 "gardens.and" = "%@ e %@";
 "gardens.with_more" = "Con %@ e altri %d";
@@ -371,15 +373,10 @@
 "note.stale.mine" = "Tieni la mia";
 "note.stale.theirs" = "Prendi l’altra";
 "gardens.whole_house" = "Tutta la casa";
-"gardens.garden" = "note";
-"gardens.browse" = "Sfoglia";
 "gardens.browse_garden" = "Sfoglia queste note nel browser";
-"gardens.open_tool" = "Impostazioni delle note · ricerca";
 "gardens.browse_note" = "Sfoglia questa nota nel browser";
 "gardens.search" = "Cerca in queste note…";
 "gardens.webtheme" = "Tema web";
-"gardens.webtheme_hint" = "L'aspetto di queste note sul web — chiunque le condivida lo vede.";
-"gardens.all_notes" = "Tutte queste note";
 "gardens.notes" = "note";
 "gardens.empty" = "Ancora niente qui — condividi una nota e comparirà qui.";
 "gardens.no_match" = "Nessuna nota corrisponde.";
@@ -1696,6 +1693,8 @@
 "project.pastille" = "Progetto: %@";
 "project.file_in" = "Metti in un progetto";
 "project.take_out" = "Togli dal progetto";
+"project.notes.empty" = "Ancora nessuna nota in questo progetto. Il + ne scrive una; per metterne una che ha già, la tenga premuta (o faccia clic destro) nelle sue note.";
+"project.notes.filed" = "Note messe qui";
 "project.name" = "Nome";
 "project.name.hint" = "Preparare il trasloco";
 "project.instructions" = "Ciò che Maurice deve sapere";

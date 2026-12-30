@@ -33,6 +33,8 @@ struct ContentView: View {
     // On iPhone the split view collapses to one column; default to the chat
     // (detail) and let the user reveal the sidebar, instead of being stuck on it.
     @State private var preferredColumn: NavigationSplitViewColumn = .detail
+    /// Maurice was written to since a note was opened.
+    @State private var talked = false
     // iPad/regular-width sidebar show/hide, driven by the toolbar's sidebar toggle.
     @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
     // Bumped on acknowledge so `body` re-evaluates `needsDisclosure`.
@@ -100,17 +102,11 @@ struct ContentView: View {
                         .navigationSplitViewColumnWidth(min: 220, ideal: 240, max: 560)
                         #endif
                 } detail: {
-                    // The garden tool page fills the main pane while a garden is
-                    // open; everything else is the chat. If a reload dissolves
-                    // the open garden (its last note moved on), fall back to chat.
+                    // A note may fill the main pane; everything else is the chat.
                     Group {
                         if let n = gardens.openNote {
                             NotePageView(note: n, onOpenSidebar: { preferredColumn = .sidebar }, onToggleSidebar: toggleSidebar)
                                 .id(n.id)
-                        } else if let gid = gardens.openGardenId, let g = gardens.garden(gid) {
-                            GardenPageView(garden: g,
-                                           onOpenSidebar: { preferredColumn = .sidebar },
-                                           onToggleSidebar: toggleSidebar)
                         } else {
                             ChatView(onOpenSidebar: { preferredColumn = .sidebar },
                                      onToggleSidebar: toggleSidebar)
@@ -140,13 +136,18 @@ struct ContentView: View {
         }
         .modifier(NoteDeletion(gardens: gardens))
         .onAppear {
-            gardens.onBeside = { [chat] n in Task { await chat.openBeside(n) } }
+            gardens.onBeside = { [chat] n in talked = false; Task { await chat.openBeside(n) } }
             gardens.onDeleted = { [chat] n in
                 if chat.besideNote?.id == n.id { Task { await chat.closeBeside() } }
                 Task { await chat.refreshAboutNote() }
             }
         }
         .onChange(of: gardens.backToColumn) { preferredColumn = .sidebar }
+        // On a phone, a note opened from a list and closed goes back to the
+        // list, for the next one; not when Maurice was spoken to meanwhile.
+        .onChange(of: chat.besideNote == nil) { _, closed in
+            if closed, gardens.column != nil, !talked { preferredColumn = .sidebar }
+        }
         .sheet(isPresented: $showSignupLink) {
             PairingView(onPaired: { showSignupLink = false })
                 .environment(session)
@@ -189,7 +190,7 @@ struct ContentView: View {
                 .environment(\.mauriceTheme, theme)
         }
         .sheet(item: Bindable(gardens).writingIn) { g in
-            NewNoteSheet(garden: g).environment(session).environment(gardens).environment(\.mauriceTheme, theme)
+            NewNoteSheet(garden: g, project: projects.project(gardens.writingFor)).environment(session).environment(gardens).environment(projects).environment(\.mauriceTheme, theme)
         }
         .sheet(isPresented: Bindable(projects).showList) {
             ProjectsListSheet(onOpen: { preferredColumn = .detail }).environment(\.mauriceTheme, theme)
@@ -242,7 +243,7 @@ struct ContentView: View {
         // A conversation opened from outside — Carnet's Maurice button, a kept
         // note's link, a notification: the chat comes forward, as for a share.
         .onChange(of: chat.revealed) {
-            gardens.openGardenId = nil
+            gardens.openNote = nil
             preferredColumn = .detail
         }
         // The budget ring: read for whoever is signed in, and again after every
@@ -255,6 +256,7 @@ struct ContentView: View {
             }
         }
         .onChange(of: chat.isStreaming) { was, now in
+            if now { talked = true }
             if was && !now { Task { await budget.refresh(session) } }
             // Carnet is offered once Maurice has answered — not at install —
             // and steps aside when the next message leaves.
@@ -297,7 +299,7 @@ struct ContentView: View {
     private func showChatForSharedPage() {
         #if os(iOS)
         guard ShareInbox.hasPending else { return }
-        gardens.openGardenId = nil
+        gardens.openNote = nil
         preferredColumn = .detail
         #endif
     }

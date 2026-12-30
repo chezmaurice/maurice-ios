@@ -147,10 +147,12 @@
 		892C087259FE09D2B17D19E1 /* AddDeviceSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFE75DC67B54C7B8D901E5D2 /* AddDeviceSheet.swift */; };
 		8A2222E63BE34BE4F1DF490B /* HouseholdMove.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA83968710425729BB55ADC4 /* HouseholdMove.swift */; };
 		8A7260C6686668374F180779 /* GuestInvite.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DA84A76FE543F2FFA210287 /* GuestInvite.swift */; };
+		8A887403D967BD63A73A75FB /* NotesColumn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5878CF2029CEAC252B20B0A0 /* NotesColumn.swift */; };
 		8AB3B2A50070F9F6284347B6 /* MailEntryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C29516B97FBB9A7192F3C3C /* MailEntryViews.swift */; };
 		8AC4A352D2BD341D68A027F6 /* UploadSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = C83CB1D3D5640972818E71BE /* UploadSection.swift */; };
 		8D85F19C2F440203BAFC484F /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E01BB325D88F4E74B3571BC /* ChatView.swift */; };
 		8ED1CEE075FB6C3A3F0F53D2 /* SubscriptionViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A902302DDAF91A3A5B2DB9A /* SubscriptionViews.swift */; };
+		8EF2F1980ABB45B5A6321952 /* NotesColumn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5878CF2029CEAC252B20B0A0 /* NotesColumn.swift */; };
 		90190B21E0D001172A5685B4 /* ConnectDisclosure.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6BEDE4F9D8834B6D2AC0191 /* ConnectDisclosure.swift */; };
 		90686293A6D77F3679770294 /* LifeFactCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD148722F24F06001FE66540 /* LifeFactCard.swift */; };
 		916AE95E4B6FA8F0CB44AAD5 /* SignupViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1509D682D8F2D0F3F3FF71C0 /* SignupViews.swift */; };
@@ -453,6 +455,7 @@
 		579734EDB095DABBAFAA7B60 /* Articles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Articles.swift; sourceTree = "<group>"; };
 		5800E75004E0E364627595F9 /* TypeScale.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypeScale.swift; sourceTree = "<group>"; };
 		583B88CD51FCB07CA7AC37B0 /* DocumentViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentViews.swift; sourceTree = "<group>"; };
+		5878CF2029CEAC252B20B0A0 /* NotesColumn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesColumn.swift; sourceTree = "<group>"; };
 		5C3DB8955BF008783D2F7399 /* DomainBriefView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DomainBriefView.swift; sourceTree = "<group>"; };
 		5DA84A76FE543F2FFA210287 /* GuestInvite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuestInvite.swift; sourceTree = "<group>"; };
 		5E2CB9FD4B16E3FBE9B404D5 /* BookCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookCache.swift; sourceTree = "<group>"; };
@@ -809,6 +812,7 @@
 				4E267E2FE3DFBB12F850E721 /* ModelsPane.swift */,
 				20D9492CD169800719A16C6D /* MyDataView.swift */,
 				8087B2DE2217E0C75D51D58A /* NoteBesideViews.swift */,
+				5878CF2029CEAC252B20B0A0 /* NotesColumn.swift */,
 				86707E07BD7986CF3FC7C21D /* NoteViews.swift */,
 				00B700626149A3D1C0D6D5CB /* PairingView.swift */,
 				E787764ABF2A58E353CC45C2 /* PersonReviewView.swift */,
@@ -1367,6 +1371,7 @@
 				3B8F2AC09DACB08C880BF36D /* MyDataView.swift in Sources */,
 				EBCD1042903D37BF6693A778 /* NoteBesideViews.swift in Sources */,
 				E3DB8331C74FECF3D109093F /* NoteViews.swift in Sources */,
+				8EF2F1980ABB45B5A6321952 /* NotesColumn.swift in Sources */,
 				13D7AEF70186BD458531FA85 /* PairingView.swift in Sources */,
 				88E6E164BA795228884BB442 /* PendingLogouts.swift in Sources */,
 				7085533CD7B70C78BF91892F /* PersonReviewView.swift in Sources */,
@@ -1474,6 +1479,7 @@
 				55C05838479D1BE65C3871C7 /* MyDataView.swift in Sources */,
 				9CF40C1ECC9C219F86B93A4F /* NoteBesideViews.swift in Sources */,
 				9902F7A644EC6D62EE9B4780 /* NoteViews.swift in Sources */,
+				8A887403D967BD63A73A75FB /* NotesColumn.swift in Sources */,
 				FF9F6DF88F721A8C74CFAEF4 /* PairingView.swift in Sources */,
 				7259C60288DC234E1B740394 /* PendingLogouts.swift in Sources */,
 				036F8670BB903EA771E48BF9 /* PersonReviewView.swift in Sources */,
