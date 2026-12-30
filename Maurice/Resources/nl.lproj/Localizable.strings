@@ -1816,6 +1816,11 @@
 "project.gather.undone" = "Alles staat weer op zijn plaats.";
 "project.gather.elsewhere" = "Documenten nog buiten de map, per soort.";
 "project.gather.folders.what" = "In hun geheel verplaatst, met alles wat erin zit.";
+"view.link.title" = "%@ openen?";
+"view.link.mail" = "een e-mail";
+"view.link.open" = "Openen";
+"view.link.always" = "Altijd voor deze site in dit project";
+"view.link.forget" = "Opnieuw vragen voordat sites worden geopend";
 "project.gather.files.what" = "Alleen het bestand wordt verplaatst; de map blijft staan.";
 "project.gather.left" = "Blijven staan: %@.";
 

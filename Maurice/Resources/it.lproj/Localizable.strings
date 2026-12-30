@@ -1815,6 +1815,11 @@
 "project.gather.undone" = "Tutto è tornato al suo posto.";
 "project.gather.elsewhere" = "Documenti ancora fuori dalla cartella, per tipo.";
 "project.gather.folders.what" = "Spostate in blocco, con tutto ciò che contengono.";
+"view.link.title" = "Aprire %@?";
+"view.link.mail" = "un’e-mail";
+"view.link.open" = "Apri";
+"view.link.always" = "Sempre per questo sito in questo progetto";
+"view.link.forget" = "Chiedi di nuovo prima di aprire i siti";
 "project.gather.files.what" = "Si sposta solo il file; la sua cartella resta dov’è.";
 "project.gather.left" = "Rimasti al loro posto: %@.";
 

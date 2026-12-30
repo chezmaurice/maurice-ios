@@ -1815,6 +1815,11 @@
 "project.gather.undone" = "Todo ha vuelto a su sitio.";
 "project.gather.elsewhere" = "Documentos aún fuera de la carpeta, por tipo.";
 "project.gather.folders.what" = "Se mueven enteras, con todo lo que contienen.";
+"view.link.title" = "¿Abrir %@?";
+"view.link.mail" = "un correo";
+"view.link.open" = "Abrir";
+"view.link.always" = "Siempre para este sitio en este proyecto";
+"view.link.forget" = "Volver a preguntar antes de abrir sitios";
 "project.gather.files.what" = "Solo se mueve el archivo; su carpeta se queda donde está.";
 "project.gather.left" = "Sin mover: %@.";
 

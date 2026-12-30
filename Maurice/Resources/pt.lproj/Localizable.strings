@@ -1816,6 +1816,11 @@
 "project.gather.undone" = "Tudo voltou ao seu lugar.";
 "project.gather.elsewhere" = "Documentos ainda fora da pasta, por tipo.";
 "project.gather.folders.what" = "Movidas em bloco, com tudo o que contêm.";
+"view.link.title" = "Abrir %@?";
+"view.link.mail" = "um e-mail";
+"view.link.open" = "Abrir";
+"view.link.always" = "Sempre para este site neste projeto";
+"view.link.forget" = "Voltar a perguntar antes de abrir sites";
 "project.gather.files.what" = "Só o ficheiro é movido; a pasta dele fica onde está.";
 "project.gather.left" = "Ficaram no lugar: %@.";
 

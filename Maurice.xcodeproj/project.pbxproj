@@ -54,6 +54,7 @@
 		29BD6FF8B2C6418BE0128775 /* MacImagePaste.swift in Sources */ = {isa = PBXBuildFile; fileRef = 508ED98C44400D204D1603B2 /* MacImagePaste.swift */; };
 		2A90B07E5E28A6BBC4C8F40B /* SourcesCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 988F2B4726342A3066B8B593 /* SourcesCard.swift */; };
 		2B268BBE8FAF1C5EE355B1D4 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 64254BB6519693E70459014E /* Localizable.strings */; };
+		2D772C198F336351B049CE18 /* ViewLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3159EC4D5390146404935E55 /* ViewLinks.swift */; };
 		2F771D6EA481376A11096CE5 /* EntryChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 624FED3E13C53E4FC9F6BDE1 /* EntryChrome.swift */; };
 		3023E2A5929671E201147C39 /* L10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28009B236372E17AC4F89458 /* L10n.swift */; };
 		31D27D9DFE27BA6E5589A9AE /* ShelfView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3794315DD3BD97357E97E537 /* ShelfView.swift */; };
@@ -164,6 +165,7 @@
 		9553D0FCF2333914182CD7AB /* DomainsShelfView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CC8D2BFF0E0272015ADD74D /* DomainsShelfView.swift */; };
 		98920F5C7DB20F4AF25B7C78 /* SortMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC55EBC69472BBED58BC1614 /* SortMenu.swift */; };
 		9902F7A644EC6D62EE9B4780 /* NoteViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86707E07BD7986CF3FC7C21D /* NoteViews.swift */; };
+		99606AE6BD7E0CE452161B50 /* ViewLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3159EC4D5390146404935E55 /* ViewLinks.swift */; };
 		9B9BA3FA8E520B6D273D0A0C /* AddEntrySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18D70B949A009B5BC910964B /* AddEntrySheet.swift */; };
 		9BCAFB3EF7CD1C5F4BB61912 /* DomainsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2BCD320C3B31E341073ED84 /* DomainsViews.swift */; };
 		9C4200653E508A9BA223B713 /* CarnetAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12B11D88FDCACE6797C6C9B8 /* CarnetAPI.swift */; };
@@ -414,6 +416,7 @@
 		2FF2F9C47247C82E89055A04 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		303634998092189E85C0F851 /* MauriceHandoff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MauriceHandoff.swift; sourceTree = "<group>"; };
 		30364E663FB042D98558EE3B /* NoteEditing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteEditing.swift; sourceTree = "<group>"; };
+		3159EC4D5390146404935E55 /* ViewLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewLinks.swift; sourceTree = "<group>"; };
 		3277381BCF86792BD4A81D61 /* PushSeal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushSeal.swift; sourceTree = "<group>"; };
 		337B9AEFCEC71A20AD890DC2 /* CarnetKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = CarnetKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		33D81B1B1E3F80B94271AF4B /* Info-Generated.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "Info-Generated.plist"; sourceTree = "<group>"; };
@@ -836,6 +839,7 @@
 				60C505B6E7E7122F0D8C38C4 /* ThinkingPulse.swift */,
 				5800E75004E0E364627595F9 /* TypeScale.swift */,
 				AB58402567AEED97404D604C /* UserPickerView.swift */,
+				3159EC4D5390146404935E55 /* ViewLinks.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -1403,6 +1407,7 @@
 				F48AE829445AE2B014A9A7B4 /* ThinkingPulse.swift in Sources */,
 				A8E021568BC339C8B5F3F0A8 /* TypeScale.swift in Sources */,
 				CC9F77433FFC0CCC7F8668EA /* UserPickerView.swift in Sources */,
+				99606AE6BD7E0CE452161B50 /* ViewLinks.swift in Sources */,
 				C619E56D3AD2F5FB9E77D808 /* WebLogin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1511,6 +1516,7 @@
 				BA51E568256E682B32B4FD40 /* ThinkingPulse.swift in Sources */,
 				F32FF9C084A9C647BC96E6EB /* TypeScale.swift in Sources */,
 				707E1F5D159DC0ED0841E5D0 /* UserPickerView.swift in Sources */,
+				2D772C198F336351B049CE18 /* ViewLinks.swift in Sources */,
 				3D831DBE99A4396464E9D2D6 /* WebLogin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

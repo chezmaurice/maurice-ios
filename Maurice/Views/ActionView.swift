@@ -7,7 +7,8 @@ import WebKit
 // the project's own, not of Maurice's: it is held in a sandboxed frame inside
 // a web view of ours, reaches no address, is given no token, and speaks to the
 // app by the protocol's messages only. The tools it may call are open_document,
-// for a document the app fetches itself, and the actions of its own project.
+// for a document the app fetches itself, and the actions of its own project. It
+// may also ask for a link to be opened, outside it (ViewLinks).
 
 struct ActionCard: View {
     @Environment(\.mauriceTheme) private var theme
@@ -52,9 +53,10 @@ struct ActionFrame: View {
     @State private var gone = false
     @State private var notShown = false
     @State private var preview: URL?
+    @State private var asked: LinkAsked?
 
     var body: some View {
-        ActionPage(html: html, result: result, context: context, full: full, turn: turn, resized: resized, open: open, run: run, library: library)
+        ActionPage(html: html, result: result, context: context, full: full, turn: turn, resized: resized, open: open, link: link, run: run, library: library)
             .overlay { if opening { ProgressView().padding(18).background(RoundedRectangle(cornerRadius: 12).fill(theme.surfaceAlt)) } }
             .quickLookPreview($preview)
             .onChange(of: preview) { was, now in
@@ -62,6 +64,34 @@ struct ActionFrame: View {
             }
             .alert(session.localized("library.gone"), isPresented: $gone) { Button("OK") {} }
             .alert(session.localized("chat.activity.action.not_shown"), isPresented: $notShown) { Button("OK") {} }
+            // Each button answers; leaving the view does too.
+            .alert(asked.map { session.localized("view.link.title", $0.url.host() ?? session.localized("view.link.mail")) } ?? "",
+                   isPresented: Binding(get: { asked != nil }, set: { _ in }), presenting: asked) { a in
+                Button(session.localized("view.link.open")) { settle(a, true) }
+                if ViewLinks.site(a.url) != nil {
+                    Button(session.localized("view.link.always")) {
+                        ViewLinks.allow(a.url, member: session.activeUserId, project: project)
+                        settle(a, true)
+                    }
+                }
+                Button(session.localized("common.cancel"), role: .cancel) { settle(a, false) }
+            } message: { a in Text(verbatim: a.url.absoluteString) }
+            .onDisappear { if let asked { settle(asked, false) } }
+    }
+
+    /// Opens outside the app, once the member has said yes: now, or for the site.
+    private func link(_ url: URL, _ pressed: Bool) async -> Bool {
+        guard asked == nil else { return false }
+        if !pressed || !ViewLinks.allows(url, member: session.activeUserId, project: project) {
+            guard await withCheckedContinuation({ asked = LinkAsked(url: url, answer: $0) }) else { return false }
+        }
+        return await ViewLinks.open(url)
+    }
+
+    private func settle(_ a: LinkAsked, _ yes: Bool) {
+        guard asked?.id == a.id else { return }
+        asked = nil
+        a.answer.resume(returning: yes)
     }
 
     /// The host context of the protocol: the theme's colours, under its names.
@@ -147,6 +177,8 @@ private struct ActionPage {
     let turn: Int
     let resized: (CGFloat) -> Void
     let open: (String) async -> Bool
+    /// An address, and whether a lasting yes counts for it.
+    let link: (URL, Bool) async -> Bool
     let run: (String, [String: Any]) async throws -> [String: Any]
     let library: (String) async -> String?
 
@@ -189,15 +221,26 @@ private struct ActionPage {
     }
     """
 
-    #if os(macOS)
-    /// The conversation scrolls, not the card; a screen scrolls by itself.
+    /// Keeps when the member last pressed in the view. The page cannot tell:
+    /// WebKit counts what we run in it, and so each answer we deliver, as a
+    /// press of the member's.
     final class Web: WKWebView {
+        private var pressedAt: TimeInterval = -.infinity
+        var pressed: Bool { ProcessInfo.processInfo.systemUptime - pressedAt < 5 }
+        private func press() { pressedAt = ProcessInfo.processInfo.systemUptime }
+        #if os(macOS)
+        /// The conversation scrolls, not the card; a screen scrolls by itself.
         var full = false
         override func scrollWheel(with event: NSEvent) { if full { super.scrollWheel(with: event) } else { nextResponder?.scrollWheel(with: event) } }
+        override func mouseDown(with event: NSEvent) { press(); super.mouseDown(with: event) }
+        override func keyDown(with event: NSEvent) { press(); super.keyDown(with: event) }
+        #else
+        override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+            if event?.type == .touches { press() }
+            return super.hitTest(point, with: event)
+        }
+        #endif
     }
-    #else
-    typealias Web = WKWebView
-    #endif
 
     @MainActor
     private func make(_ c: Coordinator) -> WKWebView {
@@ -224,6 +267,7 @@ private struct ActionPage {
     private func update(_ v: WKWebView, _ c: Coordinator) {
         c.resized = resized
         c.open = open
+        c.link = link
         c.run = run
         c.library = library
         c.result = result
@@ -243,13 +287,16 @@ private struct ActionPage {
 
     @MainActor
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
-        weak var web: WKWebView?
+        weak var web: Web?
         var html: String?
         var turn = 0
         var result: JSONValue = .null
         var context: [String: Any] = [:]
         var resized: (CGFloat) -> Void = { _ in }
         var open: (String) async -> Bool = { _ in false }
+        var link: (URL, Bool) async -> Bool = { _, _ in false }
+        /// Said no to what it asked by itself: it does not ask so again.
+        private var refused = false
         var run: (String, [String: Any]) async throws -> [String: Any] = { _, _ in [:] }
         var library: (String) async -> String? = { _ in nil }
         private var starting = false
@@ -334,7 +381,7 @@ private struct ActionPage {
                 send(["id": id, "result": [
                     "protocolVersion": "2026-01-26",
                     "hostInfo": ["name": "Maurice", "version": version],
-                    "hostCapabilities": ["serverTools": [String: Any]()],
+                    "hostCapabilities": ["serverTools": [String: Any](), "openLinks": [String: Any]()],
                     "hostContext": context,
                 ]])
             case "ping":
@@ -352,6 +399,18 @@ private struct ActionPage {
                         catch { say(L("chat.activity.action.failed"), wrong: true) }
                     }
                 } else { say("No tool named \(name).", wrong: true) }
+            case "ui/open-link":
+                // A lasting yes counts just after a press only: without one the
+                // member is asked, once, so that no view opens a page by itself.
+                let pressed = web?.pressed == true
+                guard pressed || !refused, let url = ViewLinks.url(params["url"] as? String ?? "") else {
+                    return send(["id": id, "result": ["isError": true]])
+                }
+                Task {
+                    let done = await link(url, pressed)
+                    if !done, !pressed { refused = true }
+                    send(["id": id, "result": ["isError": !done]])
+                }
             default:
                 send(["id": id, "error": ["code": -32601, "message": "Not offered here: \(method)"]])
             }

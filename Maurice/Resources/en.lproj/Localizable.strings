@@ -1815,6 +1815,11 @@
 "project.gather.undone" = "Everything is back in its place.";
 "project.gather.elsewhere" = "Documents still outside the folder, by kind.";
 "project.gather.folders.what" = "Moved as a whole, with everything in them.";
+"view.link.title" = "Open %@?";
+"view.link.mail" = "an email";
+"view.link.open" = "Open";
+"view.link.always" = "Always for this site in this project";
+"view.link.forget" = "Ask again before opening sites";
 "project.gather.files.what" = "Only the file is moved; its folder stays where it is.";
 "project.gather.left" = "Left in place: %@.";
 

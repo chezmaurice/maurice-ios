@@ -1815,6 +1815,11 @@
 "project.gather.undone" = "Tout est revenu à sa place.";
 "project.gather.elsewhere" = "Documents encore hors du dossier, par type.";
 "project.gather.folders.what" = "Déplacés d’un bloc, avec tout ce qu’ils contiennent.";
+"view.link.title" = "Ouvrir %@ ?";
+"view.link.mail" = "un message";
+"view.link.open" = "Ouvrir";
+"view.link.always" = "Toujours pour ce site dans ce projet";
+"view.link.forget" = "Redemander avant d’ouvrir un site";
 "project.gather.files.what" = "Seul le fichier est déplacé ; son dossier reste où il est.";
 "project.gather.left" = "Restés en place : %@.";
 

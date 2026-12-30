@@ -496,6 +496,7 @@ struct ProjectPage: View {
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
                         if !project.mine {
+                            forgetSites
                             Button(role: .destructive) { leaving = true } label: { Label(session.localized("project.leave"), systemImage: "rectangle.portrait.and.arrow.right") }
                         } else {
                         Button { editing = true } label: { Label(session.localized("project.edit"), systemImage: "pencil") }
@@ -504,6 +505,7 @@ struct ProjectPage: View {
                         } else {
                             Button { set(.done) } label: { Label(session.localized("project.finish"), systemImage: "checkmark") }
                         }
+                        forgetSites
                         Button(role: .destructive) { confirmDelete = true } label: { Label(session.localized("project.delete"), systemImage: "trash") }
                         }
                     } label: { Image(systemName: "ellipsis") }
@@ -550,6 +552,14 @@ struct ProjectPage: View {
             Button(session.localized("common.cancel"), role: .cancel) {}
         } message: { Text(session.localized("project.delete.message")) }
         .task { await reload() }
+    }
+
+    /// Takes back the lasting yes given to sites from this project's views.
+    @ViewBuilder
+    private var forgetSites: some View {
+        if let id = project.rawId, !ViewLinks.sites(member: session.activeUserId, project: id).isEmpty {
+            Button { ViewLinks.forget(member: session.activeUserId, project: id) } label: { Label(session.localized("view.link.forget"), systemImage: "link") }
+        }
     }
 
     @ViewBuilder

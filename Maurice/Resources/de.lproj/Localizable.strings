@@ -1815,6 +1815,11 @@
 "project.gather.undone" = "Alles ist wieder an seinem Platz.";
 "project.gather.elsewhere" = "Dokumente noch außerhalb des Ordners, nach Art.";
 "project.gather.folders.what" = "Als Ganzes verschoben, mit allem, was sie enthalten.";
+"view.link.title" = "%@ öffnen?";
+"view.link.mail" = "eine E-Mail";
+"view.link.open" = "Öffnen";
+"view.link.always" = "Für diese Website in diesem Projekt immer";
+"view.link.forget" = "Vor dem Öffnen von Websites wieder fragen";
 "project.gather.files.what" = "Nur die Datei wird verschoben; ihr Ordner bleibt, wo er ist.";
 "project.gather.left" = "Nicht verschoben: %@.";
 
