@@ -262,6 +262,8 @@ final class ChatService {
     /// A conversation to open after a household switch (from a cross-household
     /// notification tap), once that household's list has loaded.
     private var pendingOpenConversation: String?
+    /// A member's conversations are being loaded, the first one not open yet.
+    private var switching = false
     /// Server-confirmed message ids, so live WS echoes don't double-render.
     private var knownIds: Set<String> = []
     /// The in-flight turn follower, so ⏹ Stop can tear it down. nil when no
@@ -626,6 +628,9 @@ final class ChatService {
         guard let url = session.serverURL, let token else { return }
         NotificationManager.shared.requestAuthorizationOnce()
         NotificationManager.shared.onTap = { [weak self] id, tag in
+            // The tap that launched the app: it is the one to open first, not a
+            // second one opened over the first.
+            if let self, self.switching, tag == nil || tag == self.session.currentHouseholdId { self.pendingOpenConversation = id; return }
             Task { @MainActor in await self?.openFromNotification(id, household: tag) }
         }
         NotificationManager.shared.onEntryTap = { [weak self] ref, tag in
@@ -1065,6 +1070,8 @@ final class ChatService {
                 "/api/conversations/\(conversationId)",
                 token: token
             )
+            // Another was chosen while this one was on its way.
+            guard conversationId == activeConversationId else { return }
             messages = keepingUnsent(detail.messages, in: conversationId)
             notice = nil
             participants = detail.participants ?? []
@@ -2223,6 +2230,8 @@ final class ChatService {
     // MARK: - User Switch
 
     func onUserSwitch() async {
+        switching = true
+        defer { switching = false }
         socket?.disconnect()
         userSocket?.disconnect()
         userSocket = nil // reconnects for the new user via loadConversations()
@@ -2535,6 +2544,24 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         if let onEntryTap { onEntryTap(ref, tag) } else { pendingEntryTap = (ref, tag) }
     }
 
+    /// Open a project, on one of its screens or not, when the notification of an
+    /// action that ran by itself is tapped (project, screen, householdTag).
+    var onProjectTap: ((String, String?, String?) -> Void)? {
+        didSet {
+            if let onProjectTap, let (id, screen, tag) = pendingProjectTap {
+                pendingProjectTap = nil
+                onProjectTap(id, screen, tag)
+            }
+        }
+    }
+    private var pendingProjectTap: (String, String?, String?)?
+    /// One came while the app was in front: its badges may have changed.
+    var onProjectNews: ((String) -> Void)?
+
+    func openProject(_ id: String, screen: String?, household tag: String?) {
+        if let onProjectTap { onProjectTap(id, screen, tag) } else { pendingProjectTap = (id, screen, tag) }
+    }
+
     /// Open this conversation — now, or once the app is ready to.
     /// `maurice://conversations/<id>` (Carnet, a kept note's link) and a
     /// tapped notification both come through here.
@@ -2592,10 +2619,13 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         if notification.request.content.userInfo["entry"] is String {
             Task { @MainActor in AppSections.shared.entriesChanged() }
         }
+        if let project = notification.request.content.userInfo["project"] as? String {
+            Task { @MainActor in NotificationManager.shared.onProjectNews?(project) }
+        }
         completionHandler([.banner, .sound])
     }
 
-    // Tapping a notification opens the conversation, or the entry.
+    // Tapping a notification opens the conversation, the entry or the project.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
@@ -2604,10 +2634,12 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         let info = response.notification.request.content.userInfo
         let id = info["conversationId"] as? String
         let entry = info["entry"] as? String
+        let project = info["project"] as? String, screen = info["screen"] as? String
         let tag = info["householdTag"] as? String
         Task { @MainActor in
             if let id { NotificationManager.shared.open(id, household: tag) }
             else if let entry { NotificationManager.shared.openEntry(entry, household: tag) }
+            else if let project { NotificationManager.shared.openProject(project, screen: screen, household: tag) }
         }
         completionHandler()
     }

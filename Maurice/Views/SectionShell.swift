@@ -80,6 +80,7 @@ extension AppSections {
 struct SectionShell: View {
     @Environment(SessionStore.self) private var session
     @Environment(ChatService.self) private var chat
+    @Environment(ProjectsStore.self) private var projects
     @State private var sections = AppSections.shared
     @Environment(DomainsState.self) private var domains
     @Environment(BudgetStore.self) private var budget
@@ -139,6 +140,7 @@ struct SectionShell: View {
         // A conversation opened from outside (a notification, a link, a
         // shared page) is Maurice's.
         .onChange(of: chat.revealed) { sections.current = .chat }
+        .onChange(of: projects.asked) { _, now in if now != nil { sections.current = .chat } }
         .onChange(of: ShareArrivals.shared.token) { sections.current = .chat }
     }
 }

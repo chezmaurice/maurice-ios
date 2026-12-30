@@ -127,6 +127,7 @@ struct ContentView: View {
                 #if os(iOS)
                 .navigationSplitViewStyle(.balanced)
                 #endif
+                .task(id: projects.asked) { await openAskedProject() }
             }
         }
         .environment(\.mauriceTheme, theme)
@@ -141,6 +142,11 @@ struct ContentView: View {
         .modifier(ScreenGivesWay(projects: projects, gardens: gardens, chat: chat))
         .onAppear {
             gardens.onBeside = { [chat, projects] n in talked = false; projects.openScreen = nil; Task { await chat.openBeside(n) } }
+            NotificationManager.shared.onProjectTap = { [session, projects] id, screen, tag in
+                if let tag, tag != session.currentHouseholdId, session.households.contains(where: { $0.id == tag }) { session.switchHousehold(tag) }
+                projects.asked = .init(project: id, screen: screen)
+            }
+            NotificationManager.shared.onProjectNews = { [projects] id in projects.screensMayHaveChanged(in: id) }
             gardens.onDeleted = { [chat] n in
                 if chat.besideNote?.id == n.id { Task { await chat.closeBeside() } }
                 Task { await chat.refreshAboutNote() }
@@ -291,6 +297,30 @@ struct ContentView: View {
                 .environment(store)
                 .environment(\.mauriceTheme, theme)
         }
+    }
+
+    /// A notification's project, in the side column, and its screen when it has
+    /// one. Another household is loaded first: this view goes, and comes back.
+    private func openAskedProject() async {
+        guard let asked = projects.asked else { return }
+        try? await Task.sleep(for: .seconds(0.3))
+        guard !Task.isCancelled else { return }
+        await projects.load(for: "\(session.currentHouseholdId ?? "")/\(session.activeUserId ?? "")")
+        let title: String? = if let screen = asked.screen { await projects.title(of: screen, in: asked.project) } else { nil }
+        guard !Task.isCancelled else { return }
+        projects.page = nil; projects.showList = false
+        if projects.project(asked.project) != nil {
+            gardens.openNote = nil
+            gardens.column = .project(asked.project)
+            // Taken down first: the one already there shows what it was.
+            projects.openScreen = nil
+            if let screen = asked.screen, let title {
+                try? await Task.sleep(for: .seconds(0.05))
+                projects.openScreen = .init(project: asked.project, slug: screen, title: title)
+                preferredColumn = .detail
+            } else { preferredColumn = .sidebar }
+        }
+        projects.asked = nil
     }
 
     private func showChat() {

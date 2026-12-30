@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 import CoreText
 #if canImport(UIKit)
 import UIKit
@@ -180,6 +181,11 @@ private func apnsHex(_ data: Data) -> String {
 
 #if os(iOS)
 final class AppDelegate: NSObject, UIApplicationDelegate {
+    // Before the launch is over: later, the tap that launched the app is lost.
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = NotificationManager.shared
+        return true
+    }
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         let hex = apnsHex(deviceToken)
         Task { @MainActor in NotificationManager.shared.setDeviceToken(hex) }
@@ -215,6 +221,10 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
 }
 #elseif os(macOS)
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    // Before the launch is over: later, the tap that launched the app is lost.
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        UNUserNotificationCenter.current().delegate = NotificationManager.shared
+    }
     func application(_ application: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         let hex = apnsHex(deviceToken)
         Task { @MainActor in NotificationManager.shared.setDeviceToken(hex) }

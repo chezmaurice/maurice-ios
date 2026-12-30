@@ -155,6 +155,22 @@ struct ProjectAction: Decodable, Equatable, Identifiable {
     var waits: Bool { approved != "yes" }
 }
 
+/// When an action runs by itself. `at` is the household's hour.
+struct ProjectSchedule: Decodable, Equatable, Identifiable {
+    struct Plan: Codable, Equatable {
+        enum Every: String, Codable, CaseIterable { case day, week, month }
+        var every: Every
+        /// Of the week, 1 being Monday; or one day of the month, 31 its last.
+        var days: [Int]
+        var at: String
+    }
+    let action: String
+    /// What its owner chose, kept while it is off; and what its author suggests.
+    let plan: Plan?; let on: Bool; let suggested: Plan?
+    let next_at: String?; let last_at: String?; let last_ok: Bool?; let last_said: String
+    var id: String { action }
+}
+
 /// A page the project shows by itself: one of its actions says it is one.
 struct ProjectScreen: Decodable, Equatable, Identifiable {
     let slug: String; let title: String; let badges: [ScreenBadge]
@@ -184,6 +200,10 @@ final class ProjectsStore {
     var showList = false
     var page: Project?
     var draft: Project?
+
+    /// Asked for by a notification: opened once the app shows its household.
+    struct Asked: Equatable { let project: String; let screen: String?; var id = UUID() }
+    var asked: Asked?
 
     // MARK: Screens
 
@@ -227,6 +247,9 @@ final class ProjectsStore {
         guard let a, member == session.activeUserId else { return nil }
         if screens[project] != a.screens { screens[project] = a.screens }
         return a.screens
+    }
+    func title(of screen: String, in project: String) async -> String? {
+        await listScreens(of: project)?.first { $0.slug == screen }?.title
     }
     func open(_ s: OpenScreen) async -> ScreenAnswer? {
         let a = await run(s.project, s.slug)
@@ -316,6 +339,26 @@ final class ProjectsStore {
         let (status, json) = await request("GET", "/api/projects/\(id)/actions")
         guard (200..<300).contains(status), let json, let d = try? JSONSerialization.data(withJSONObject: json) else { return nil }
         return try? JSONDecoder().decode(Answer.self, from: d).actions
+    }
+
+    /// Of the published actions that can run by themselves; none for a server
+    /// that runs none so, nor to someone else than the owner.
+    func schedules(of id: String) async -> [ProjectSchedule] {
+        struct Answer: Decodable { let schedules: [ProjectSchedule] }
+        let a: Answer? = await read("/api/projects/\(id)/schedules")
+        return a?.schedules ?? []
+    }
+    func setSchedule(_ plan: ProjectSchedule.Plan, on: Bool, action: String, of id: String) async -> ProjectSchedule? {
+        await schedule(request("PUT", "/api/projects/\(id)/schedules/\(action)", body: ["every": plan.every.rawValue, "days": plan.days, "at": plan.at, "on": on]))
+    }
+    func runNow(_ action: String, of id: String) async -> ProjectSchedule? {
+        let s = await schedule(request("POST", "/api/projects/\(id)/schedules/\(action)/run"))
+        screensMayHaveChanged(in: id)
+        return s
+    }
+    private func schedule(_ answer: (Int, Any?)) -> ProjectSchedule? {
+        guard (200..<300).contains(answer.0), let json = answer.1, let d = try? JSONSerialization.data(withJSONObject: json) else { return nil }
+        return try? JSONDecoder().decode(ProjectSchedule.self, from: d)
     }
 
     /// Nil for a server whose projects have no versions.

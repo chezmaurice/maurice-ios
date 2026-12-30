@@ -482,6 +482,8 @@ struct ProjectPage: View {
     @State private var titles: [String: String] = [:]
     @State private var taught: [ProjectAction] = []
     @State private var reading: ProjectAction?
+    @State private var schedules: [ProjectSchedule] = []
+    @State private var timing: ProjectAction?
     @State private var version: ProjectVersion?
     @State private var note = ""
     @State private var approving = false
@@ -614,6 +616,11 @@ struct ProjectPage: View {
         } message: { g in Text(g.settling ? session.localized("project.gone.together", g.together ?? 0) : session.localized("project.gone.message")) }
         .sheet(item: $reading) { a in
             ProjectActionSheet(action: a).environment(\.mauriceTheme, theme)
+        }
+        .sheet(item: $timing, onDismiss: { Task { if let id = project.rawId { schedules = await store.schedules(of: id) } } }) { a in
+            if let id = project.rawId, let s = schedules.first(where: { $0.action == a.id }) {
+                ProjectScheduleSheet(project: id, action: a, schedule: s, accent: accent).environment(\.mauriceTheme, theme)
+            }
         }
         .alert(session.localized("project.delete.title"), isPresented: $confirmDelete) {
             Button(session.localized("project.delete"), role: .destructive) {
@@ -869,7 +876,7 @@ struct ProjectPage: View {
         }
     }
 
-    private func taughtRow(_ a: ProjectAction) -> some View {
+    @ViewBuilder private func taughtRow(_ a: ProjectAction) -> some View {
         Button { reading = a } label: {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Image(systemName: a.waits ? "exclamationmark.circle" : "checkmark.circle")
@@ -890,6 +897,25 @@ struct ProjectPage: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+        if let s = schedules.first(where: { $0.action == a.id }) { whenRow(a, s) }
+    }
+
+    /// Under the action: when it runs by itself, or the way to have it do so.
+    private func whenRow(_ a: ProjectAction, _ s: ProjectSchedule) -> some View {
+        Button { timing = a } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: s.on ? "clock.fill" : "clock")
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(s.on ? s.plan.map { session.words($0) } ?? "" : session.localized("project.when.set"))
+                    if s.on, s.last_ok == false { Text(session.localized("project.when.failed")).foregroundStyle(.red) }
+                }
+                .multilineTextAlignment(.leading)
+            }
+            .font(.scaled(size: 13)).foregroundStyle(accent.legible(onDark: theme.isDark))
+            .padding(.leading, 28).padding(.bottom, 6).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(a.name), " + (s.on ? s.plan.map { session.words($0) } ?? "" : session.localized("project.when.set")))
     }
 
     private func link(_ key: String, icon: String, action: @escaping () -> Void) -> some View {
@@ -952,6 +978,7 @@ struct ProjectPage: View {
         conversations = await store.conversations(of: id) ?? conversations ?? []
         if let known = await known { taught = known }
         version = await store.version(of: id)
+        schedules = project.mine ? await store.schedules(of: id) : []
         await store.load()
         refresh()
         await nameSources()
@@ -1262,6 +1289,183 @@ private struct ProjectActionSheet: View {
         #if os(macOS)
         .frame(minWidth: 460, idealWidth: 560, minHeight: 460, idealHeight: 640)
         #endif
+    }
+}
+
+// MARK: - When an action runs by itself
+
+private extension SessionStore {
+    var locale: Locale { Locale(identifier: localeIdentifier ?? Locale.preferredLanguages.first ?? "en") }
+    /// Monday first.
+    func weekdays(_ names: KeyPath<Calendar, [String]>) -> [String] {
+        var c = Calendar(identifier: .gregorian); c.locale = locale
+        let all = c[keyPath: names]
+        return Array(all[1...]) + [all[0]]
+    }
+    func words(_ p: ProjectSchedule.Plan) -> String {
+        switch p.every {
+        case .day: return localized("project.when.day", p.at)
+        case .week:
+            let names = weekdays(\.shortStandaloneWeekdaySymbols)
+            return localized("project.when.week", p.days.compactMap { names.indices.contains($0 - 1) ? names[$0 - 1] : nil }.joined(separator: ", "), p.at)
+        case .month:
+            let d = p.days.first ?? 1
+            return d == 31 ? localized("project.when.month_last", p.at) : localized("project.when.month", d, p.at)
+        }
+    }
+}
+
+/// The hours of one action, how it went last, and a way to run it at once.
+private struct ProjectScheduleSheet: View {
+    @Environment(ProjectsStore.self) private var store
+    @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
+    @Environment(\.dismiss) private var dismiss
+    let project: String
+    let action: ProjectAction
+    let accent: Color
+
+    @State private var state: ProjectSchedule
+    @State private var on: Bool
+    @State private var every: ProjectSchedule.Plan.Every
+    @State private var weekdays: Set<Int>
+    @State private var monthday: Int
+    @State private var time: Date
+    @State private var busy = false
+    @State private var running = false
+    @State private var failed = false
+
+    init(project: String, action: ProjectAction, schedule: ProjectSchedule, accent: Color) {
+        self.project = project; self.action = action; self.accent = accent
+        let p = schedule.plan ?? schedule.suggested ?? .init(every: .week, days: [1], at: "08:00")
+        _state = State(initialValue: schedule)
+        // Whoever comes here for the first time comes to turn it on.
+        _on = State(initialValue: schedule.on || schedule.plan == nil)
+        _every = State(initialValue: p.every)
+        _weekdays = State(initialValue: p.every == .week ? Set(p.days) : [1])
+        _monthday = State(initialValue: p.every == .month ? p.days.first ?? 1 : 1)
+        let t = p.at.split(separator: ":").compactMap { Int($0) }
+        // Any day will do, but one whose clocks do not change.
+        _time = State(initialValue: Calendar.current.date(from: DateComponents(year: 2026, month: 1, day: 15, hour: t.first ?? 8, minute: t.last ?? 0)) ?? Date())
+    }
+
+    private var plan: ProjectSchedule.Plan {
+        let c = Calendar.current.dateComponents([.hour, .minute], from: time)
+        return .init(every: every, days: every == .week ? weekdays.sorted() : every == .month ? [monthday] : [], at: String(format: "%02d:%02d", c.hour ?? 8, c.minute ?? 0))
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    Text(action.name).font(.scaled(size: 24, design: .serif)).foregroundStyle(theme.ink)
+                    Toggle(isOn: $on) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(session.localized("project.when.on")).font(.scaled(size: 15)).foregroundStyle(theme.ink)
+                            Text(session.localized("project.when.hint")).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft)
+                        }
+                    }
+                    .tint(accent)
+                    if on { hours }
+                    if let s = state.suggested, s != plan { Text(session.localized("project.when.suggested", session.words(s))).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft) }
+                    if failed { Text(session.localized("project.failed")).font(.scaled(size: 13)).foregroundStyle(.red) }
+                    Rectangle().fill(theme.ruleHard).frame(height: 0.5)
+                    passages
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(18)
+            }
+            .background(theme.surface)
+            .navigationTitle(session.localized("project.when"))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(session.localized("common.cancel")) { dismiss() }.tint(theme.ink) }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(session.localized("common.save")) { save() }.tint(theme.ink).disabled(busy || (on && every == .week && weekdays.isEmpty))
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 420, idealWidth: 460, minHeight: 420, idealHeight: 520)
+        #endif
+    }
+
+    @ViewBuilder private var hours: some View {
+        Picker(session.localized("project.when"), selection: $every) {
+            ForEach(ProjectSchedule.Plan.Every.allCases, id: \.self) { Text(session.localized("project.when.every.\($0.rawValue)")).tag($0) }
+        }
+        .pickerStyle(.segmented).labelsHidden()
+        if every == .week {
+            let short = session.weekdays(\.veryShortStandaloneWeekdaySymbols), full = session.weekdays(\.standaloneWeekdaySymbols)
+            HStack(spacing: 6) {
+                ForEach(1...7, id: \.self) { d in
+                    let chosen = weekdays.contains(d)
+                    Button { if chosen { weekdays.remove(d) } else { weekdays.insert(d) } } label: {
+                        Text(short[d - 1].uppercased()).font(.scaled(size: 14, weight: .semibold))
+                            .foregroundStyle(chosen ? .white : theme.ink)
+                            .frame(maxWidth: 40).frame(height: 40)
+                            .background(Circle().fill(chosen ? accent : theme.ink.opacity(0.07)))
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(full[d - 1]).accessibilityAddTraits(chosen ? .isSelected : [])
+                }
+            }
+        }
+        if every == .month {
+            row("project.when.on_day") {
+                Picker(session.localized("project.when.on_day"), selection: $monthday) {
+                    ForEach(1...31, id: \.self) { Text($0 == 31 ? session.localized("project.when.last_day") : "\($0)").tag($0) }
+                }
+                .labelsHidden().fixedSize().tint(theme.ink)
+            }
+            if monthday == 29 || monthday == 30 { Text(session.localized("project.when.short")).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft) }
+        }
+        row("project.when.at") {
+            DatePicker(session.localized("project.when.at"), selection: $time, displayedComponents: .hourAndMinute)
+                .labelsHidden().environment(\.locale, session.locale)
+        }
+    }
+
+    private func row<Content: View>(_ key: String, @ViewBuilder _ content: () -> Content) -> some View {
+        HStack { Text(session.localized(key)).font(.scaled(size: 15)).foregroundStyle(theme.ink); Spacer(minLength: 8); content() }
+    }
+
+    @ViewBuilder private var passages: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if state.on, let next = date(state.next_at) { Text(session.localized("project.when.next", next)).font(.scaled(size: 14)).foregroundStyle(theme.ink) }
+            if let last = date(state.last_at) {
+                Text(session.localized("project.when.last", last)).font(.scaled(size: 14)).foregroundStyle(theme.ink)
+                if state.last_ok == false { Text(session.localized("project.when.failed")).font(.scaled(size: 13)).foregroundStyle(.red) }
+                if !state.last_said.isEmpty { Text(state.last_said).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft).textSelection(.enabled) }
+            }
+            Button { run() } label: {
+                HStack(spacing: 8) {
+                    if running { ProgressView().controlSize(.small) } else { Image(systemName: "play") }
+                    Text(session.localized("project.when.now"))
+                }
+                .font(.scaled(size: 14)).foregroundStyle(accent.legible(onDark: theme.isDark)).padding(.vertical, 5).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).disabled(running)
+        }
+    }
+
+    private func date(_ s: String?) -> String? {
+        s.flatMap(parseServerDate)?.formatted(Date.FormatStyle(locale: session.locale).weekday(.abbreviated).day().month(.abbreviated).hour().minute())
+    }
+    private func run() {
+        running = true; failed = false
+        Task { if let s = await store.runNow(action.id, of: project) { state = s } else { failed = true }; running = false }
+    }
+    private func save() {
+        busy = true; failed = false
+        Task {
+            if await store.setSchedule(plan, on: on, action: action.id, of: project) != nil { dismiss() } else { failed = true }
+            busy = false
+        }
     }
 }
 
