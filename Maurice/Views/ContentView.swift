@@ -92,7 +92,7 @@ struct ContentView: View {
             } else {
                 NavigationSplitView(columnVisibility: $columnVisibility,
                                     preferredCompactColumn: $preferredColumn) {
-                    SidebarView(onActivateConversation: { preferredColumn = .detail })
+                    SidebarView(onActivateConversation: showChat)
                         #if os(iOS)
                         // Ours heads the main pane (SidebarToggle): the
                         // system's sat against the themes button.
@@ -104,7 +104,10 @@ struct ContentView: View {
                 } detail: {
                     // A note may fill the main pane; everything else is the chat.
                     Group {
-                        if let n = gardens.openNote {
+                        if let s = projects.openScreen {
+                            ScreenPage(screen: s, onOpenSidebar: { preferredColumn = .sidebar }, onToggleSidebar: toggleSidebar)
+                                .id(s.id)
+                        } else if let n = gardens.openNote {
                             NotePageView(note: n, onOpenSidebar: { preferredColumn = .sidebar }, onToggleSidebar: toggleSidebar)
                                 .id(n.id)
                         } else {
@@ -135,8 +138,9 @@ struct ContentView: View {
             if code != nil, session.isPaired { showSignupLink = true }
         }
         .modifier(NoteDeletion(gardens: gardens))
+        .modifier(ScreenGivesWay(projects: projects, gardens: gardens, chat: chat))
         .onAppear {
-            gardens.onBeside = { [chat] n in talked = false; Task { await chat.openBeside(n) } }
+            gardens.onBeside = { [chat, projects] n in talked = false; projects.openScreen = nil; Task { await chat.openBeside(n) } }
             gardens.onDeleted = { [chat] n in
                 if chat.besideNote?.id == n.id { Task { await chat.closeBeside() } }
                 Task { await chat.refreshAboutNote() }
@@ -186,17 +190,17 @@ struct ContentView: View {
         // palette under a dark window, and their "Done" — ink on the system's
         // dark sheet chrome — could not be seen on the Mac.
         .sheet(isPresented: listBinding) {
-            DomainsListSheet(onOpen: { preferredColumn = .detail })
+            DomainsListSheet(onOpen: showChat)
                 .environment(\.mauriceTheme, theme)
         }
         .sheet(item: Bindable(gardens).writingIn) { g in
             NewNoteSheet(garden: g, project: projects.project(gardens.writingFor)).environment(session).environment(gardens).environment(projects).environment(\.mauriceTheme, theme)
         }
         .sheet(isPresented: Bindable(projects).showList) {
-            ProjectsListSheet(onOpen: { preferredColumn = .detail }).environment(\.mauriceTheme, theme)
+            ProjectsListSheet(onOpen: showChat).environment(\.mauriceTheme, theme)
         }
         .sheet(item: Bindable(projects).page) { p in
-            ProjectSheet(project: p, onOpen: { preferredColumn = .detail }).environment(\.mauriceTheme, theme)
+            ProjectSheet(project: p, onOpen: showChat).environment(\.mauriceTheme, theme)
         }
         .sheet(item: Bindable(projects).draft) { p in
             ProjectEditor(draft: p, session: session) { saved in
@@ -207,7 +211,7 @@ struct ContentView: View {
         }
         .sheet(isPresented: briefBinding) {
             if let domain = domains.briefFor {
-                DomainBriefSheet(maurice: domain, onOpen: { preferredColumn = .detail })
+                DomainBriefSheet(maurice: domain, onOpen: showChat)
                     .environment(\.mauriceTheme, theme)
             }
         }
@@ -244,7 +248,7 @@ struct ContentView: View {
         // note's link, a notification: the chat comes forward, as for a share.
         .onChange(of: chat.revealed) {
             gardens.openNote = nil
-            preferredColumn = .detail
+            showChat()
         }
         // The budget ring: read for whoever is signed in, and again after every
         // turn, which is what spends it — crossing 20, 10 or 5 % raises a toast.
@@ -289,6 +293,11 @@ struct ContentView: View {
         }
     }
 
+    private func showChat() {
+        projects.openScreen = nil
+        preferredColumn = .detail
+    }
+
     private var budgetSettingsBinding: Binding<Bool> {
         Binding(get: { budget.showSettings }, set: { budget.showSettings = $0 })
     }
@@ -300,7 +309,7 @@ struct ContentView: View {
         #if os(iOS)
         guard ShareInbox.hasPending else { return }
         gardens.openNote = nil
-        preferredColumn = .detail
+        showChat()
         #endif
     }
 
@@ -416,3 +425,15 @@ struct SidebarToggle: View {
     }
 }
 #endif
+
+/// A project's screen gives way to whatever is opened after it.
+private struct ScreenGivesWay: ViewModifier {
+    let projects: ProjectsStore
+    let gardens: GardensStore
+    let chat: ChatService
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: gardens.openNote?.id) { _, now in if now != nil { projects.openScreen = nil } }
+            .onChange(of: chat.activeConversationId) { projects.openScreen = nil }
+    }
+}

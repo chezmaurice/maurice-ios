@@ -1728,6 +1728,8 @@
 "project.sidebar.page" = "Fontes e definições";
 "project.sidebar.more" = "Mostrar mais";
 "project.sidebar.empty" = "Ainda sem conversas";
+"project.screen.reload" = "Atualizar";
+"project.screen.failed" = "Não foi possível abrir este ecrã.";
 "project.teach" = "O que o Maurice sabe fazer aqui";
 "project.teach.new" = "Nova";
 "project.teach.changed" = "Alterada";

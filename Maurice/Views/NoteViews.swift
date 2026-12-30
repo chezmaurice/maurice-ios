@@ -415,7 +415,7 @@ struct NotePageView: View {
 
 /// The system's bar: the pane's, or the part of the window's above the column
 /// the note stands in.
-private struct PageBar<Leading: View, Trailing: View>: ViewModifier {
+struct PageBar<Leading: View, Trailing: View>: ViewModifier {
     let on: Bool
     /// In the column beside the conversation, whose left has no place of its
     /// own in the window's bar: what leads goes with the rest.

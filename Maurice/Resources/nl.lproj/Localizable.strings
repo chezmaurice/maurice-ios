@@ -1728,6 +1728,8 @@
 "project.sidebar.page" = "Bronnen en instellingen";
 "project.sidebar.more" = "Meer tonen";
 "project.sidebar.empty" = "Nog geen gesprek";
+"project.screen.reload" = "Vernieuwen";
+"project.screen.failed" = "Dit scherm kon niet worden geopend.";
 "project.teach" = "Wat Maurice hier heeft geleerd";
 "project.teach.new" = "Nieuw";
 "project.teach.changed" = "Gewijzigd";

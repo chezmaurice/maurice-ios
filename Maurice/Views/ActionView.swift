@@ -10,39 +10,58 @@ import WebKit
 // for a document the app fetches itself, and the actions of its own project.
 
 struct ActionCard: View {
-    @Environment(SessionStore.self) private var session
     @Environment(\.mauriceTheme) private var theme
-    @Environment(\.self) private var environment
     let data: JSONValue
 
     @State private var height: CGFloat = 0
+
+    /// Kept for the session: scrolling back to an answer does not make it jump.
+    @MainActor private static var heights: [Int: CGFloat] = [:]
+
+    var body: some View {
+        let result = data["result"] ?? .null, key = result.json.hashValue, known = height > 0 ? height : Self.heights[key] ?? 0
+        ActionFrame(html: data.string("view"), result: result, project: URL(string: data.string("resourceUri"))?.host() ?? "",
+                    resized: { height = $0; Self.heights[key] = $0 })
+            .frame(height: max(known, 44))
+            .overlay { if known == 0 { ProgressView().controlSize(.small) } }
+            .padding(12)
+            .frame(maxWidth: 760, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(theme.surface))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(theme.rule, lineWidth: 0.5))
+    }
+}
+
+/// A view and what it may ask of the app, whatever shows it: an answer, at the
+/// view's own height, or a screen of the project, which has the whole pane and
+/// scrolls in it.
+struct ActionFrame: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
+    @Environment(\.self) private var environment
+    let html: String
+    let result: JSONValue
+    let project: String
+    var full = false
+    /// Counts what is given to the same view again.
+    var turn = 0
+    var resized: (CGFloat) -> Void = { _ in }
+    /// The view ran an action: what the project keeps may have changed.
+    var ran: () -> Void = {}
+
     @State private var opening = false
     @State private var gone = false
     @State private var notShown = false
     @State private var preview: URL?
 
-    /// Kept for the session: scrolling back to an answer does not make it jump.
-    @MainActor private static var heights: [Int: CGFloat] = [:]
-    private var result: JSONValue { data["result"] ?? .null }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            let key = result.json.hashValue, known = height > 0 ? height : Self.heights[key] ?? 0
-            ActionPage(html: data.string("view"), result: result, context: context, resized: { height = $0; Self.heights[key] = $0 }, open: open, run: run, library: library)
-                .frame(height: max(known, 44))
-                .overlay { if known == 0 { ProgressView().controlSize(.small) } }
-        }
-        .padding(12)
-        .frame(maxWidth: 760, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(theme.surface))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(theme.rule, lineWidth: 0.5))
-        .overlay { if opening { ProgressView().padding(18).background(RoundedRectangle(cornerRadius: 12).fill(theme.surfaceAlt)) } }
-        .quickLookPreview($preview)
-        .onChange(of: preview) { was, now in
-            if now == nil, let was { try? FileManager.default.removeItem(at: was.deletingLastPathComponent()) }
-        }
-        .alert(session.localized("library.gone"), isPresented: $gone) { Button("OK") {} }
-        .alert(session.localized("chat.activity.action.not_shown"), isPresented: $notShown) { Button("OK") {} }
+        ActionPage(html: html, result: result, context: context, full: full, turn: turn, resized: resized, open: open, run: run, library: library)
+            .overlay { if opening { ProgressView().padding(18).background(RoundedRectangle(cornerRadius: 12).fill(theme.surfaceAlt)) } }
+            .quickLookPreview($preview)
+            .onChange(of: preview) { was, now in
+                if now == nil, let was { try? FileManager.default.removeItem(at: was.deletingLastPathComponent()) }
+            }
+            .alert(session.localized("library.gone"), isPresented: $gone) { Button("OK") {} }
+            .alert(session.localized("chat.activity.action.not_shown"), isPresented: $notShown) { Button("OK") {} }
     }
 
     /// The host context of the protocol: the theme's colours, under its names.
@@ -55,10 +74,10 @@ struct ActionCard: View {
         return [
             "theme": theme.isDark ? "dark" : "light",
             "locale": session.resolvedLocale.identifier.replacingOccurrences(of: "_", with: "-"),
-            "displayMode": "inline", "availableDisplayModes": ["inline"],
+            "displayMode": full ? "fullscreen" : "inline", "availableDisplayModes": [full ? "fullscreen" : "inline"],
             "platform": Self.platform,
             "styles": ["variables": [
-                "--color-background-primary": css(theme.surface), "--color-background-secondary": css(theme.surfaceAlt),
+                "--color-background-primary": css(full ? theme.bg : theme.surface), "--color-background-secondary": css(theme.surfaceAlt),
                 "--color-text-primary": css(theme.ink), "--color-text-secondary": css(theme.inkSoft),
                 "--color-border-primary": css(theme.rule), "--color-text-info": css(link),
                 "--color-text-success": css(Color(hex: "1a7f45").legible(onDark: theme.isDark)),
@@ -73,9 +92,10 @@ struct ActionCard: View {
     private static let platform = "mobile"
     #endif
 
-    /// An action of the project this answer comes from, and of no other.
+    /// An action of the project the view comes from, and of no other.
     private func run(_ slug: String, _ input: [String: Any]) async throws -> [String: Any] {
-        guard let url = session.serverURL, let project = URL(string: data.string("resourceUri"))?.host(), UUID(uuidString: project) != nil else { throw APIError.requestFailed }
+        guard let url = session.serverURL, UUID(uuidString: project) != nil else { throw APIError.requestFailed }
+        defer { ran() }
         return try await APIClient(baseURL: url).postJSON("/api/projects/\(project)/actions/\(slug)", ["input": input], token: session.tokenForActiveUser, timeout: 120)
     }
 
@@ -123,6 +143,8 @@ private struct ActionPage {
     let html: String
     let result: JSONValue
     let context: [String: Any]
+    let full: Bool
+    let turn: Int
     let resized: (CGFloat) -> Void
     let open: (String) async -> Bool
     let run: (String, [String: Any]) async throws -> [String: Any]
@@ -168,8 +190,11 @@ private struct ActionPage {
     """
 
     #if os(macOS)
-    /// The conversation scrolls, not the card.
-    final class Web: WKWebView { override func scrollWheel(with event: NSEvent) { nextResponder?.scrollWheel(with: event) } }
+    /// The conversation scrolls, not the card; a screen scrolls by itself.
+    final class Web: WKWebView {
+        var full = false
+        override func scrollWheel(with event: NSEvent) { if full { super.scrollWheel(with: event) } else { nextResponder?.scrollWheel(with: event) } }
+    }
     #else
     typealias Web = WKWebView
     #endif
@@ -189,6 +214,7 @@ private struct ActionPage {
         v.scrollView.contentInsetAdjustmentBehavior = .never
         #else
         v.setValue(false, forKey: "drawsBackground")
+        v.full = full
         #endif
         c.web = v
         return v
@@ -205,7 +231,11 @@ private struct ActionPage {
         c.context = context
         if c.html != html {
             c.html = html
+            c.turn = turn
             c.start()
+        } else if c.turn != turn {
+            c.turn = turn
+            c.resultChanged()
         } else if !was.isEqual(to: context) {
             c.contextChanged()
         }
@@ -215,6 +245,7 @@ private struct ActionPage {
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         weak var web: WKWebView?
         var html: String?
+        var turn = 0
         var result: JSONValue = .null
         var context: [String: Any] = [:]
         var resized: (CGFloat) -> Void = { _ in }
@@ -244,6 +275,8 @@ private struct ActionPage {
             web?.callAsyncJavaScript("scheme(dark)", arguments: ["dark": dark], in: nil, in: .page)
             if ready { send(["method": "ui/notifications/host-context-changed", "params": context]) }
         }
+
+        func resultChanged() { if ready { send(["method": "ui/notifications/tool-result", "params": result.foundation]) } }
 
         /// The shell once, and the text given to its frame; nothing else, ever.
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
@@ -352,3 +385,114 @@ extension ActionPage: UIViewRepresentable {
     static func dismantleUIView(_ v: WKWebView, coordinator: Coordinator) { v.configuration.userContentController.removeAllScriptMessageHandlers() }
 }
 #endif
+
+// MARK: - A project's screen
+
+/// What a project shows by itself, without a question asked (30 December 2026):
+/// one of its actions, run as the screen opens, whose view has the main pane.
+struct ScreenPage: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(ProjectsStore.self) private var projects
+    @Environment(\.mauriceTheme) private var theme
+    let screen: ProjectsStore.OpenScreen
+    var onOpenSidebar: () -> Void = {}
+    var onToggleSidebar: () -> Void = {}
+
+    @State private var shown: ProjectsStore.ScreenAnswer?
+    @State private var turn = 0
+    @State private var loading = false
+    @State private var failure: String?
+
+    private var badges: [ScreenBadge] { projects.screens[screen.project]?.first { $0.slug == screen.slug }?.badges ?? [] }
+    private var barInWindow: Bool {
+        #if os(macOS)
+        true
+        #else
+        Platform.isPad
+        #endif
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if !barInWindow {
+                HStack(spacing: 10) { leading; Spacer(minLength: 8); trailing }.padding(.horizontal, 14).frame(minHeight: 56)
+            }
+            if let failure {
+                VStack(spacing: 14) {
+                    Text(session.localized("project.screen.failed")).font(.scaled(size: 16, weight: .semibold)).foregroundStyle(theme.ink)
+                    if !failure.isEmpty { Text(failure).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft).textSelection(.enabled) }
+                    Button(session.localized("project.screen.reload")) { load() }.disabled(loading)
+                }
+                .multilineTextAlignment(.center).padding(28)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let shown {
+                ActionFrame(html: shown.view, result: shown.result, project: screen.project, full: true, turn: turn, ran: { projects.screensMayHaveChanged(in: screen.project) })
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .background(theme.bg)
+        .modifier(PageBar(on: barInWindow, column: false, leading: { leading }, trailing: { trailing }))
+        // Not `.task`, as for a note: a phone takes the pane down while it slides in.
+        .onAppear { if shown == nil { load() } }
+    }
+
+    private var leading: some View {
+        HStack(spacing: 8) {
+            #if os(iOS)
+            if Platform.isPad { SidebarToggle(action: onToggleSidebar) } else {
+                Button(action: onOpenSidebar) { Image(systemName: "chevron.left").font(.scaled(size: 15, weight: .medium)).foregroundStyle(theme.ink).frame(width: 38, height: 38).contentShape(Circle()) }
+                    .buttonStyle(.plain).accessibilityLabel(session.localized("note.back"))
+            }
+            #endif
+            Text(shown?.title ?? screen.title).font(.scaled(size: 17, weight: .semibold)).foregroundStyle(theme.ink).lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+            ScreenBadges(badges: badges)
+        }
+        .padding(.leading, barInWindow ? 4 : 0)
+    }
+
+    private var trailing: some View {
+        Button(action: load) {
+            Image(systemName: "arrow.clockwise").font(.scaled(size: 14, weight: .medium)).foregroundStyle(theme.ink)
+                .opacity(loading ? 0 : 1).overlay { if loading { ProgressView().controlSize(.small) } }
+                .frame(width: 38, height: 38).contentShape(Circle())
+        }
+        .buttonStyle(.plain).disabled(loading)
+        .help(session.localized("project.screen.reload")).accessibilityLabel(session.localized("project.screen.reload"))
+    }
+
+    private func load() {
+        guard !loading else { return }
+        loading = true
+        Task {
+            let answer = await projects.open(screen)
+            loading = false
+            guard let answer else { failure = ""; return }
+            if answer.result["isError"]?.isTrue == true { failure = answer.words; return }
+            failure = nil
+            shown = answer
+            turn += 1
+        }
+    }
+}
+
+/// Beside a screen's title, in the column and in its bar.
+struct ScreenBadges: View {
+    @Environment(\.mauriceTheme) private var theme
+    let badges: [ScreenBadge]
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(Array(badges.enumerated()), id: \.offset) { _, b in
+                let ink = b.tone == "good" ? Color(hex: "1a7f45").legible(onDark: theme.isDark) : b.tone == "warn" ? Color(hex: "a65f00").legible(onDark: theme.isDark) : b.tone == "bad" ? Color(hex: "b3382c").legible(onDark: theme.isDark) : theme.inkSoft
+                Text(b.text).font(.scaled(size: 11, weight: .semibold)).monospacedDigit().foregroundStyle(ink).lineLimit(1)
+                    .padding(.horizontal, 6).padding(.vertical, 1.5)
+                    .background(ink.opacity(0.13), in: Capsule())
+            }
+        }
+        .fixedSize()
+    }
+}
+
+private extension JSONValue { var isTrue: Bool { if case .bool(true) = self { true } else { false } } }

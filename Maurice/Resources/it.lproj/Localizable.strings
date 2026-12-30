@@ -1727,6 +1727,8 @@
 "project.sidebar.page" = "Fonti e impostazioni";
 "project.sidebar.more" = "Mostra altro";
 "project.sidebar.empty" = "Ancora nessuna conversazione";
+"project.screen.reload" = "Aggiorna";
+"project.screen.failed" = "Impossibile aprire questa schermata.";
 "project.teach" = "Che cosa Maurice sa fare qui";
 "project.teach.new" = "Nuova";
 "project.teach.changed" = "Modificata";

@@ -155,6 +155,7 @@ private struct ProjectSidebarRow: View {
     let onToggle: () -> Void
     let onOpen: () -> Void
 
+    @Environment(\.scenePhase) private var scenePhase
     @State private var listed: [ProjectConversation]?
     @State private var shown = Self.first
     @State private var busy = false
@@ -196,6 +197,12 @@ private struct ProjectSidebarRow: View {
             guard open, let id = project.rawId else { return }
             if let now = await store.conversations(of: id) { listed = now }
         }
+        // After each answer, which may have changed what the project keeps, and
+        // once its page is closed or the app comes back: a screen may be new.
+        .task(id: "\(open)/\(chat.isStreaming)/\(store.page == nil)/\(scenePhase == .active)") {
+            guard open, !chat.isStreaming, store.page == nil, scenePhase == .active, let id = project.rawId else { return }
+            await store.loadScreens(of: id)
+        }
         .onChange(of: open) { if !open { shown = Self.first } }
     }
 
@@ -207,12 +214,21 @@ private struct ProjectSidebarRow: View {
                 withAnimation(.easeOut(duration: 0.22)) { gardens.column = .project(id) }
             }
         }
+        if let id = project.rawId {
+            ForEach(store.screens[id] ?? []) { s in
+                ScreenLinkRow(screen: s, here: store.openScreen?.project == id && store.openScreen?.slug == s.slug) {
+                    gardens.openNote = nil
+                    onOpen()
+                    store.openScreen = .init(project: id, slug: s.slug, title: s.title)
+                }
+            }
+        }
         if all.isEmpty, listed != nil {
             Text(session.localized("project.sidebar.empty")).font(.scaled(size: SidebarMetrics.child)).foregroundStyle(theme.inkMute)
                 .frame(maxWidth: .infinity, minHeight: TypeScale.scaled(SidebarMetrics.childHeight), alignment: .leading).padding(.horizontal, 10)
         }
         ForEach(all.prefix(shown)) { c in
-            let here = c.id == chat.activeConversationId && gardens.openNote == nil
+            let here = c.id == chat.activeConversationId && gardens.openNote == nil && store.openScreen == nil
             SidebarChildRow(text: c.title ?? session.localized("chat.new_conversation"), ink: here || chat.unread.contains(c.id) ? theme.ink : theme.inkSoft, bold: chat.unread.contains(c.id), here: here) {
                 gardens.openNote = nil
                 onOpen()
@@ -242,6 +258,35 @@ private struct ProjectSidebarRow: View {
         }
     }
     private func shownChat() { gardens.openNote = nil; onOpen() }
+}
+
+/// One of the project's screens: its title, and its badges at the end.
+private struct ScreenLinkRow: View {
+    @Environment(\.mauriceTheme) private var theme
+    let screen: ProjectScreen
+    let here: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: "macwindow")
+                    .font(.scaled(size: SidebarMetrics.child)).foregroundStyle(theme.inkSoft)
+                    .frame(width: TypeScale.scaled(SidebarMetrics.glyph + 5))
+                Text(screen.title).font(.scaled(size: SidebarMetrics.child)).foregroundStyle(theme.ink).lineLimit(1)
+                Spacer(minLength: 4)
+                ScreenBadges(badges: screen.badges)
+            }
+            .padding(.horizontal, 10)
+            .frame(minHeight: TypeScale.scaled(SidebarMetrics.childHeight))
+            .background(here ? theme.ink.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(([screen.title] + screen.badges.map(\.text)).joined(separator: ", "))
+        .accessibilityAddTraits(here ? [.isButton, .isSelected] : .isButton)
+    }
 }
 
 // MARK: - The list

@@ -155,6 +155,15 @@ struct ProjectAction: Decodable, Equatable, Identifiable {
     var waits: Bool { approved != "yes" }
 }
 
+/// A page the project shows by itself: one of its actions says it is one.
+struct ProjectScreen: Decodable, Equatable, Identifiable {
+    let slug: String; let title: String; let badges: [ScreenBadge]
+    /// Its badges are those of a former state, or it has not run yet.
+    let stale: Bool
+    var id: String { slug }
+}
+struct ScreenBadge: Decodable, Equatable { let text: String; let tone: String }
+
 struct ProjectConversation: Identifiable, Equatable {
     let id: String
     let title: String?
@@ -175,6 +184,62 @@ final class ProjectsStore {
     var showList = false
     var page: Project?
     var draft: Project?
+
+    // MARK: Screens
+
+    struct OpenScreen: Equatable, Identifiable { let project: String; let slug: String; let title: String; var id: String { project + "/" + slug } }
+    struct ScreenAnswer: Decodable {
+        let title: String; let view: String; let result: JSONValue
+        /// What the action says of itself, when it fails.
+        var words: String {
+            guard case .array(let all)? = result["content"] else { return "" }
+            return all.map { $0.string("text") }.filter { !$0.isEmpty }.joined(separator: "\n")
+        }
+    }
+    /// The one in the main pane; the chat is there when nil.
+    var openScreen: OpenScreen?
+    /// By project. Empty for a server that knows none.
+    private(set) var screens: [String: [ProjectScreen]] = [:]
+    private var working: Set<String> = []
+    /// Those that failed are not run again by themselves.
+    private var failing: Set<String> = []
+    private var soon: Task<Void, Never>?
+
+    /// The titles and the badges as they are known, then those out of date
+    /// worked out again, one after the other.
+    func loadScreens(of project: String) async {
+        guard !working.contains(project) else { return }
+        working.insert(project)
+        defer { working.remove(project) }
+        guard let now = await listScreens(of: project) else { return }
+        let old = now.filter { $0.stale && !failing.contains(project + "/" + $0.slug) }
+        for s in old { _ = await run(project, s.slug) }
+        if !old.isEmpty { _ = await listScreens(of: project) }
+    }
+    private func listScreens(of project: String) async -> [ProjectScreen]? {
+        struct Answer: Decodable { let screens: [ProjectScreen] }
+        let member = session.activeUserId
+        let a: Answer? = await read("/api/projects/\(project)/screens")
+        guard let a, member == session.activeUserId else { return nil }
+        if screens[project] != a.screens { screens[project] = a.screens }
+        return a.screens
+    }
+    func open(_ s: OpenScreen) async -> ScreenAnswer? {
+        let a = await run(s.project, s.slug)
+        _ = await listScreens(of: s.project)
+        return a
+    }
+    private func run(_ project: String, _ slug: String) async -> ScreenAnswer? {
+        let (status, json) = await request("POST", "/api/projects/\(project)/screens/\(slug)", body: [:])
+        let a = (200..<300).contains(status) ? json.flatMap { try? JSONSerialization.data(withJSONObject: $0) }.flatMap { try? JSONDecoder().decode(ScreenAnswer.self, from: $0) } : nil
+        if a == nil || a?.words.isEmpty == true || a?.result["isError"] != nil { failing.insert(project + "/" + slug) } else { failing.remove(project + "/" + slug) }
+        return a
+    }
+    /// A view just ran something: once it has settled, not at each press.
+    func screensMayHaveChanged(in project: String) {
+        soon?.cancel()
+        soon = Task { try? await Task.sleep(for: .seconds(1.5)); if !Task.isCancelled { await loadScreens(of: project) } }
+    }
 
     init(session: SessionStore) { self.session = session }
 
@@ -209,6 +274,7 @@ final class ProjectsStore {
     func reset() {
         projects = []; invitations = []; available = false
         showList = false; page = nil; draft = nil
+        openScreen = nil; screens = [:]; failing = []; soon?.cancel()
     }
 
     func conversations(of id: String) async -> [ProjectConversation]? {

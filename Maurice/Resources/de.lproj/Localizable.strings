@@ -1727,6 +1727,8 @@
 "project.sidebar.page" = "Quellen und Einstellungen";
 "project.sidebar.more" = "Mehr anzeigen";
 "project.sidebar.empty" = "Noch keine Unterhaltung";
+"project.screen.reload" = "Aktualisieren";
+"project.screen.failed" = "Diese Ansicht konnte nicht geöffnet werden.";
 "project.teach" = "Was Maurice hier gelernt hat";
 "project.teach.new" = "Neu";
 "project.teach.changed" = "Geändert";

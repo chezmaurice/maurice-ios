@@ -192,7 +192,7 @@ struct SidebarView: View {
                                 SearchHitRow(
                                     hit: hit,
                                     maurice: maurices.maurice(for: hit.conversation.maurice_id),
-                                    isSelected: hit.conversation.id == chat.activeConversationId)
+                                    isSelected: hit.conversation.id == chat.activeConversationId && projects.openScreen == nil)
                             }
                             .buttonStyle(.plain)
                         }
@@ -206,7 +206,7 @@ struct SidebarView: View {
                             ConversationRow(
                                 conversation: convo,
                                 maurice: maurices.maurice(for: convo.maurice_id),
-                                isSelected: convo.id == chat.activeConversationId,
+                                isSelected: convo.id == chat.activeConversationId && projects.openScreen == nil,
                                 isUnread: chat.unread.contains(convo.id)
                             )
                         }
