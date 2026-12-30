@@ -1903,3 +1903,4 @@
 "note.change.accept" = "Accepteren";
 "note.change.refuse" = "Weigeren";
 "note.change.too_late" = "De notitie is intussen gewijzigd: er is niets aangeraakt.";
+"sidebar.toggle" = "Zijkolom tonen of verbergen";

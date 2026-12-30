@@ -91,6 +91,11 @@ struct ContentView: View {
                 NavigationSplitView(columnVisibility: $columnVisibility,
                                     preferredCompactColumn: $preferredColumn) {
                     SidebarView(onActivateConversation: { preferredColumn = .detail })
+                        #if os(iOS)
+                        // Ours heads the main pane (SidebarToggle): the
+                        // system's sat against the themes button.
+                        .toolbar(removing: .sidebarToggle)
+                        #endif
                         #if os(macOS)
                         .navigationSplitViewColumnWidth(min: 220, ideal: 240, max: 560)
                         #endif
@@ -307,7 +312,9 @@ struct ContentView: View {
             return
         }
         #endif
-        columnVisibility = (columnVisibility == .detailOnly) ? .doubleColumn : .detailOnly
+        // `.automatic` needs no case of its own: it equals `.detailOnly` where
+        // the system hides the column (an iPad held upright).
+        withAnimation { columnVisibility = columnVisibility == .detailOnly ? .doubleColumn : .detailOnly }
     }
 
     private var listBinding: Binding<Bool> {
@@ -384,3 +391,26 @@ struct ConnectDisclosureOverlay: View {
         }
     }
 }
+
+#if os(iOS)
+/// iPad: shows and hides the side column, from the left of the main pane's
+/// bar, whatever that pane holds.
+struct SidebarToggle: View {
+    @Environment(\.mauriceTheme) private var theme
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "sidebar.leading")
+                .font(.scaled(size: 17, weight: .medium))
+                .foregroundStyle(theme.inkSoft)
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .glassControl(theme, in: Circle())
+        .help(L("sidebar.toggle"))
+        .accessibilityLabel(L("sidebar.toggle"))
+    }
+}
+#endif

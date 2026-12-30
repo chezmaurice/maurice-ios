@@ -1902,3 +1902,4 @@
 "note.change.accept" = "Accept";
 "note.change.refuse" = "Refuse";
 "note.change.too_late" = "The note changed in the meantime: nothing was touched.";
+"sidebar.toggle" = "Show or hide the side column";

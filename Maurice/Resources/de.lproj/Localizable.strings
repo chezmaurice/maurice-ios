@@ -1902,3 +1902,4 @@
 "note.change.accept" = "Annehmen";
 "note.change.refuse" = "Ablehnen";
 "note.change.too_late" = "Die Notiz hat sich inzwischen geändert: Es wurde nichts angetastet.";
+"sidebar.toggle" = "Seitenleiste ein- oder ausblenden";

@@ -132,7 +132,18 @@ struct NotePageView: View {
                 .frame(minHeight: 40).disabled(saving)
         } else if beside {
             EmptyView()
-        } else if chat.besideNote?.id == note.id {
+        } else {
+            HStack(spacing: 8) {
+                #if os(iOS)
+                if Platform.isPad { SidebarToggle(action: onToggleSidebar) }
+                #endif
+                back
+            }
+        }
+    }
+
+    @ViewBuilder private var back: some View {
+        if chat.besideNote?.id == note.id {
             // Enlarged from beside the conversation: back there.
             round("arrow.down.right.and.arrow.up.left", "note.beside.reduce") { gardens.openNote = nil }
         } else if gardens.openGardenId != nil {
@@ -141,8 +152,6 @@ struct NotePageView: View {
             #if os(iOS)
             if !Platform.isPad {
                 round("chevron.left", "note.back") { onOpenSidebar() }
-            } else if hSize == .compact {
-                round("sidebar.leading", "note.back") { onToggleSidebar() }
             }
             #endif
         }

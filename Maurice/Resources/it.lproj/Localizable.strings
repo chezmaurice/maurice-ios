@@ -1902,3 +1902,4 @@
 "note.change.accept" = "Accetta";
 "note.change.refuse" = "Rifiuta";
 "note.change.too_late" = "La nota è cambiata nel frattempo: non è stato toccato nulla.";
+"sidebar.toggle" = "Mostra o nascondi la colonna laterale";

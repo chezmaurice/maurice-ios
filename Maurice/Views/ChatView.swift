@@ -299,22 +299,11 @@ struct ChatView: View {
     @ToolbarContentBuilder
     private var chatToolbar: some ToolbarContent {
         if Platform.isPad {
-            // Leading: nothing, as a rule — the sidebar column carries the
-            // system's toggle, and the conversation's title lives in the "…"
-            // details sheet, not in the bar. The one exception is a split
-            // collapsed to a stack (a narrow window), where the system offers
-            // only a back chevron we hide: then our toggle is the way back.
-            if hSize == .compact {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { onToggleSidebar() } label: {
-                        Image(systemName: "sidebar.leading")
-                            .foregroundStyle(theme.inkSoft)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(session.localized("chat.back_to_conversations"))
-                }
+            // Leading: the side column's toggle, open or closed, and in a
+            // split collapsed to a stack (a narrow window) the way back. The
+            // conversation's title lives in the "…" details sheet.
+            ToolbarItem(placement: .topBarLeading) { SidebarToggle(action: onToggleSidebar) }
                 .plainGlass()
-            }
             if hasMobilisedDomains {
                 ToolbarItem(placement: .topBarLeading) {
                     DomainPastilles(size: 26)

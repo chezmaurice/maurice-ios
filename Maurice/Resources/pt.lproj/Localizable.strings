@@ -1903,3 +1903,4 @@
 "note.change.accept" = "Aceitar";
 "note.change.refuse" = "Recusar";
 "note.change.too_late" = "A nota mudou entretanto: nada foi alterado.";
+"sidebar.toggle" = "Mostrar ou ocultar a coluna lateral";
