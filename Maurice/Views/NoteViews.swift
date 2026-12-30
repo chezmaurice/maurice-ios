@@ -65,7 +65,7 @@ struct NotePageView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if beside || !Platform.isPad { bar }
+            if !barInWindow { bar }
             if let latest = proposal, !editing { proposalBand(latest) }
             if let notice {
                 Text(notice).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft)
@@ -76,7 +76,7 @@ struct NotePageView: View {
             if editing { editor } else { reader }
         }
         .background(theme.bg)
-        .modifier(PageBar(on: !beside, leading: { leading }, trailing: { trailing }))
+        .modifier(PageBar(on: barInWindow, column: beside, leading: { leading }, trailing: { trailing }))
         // Not `.task`: on a phone the pane is taken down and put back while it
         // slides in, and the reading would be cancelled on the way.
         .onAppear { Task { await load() } }
@@ -111,6 +111,17 @@ struct NotePageView: View {
     }
 
     // MARK: The bar
+
+    /// On the Mac always in the window's own bar, level with its buttons: a
+    /// row of ours below it left an empty band above the note. On an iPad,
+    /// when the note fills the pane.
+    private var barInWindow: Bool {
+        #if os(macOS)
+        true
+        #else
+        !beside && Platform.isPad
+        #endif
+    }
 
     private var bar: some View {
         HStack(spacing: 10) {
@@ -406,10 +417,13 @@ struct NotePageView: View {
     }
 }
 
-/// The system's bar, for the page that fills the pane; beside the conversation
-/// the bar is the conversation's.
+/// The system's bar: the pane's, or the part of the window's above the column
+/// the note stands in.
 private struct PageBar<Leading: View, Trailing: View>: ViewModifier {
     let on: Bool
+    /// In the column beside the conversation, whose left has no place of its
+    /// own in the window's bar: what leads goes with the rest.
+    let column: Bool
     @ViewBuilder let leading: () -> Leading
     @ViewBuilder let trailing: () -> Trailing
 
@@ -427,9 +441,31 @@ private struct PageBar<Leading: View, Trailing: View>: ViewModifier {
                 }
                 .toolbar(removing: .sidebarToggle)
                 .navigationBarBackButtonHidden(Platform.isPad)
+                #else
+                .toolbar { windowBar }
                 #endif
         } else { content }
     }
+
+    #if os(macOS)
+    private var actions: some View {
+        HStack(spacing: 14) {
+            if column { leading() }
+            trailing()
+        }
+    }
+
+    @ToolbarContentBuilder private var windowBar: some ToolbarContent {
+        if #available(macOS 26.0, *) {
+            if !column { ToolbarItem(placement: .navigation) { leading() }.sharedBackgroundVisibility(.hidden) }
+            ToolbarSpacer(.flexible)
+            ToolbarItem(placement: .primaryAction) { actions }.sharedBackgroundVisibility(.hidden)
+        } else {
+            if !column { ToolbarItem(placement: .navigation) { leading() } }
+            ToolbarItem(placement: .primaryAction) { actions }
+        }
+    }
+    #endif
 }
 
 private struct TrafficLightRoom: ViewModifier {

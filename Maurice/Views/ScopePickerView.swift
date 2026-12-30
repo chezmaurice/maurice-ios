@@ -102,7 +102,12 @@ struct SidebarView: View {
                     domainsButton
                 }
                 .padding(.horizontal, 14)
+                #if os(macOS)
+                // Close under the window's buttons, whose bar is tall already.
+                .padding(.top, 0)
+                #else
                 .padding(.top, 8)
+                #endif
                 .padding(.bottom, 18)
             }
 
