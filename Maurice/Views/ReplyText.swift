@@ -255,10 +255,15 @@ final class ReplyBody {
             out.deleteCharacters(in: NSRange(location: out.length - 1, length: 1))
         }
         // A display formula wider than the page shrinks to it.
-        out.enumerateAttribute(.replyMath, in: NSRange(location: 0, length: out.length)) { v, _, _ in
+        // Its image is this text's own: the same body may be set for another
+        // width at the same time.
+        out.enumerateAttribute(.replyMath, in: NSRange(location: 0, length: out.length)) { v, range, _ in
             guard let m = v as? MathMark else { return }
             let scale = width.isFinite ? min(1, width / max(m.size.width, 1)) : 1
-            m.attachment.bounds = CGRect(x: 0, y: 0, width: m.size.width * scale, height: m.size.height * scale)
+            let fitted = NSTextAttachment()
+            fitted.image = m.attachment.image
+            fitted.bounds = CGRect(x: 0, y: 0, width: m.size.width * scale, height: m.size.height * scale)
+            out.addAttribute(.attachment, value: fitted, range: range)
         }
         return out
     }
@@ -1196,6 +1201,7 @@ private final class ReplyTextEngine {
     let container = NSTextContainer(size: CGSize(width: 100, height: CGFloat.greatestFiniteMagnitude))
     private(set) var body: ReplyBody?
     private var shown: NSAttributedString?
+    private var shownWidth: CGFloat = -1
 
     init() {
         container.lineFragmentPadding = 0
@@ -1218,10 +1224,11 @@ private final class ReplyTextEngine {
     func layOut(width: CGFloat) -> Bool {
         guard let body, width > 0, width.isFinite else { return false }
         var changed = false
-        let s = body.attributed(width: width)
-        if s !== shown {
+        if shown == nil || (body.dependsOnWidth && abs(shownWidth - width) >= 0.5) {
+            let s = body.attributed(width: width)
             storage.setAttributedString(s)
             shown = s
+            shownWidth = width
             changed = true
         }
         // UITextView fits its container to its frame when it lays itself
@@ -1484,16 +1491,17 @@ private struct ReplyTextRepresentable: NSViewRepresentable {
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: ReplyNSTextView, context: Context) -> CGSize? {
         nsView.show(body)
-        let size = nsView.engine.size(proposed: proposal.width)
-        // Measured for a width that may not be the one it keeps: `layout()`
-        // puts the text back to the frame's.
-        nsView.needsLayout = true
-        return size
+        return nsView.measure(body, for: proposal.width)
     }
 }
 
 final class ReplyNSTextView: NSTextView, NSTextViewDelegate {
     fileprivate let engine = ReplyTextEngine()
+    /// Measures on a layout of its own. Measured on the one on screen, a text
+    /// with a table (another text for each width) had the view announce a new
+    /// size each time, and be measured again, without end.
+    private let ruler = ReplyTextEngine()
+    private var measured: [CGFloat?: CGSize] = [:]
     var menuItems: [ReplyMenuItem] = []
     var openURL: ((URL) -> Void)?
     private var buttons: [CodeCopyButton] = []
@@ -1528,6 +1536,19 @@ final class ReplyNSTextView: NSTextView, NSTextViewDelegate {
             if frame.width > 0, engine.layOut(width: frame.width) { needsDisplay = true }
             placeButtons()
         }
+    }
+
+    fileprivate func measure(_ body: ReplyBody, for width: CGFloat?) -> CGSize {
+        if ruler.body !== body {
+            ruler.set(body)
+            measured = [:]
+        }
+        if let known = measured[width] { return known }
+        // A window being resized asks for a new width at every step.
+        if measured.count > 16 { measured = [:] }
+        let size = ruler.size(proposed: width)
+        measured[width] = size
+        return size
     }
 
     override func setFrameSize(_ newSize: NSSize) {
