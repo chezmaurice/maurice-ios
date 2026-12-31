@@ -12,6 +12,8 @@ let CTX_BUDGET = 200_000
 
 enum ComposerItemType: String, Codable {
     case note, book, conversation, file, folder, fiche
+    /// Every text of a type, those to come included; `rawId` is the type.
+    case notetype
 }
 
 /// One chip in the tray. `rawId` is the slug (note), numeric book id (as string),
@@ -87,6 +89,8 @@ struct TrayItem: Identifiable, Equatable {
             return ["type": "book", "id": Int(rawId) ?? 0,
                     "representation": scopeMode == "progress" ? "summary" : representation,
                     "scope": scope]
+        case .notetype:
+            return ["type": "notetype", "id": rawId, "exclude": exclude]
         case .fiche:
             return ["type": "fiche", "id": rawId, "include_fragments": includeFragments]
         case .conversation:
@@ -511,7 +515,7 @@ final class ComposerStore {
                 heavyById[key] = w["heavy"] as? Bool ?? false
                 binaryCountById[key] = w["binaryCount"] as? Int ?? 0
                 // resolve real display titles/flags for spec-loaded chips
-                if let t = w["title"] as? String, !t.isEmpty { items[i].title = t }
+                if let t = w["title"] as? String, !t.isEmpty { items[i].title = items[i].type == .notetype ? noteTypeLabel(t) : t }
                 if let m = w["moc"] as? Bool { items[i].moc = m }
                 if let e = w["encrypted"] as? Bool { items[i].encrypted = e }
                 // book on the progress scope: how far the reader has got, so
@@ -674,6 +678,11 @@ final class ComposerStore {
                 it.selectedRefs = scope["refs"] as? [String] ?? []
             }
             it.progressChapter = snap?["progressChapter"] as? Int ?? -1
+        case .notetype:
+            it.title = noteTypeLabel(rawId)
+            it.exclude = d["exclude"] as? [String] ?? []
+            it.held = (snap?["held"] as? [[String: Any]] ?? []).compactMap { $0["title"] as? String }
+            it.noteCount = snap?["count"] as? Int ?? 0
         case .fiche:
             it.includeFragments = d["include_fragments"] as? Bool ?? true
             it.fragmentCount = snap?["fragments"] as? Int ?? 0
@@ -850,7 +859,7 @@ final class ComposerStore {
         var allowed = CharacterSet.urlQueryAllowed
         allowed.remove(charactersIn: "&=+#?")
         let qs = q.addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
-        guard let json = await request("GET", "/api/v1/composer/search?q=\(qs)") as? [String: Any],
+        guard let json = await request("GET", "/api/v1/composer/search?q=\(qs)\(followsLinks ? "&types=1" : "")") as? [String: Any],
               let results = json["results"] as? [[String: Any]] else { return nil }
         return results.compactMap { r in
             guard let typeStr = r["type"] as? String, let type = ComposerItemType(rawValue: typeStr),
@@ -858,8 +867,8 @@ final class ComposerStore {
             let badges = r["badges"] as? [String: Any] ?? [:]
             return SearchEntry(
                 type: type, rawId: rawId,
-                title: r["title"] as? String ?? rawId,
-                sub: r["sub"] as? String ?? "",
+                title: type == .notetype ? noteTypeLabel(rawId) : r["title"] as? String ?? rawId,
+                sub: type == .notetype ? L("note.type.source") : r["sub"] as? String ?? "",
                 encrypted: badges["encrypted"] as? Bool ?? false,
                 moc: badges["moc"] as? Bool ?? false,
                 kind: badges["kind"] as? String ?? "",

@@ -28,6 +28,7 @@ private func typeSymbol(_ type: ComposerItemType, moc: Bool, kind: String = "") 
     case .note: return moc ? "rectangle.3.group" : "note.text"
     case .book: return "book"
     case .fiche: return "square.text.square"
+    case .notetype: return "tag"
     case .conversation: return "bubble.left.and.bubble.right"
     case .folder: return "folder"
     case .file:
@@ -91,6 +92,8 @@ private func cardMeta(_ item: TrayItem, count: Int) -> String {
     case .folder:
         if !item.recurse { return L("folder.meta.directOnly") }
         return String(format: L("folder.meta.files"), count)
+    case .notetype:
+        return L("note.type.source")
     case .fiche:
         if !item.includeFragments { return L("fiche.meta.aloneNoFragments") }
         return item.fragmentCount == 0
@@ -248,7 +251,7 @@ struct TrayCard: View {
     // a long one opens on the summary / full-text choice.
     private var expandable: Bool {
         switch item.type {
-        case .file: return false
+        case .file, .notetype: return false
         case .conversation: return item.summarisable || item.conversationFull
         default: return true
         }
@@ -379,7 +382,7 @@ struct TrayCard: View {
         case .folder: FolderCardBody(item: item, accent: accent)
         case .fiche: FicheCardBody(item: item, accent: accent)
         case .conversation: ConversationCardBody(item: item, accent: accent)
-        case .file: EmptyView()
+        case .file, .notetype: EmptyView()
         }
     }
 }
@@ -1351,7 +1354,7 @@ struct AddContextSheet: View {
     }
 
     private var groups: [(label: String, type: ComposerItemType)] {
-        [(L("context.section.notes"), .note), (L("context.section.fiches"), .fiche),
+        [(L("context.section.types"), .notetype), (L("context.section.notes"), .note), (L("context.section.fiches"), .fiche),
          (L("context.section.books"), .book),
          (L("context.section.folders"), .folder), (L("context.section.files"), .file),
          (L("context.section.conversations"), .conversation)]

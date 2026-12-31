@@ -1944,3 +1944,18 @@
 "note.change.refuse" = "Ablehnen";
 "note.change.too_late" = "Die Notiz hat sich inzwischen geändert: Es wurde nichts angetastet.";
 "sidebar.toggle" = "Seitenleiste ein- oder ausblenden";
+
+// What a note is
+"note.type" = "Typ";
+"note.type.none" = "Ohne Typ";
+"note.type.new" = "Neuer Typ …";
+"note.type.new.hint" = "Rezept, Anleitung, Idee …";
+"note.type.all" = "Alle";
+"note.type.blog" = "Blogbeitrag";
+"note.type.essay" = "Essay";
+"note.type.failed" = "Der Typ konnte nicht geändert werden.";
+"note.type.source" = "Alle, jetzige und künftige";
+"note.type.held" = "Zu lang, um vorab geladen zu werden; bei Bedarf gelesen: %@";
+"context.section.types" = "Notiztypen";
+"note.post.public" = "Öffentlich";
+"note.post.private" = "Nicht veröffentlicht";

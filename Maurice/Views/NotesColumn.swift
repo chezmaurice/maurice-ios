@@ -16,6 +16,8 @@ struct NotesColumn: View {
     let onShow: () -> Void
 
     @State private var query = ""
+    /// Only the notes of this type (its key); nil: all.
+    @State private var kind: String?
     @FocusState private var searching: Bool
     @State private var webThemes: [WebTheme] = []
     @State private var accessNote: ServerGardenNote?
@@ -42,12 +44,15 @@ struct NotesColumn: View {
     }
 
     var body: some View {
-        let q = query.trimmingCharacters(in: .whitespaces), all = all
+        let q = query.trimmingCharacters(in: .whitespaces), whole = all
+        let types = GardensStore.types(in: whole), only = types.first { noteTypeKey($0) == kind }
+        let all = only == nil ? whole : whole.filter { $0.type.map(noteTypeKey) == kind }
         let shown = q.isEmpty ? all : all.filter { $0.title.localizedStandardContains(q) || $0.slug.localizedStandardContains(q) }
         VStack(alignment: .leading, spacing: 0) {
             ColumnBack(action: leave)
-            head
+            head(only)
             field
+            if !types.isEmpty { kinds(types, of: whole, only: only) }
             ScrollView {
                 LazyVStack(spacing: 1) {
                     ForEach(shown) { n in row(n) }
@@ -86,7 +91,31 @@ struct NotesColumn: View {
         withAnimation(.easeOut(duration: 0.22)) { gardens.column = place.parent }
     }
 
-    private var head: some View {
+    /// What the notes are, to see one kind at a time.
+    private func kinds(_ types: [String], of notes: [ServerGardenNote], only: String?) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                pill(session.localized("note.type.all"), on: only == nil) { kind = nil }
+                ForEach(types, id: \.self) { t in
+                    let n = notes.count { $0.type.map(noteTypeKey) == noteTypeKey(t) }
+                    pill("\(noteTypeLabel(t))  \(n)", on: only == t) { kind = only == t ? nil : noteTypeKey(t) }
+                }
+            }
+            .padding(.horizontal, 14)
+        }
+        .padding(.bottom, 8)
+    }
+    private func pill(_ title: String, on: Bool, _ act: @escaping () -> Void) -> some View {
+        Button(action: act) {
+            Text(title).font(.scaled(size: SidebarMetrics.child - 1, weight: .medium)).lineLimit(1)
+                .foregroundStyle(on ? theme.bg : theme.inkSoft)
+                .padding(.horizontal, 11).frame(minHeight: TypeScale.scaled(30))
+                .background(on ? theme.ink : theme.ink.opacity(0.07), in: Capsule()).contentShape(Capsule())
+        }
+        .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func head(_ only: String?) -> some View {
         HStack(spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: garden == nil ? "folder" : "note.text").font(.scaled(size: SidebarMetrics.head - 3, weight: .medium))
@@ -102,6 +131,7 @@ struct NotesColumn: View {
             if gardens.canWrite, let into = garden ?? gardens.gardens.first(where: \.mine) {
                 SidebarPlus(label: session.localized("gardens.new_note"), strong: true) {
                     gardens.writingFor = project?.rawId
+                    gardens.writingType = only ?? project?.contextItems.first { $0.type == .notetype }?.rawId
                     gardens.writingIn = into
                 }
             }
@@ -181,6 +211,8 @@ struct NotesColumn: View {
                     Image(systemName: "moon.stars").font(.scaled(size: SidebarMetrics.glyph - 1)).foregroundStyle(theme.inkSoft)
                         .help(session.localized("gardens.unreviewed.help")).accessibilityLabel(session.localized("gardens.unreviewed"))
                 }
+                // A post and its translation often have the same title.
+                if n.isPost { Text(n.locale.uppercased()).font(.scaled(size: 11, weight: .medium)).foregroundStyle(theme.inkMute) }
                 // Among all of the member's: someone else reads this one.
                 if garden?.mine != false, gardens.isShared(n) {
                     Image(systemName: "person.2").font(.scaled(size: SidebarMetrics.glyph - 1)).foregroundStyle(theme.inkSoft)

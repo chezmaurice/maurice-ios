@@ -176,7 +176,7 @@ struct NotePageView: View {
         } else {
             HStack(spacing: 8) {
                 if loaded?.can_write == true { round("pencil", "note.edit", action: start) }
-                if loaded?.is_owner == true {
+                if loaded?.is_owner == true, !note.isPost {
                     if beside { round("person.badge.plus", "gardens.share") { sharing = true } } else {
                     Button { sharing = true } label: {
                         HStack(spacing: 7) {
@@ -193,6 +193,7 @@ struct NotePageView: View {
                 }
                 Menu {
                     Button { gardens.browseNote(note) } label: { Label(session.localized("note.browser"), systemImage: "safari") }
+                    NoteTypeMenu(note: note)
                     if loaded?.is_owner == false {
                         Button { sharing = true } label: { Label(session.localized("gardens.note_access"), systemImage: "person.2") }
                     }
@@ -237,8 +238,10 @@ struct NotePageView: View {
                         .font(.scaled(size: 27, weight: .semibold, design: .serif)).foregroundStyle(theme.ink)
                         .textSelection(.enabled)
                         .accessibilityAddTraits(.isHeader)
-                    Button { sharing = true } label: { audience }
-                        .buttonStyle(.plain).padding(.top, 10).padding(.bottom, 20)
+                    Group {
+                        if note.isPost { post } else { Button { sharing = true } label: { audience }.buttonStyle(.plain) }
+                    }
+                    .padding(.top, 10).padding(.bottom, 20)
                     if let marked {
                         NoteChangesText(before: marked.text_before, after: marked.text_after, showsRemoved: marked.state == "proposed", accent: accent)
                             .environment(\.openURL, OpenURLAction(handler: follow))
@@ -264,6 +267,18 @@ struct NotePageView: View {
         }
     }
 
+    /// A post has no audience of its own: what it is, its language, and
+    /// whether the site shows it.
+    private var post: some View {
+        let now = gardens.note(note.owner_id, note.slug) ?? note
+        return HStack(spacing: 8) {
+            Image(systemName: now.public == true ? "globe" : "lock").font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
+            Text([now.type.map(noteTypeLabel), now.locale.uppercased(), session.localized(now.public == true ? "note.post.public" : "note.post.private")].compactMap { $0 }.joined(separator: " · "))
+                .font(.scaled(size: 14)).foregroundStyle(theme.inkSoft).lineLimit(1)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
     /// Who reads it, in faces and in words.
     private var audience: some View {
         HStack(spacing: 8) {
@@ -275,6 +290,9 @@ struct NotePageView: View {
             }
             Text(others.isEmpty ? session.localized("note.only_you") : gardens.label(among: others.map(\.display_name)))
                 .font(.scaled(size: 14)).foregroundStyle(theme.inkSoft).lineLimit(1)
+            if let type = (gardens.note(note.owner_id, note.slug) ?? note).type {
+                Text("· " + noteTypeLabel(type)).font(.scaled(size: 14)).foregroundStyle(theme.inkSoft).lineLimit(1)
+            }
         }
         .contentShape(Rectangle())
     }
@@ -473,6 +491,9 @@ private struct TrafficLightRoom: ViewModifier {
 struct NoteDeletion: ViewModifier {
     @Environment(SessionStore.self) private var session
     let gardens: GardensStore
+    /// Not while a sheet over this view holds the note: the sheet asks instead,
+    /// and a question asked under it would close it and never be seen.
+    var on = true
 
     private func said(_ note: ServerGardenNote) -> String {
         let kept = gardens.trash != nil, shared = gardens.isShared(note)
@@ -480,9 +501,17 @@ struct NoteDeletion: ViewModifier {
     }
 
     func body(content: Content) -> some View {
+        let typing = gardens.typing
         content
+            .modifier(NoteTypeName(shown: Binding(get: { on && gardens.typing != nil }, set: { if !$0 { gardens.typing = nil } })) { t in
+                if let typing { Task { await gardens.setType(t, of: typing) } }
+            })
+            .alert(session.localized("note.type.failed"),
+                   isPresented: Binding(get: { on && gardens.typeFailed }, set: { gardens.typeFailed = $0 })) {
+                Button("OK", role: .cancel) {}
+            }
             .alert(session.localized("note.delete.confirm"),
-                   isPresented: Binding(get: { gardens.deleting != nil }, set: { if !$0 { gardens.deleting = nil } }),
+                   isPresented: Binding(get: { on && gardens.deleting != nil }, set: { if !$0 { gardens.deleting = nil } }),
                    presenting: gardens.deleting) { note in
                 Button(session.localized("sidebar.delete"), role: .destructive) { Task { await gardens.delete(note) } }
                 Button(session.localized("common.cancel"), role: .cancel) {}
@@ -490,7 +519,7 @@ struct NoteDeletion: ViewModifier {
                 Text(note.title + "\n" + said(note))
             }
             .alert(session.localized("note.delete.failed"),
-                   isPresented: Binding(get: { gardens.deleteFailed }, set: { gardens.deleteFailed = $0 })) {
+                   isPresented: Binding(get: { on && gardens.deleteFailed }, set: { gardens.deleteFailed = $0 })) {
                 Button("OK", role: .cancel) {}
             }
     }

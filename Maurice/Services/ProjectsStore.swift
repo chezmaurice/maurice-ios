@@ -450,7 +450,7 @@ final class ProjectsStore {
     /// A note filed in the project, or taken out of it.
     @discardableResult
     func file(_ slug: String, in p: Project, _ on: Bool) async -> Bool {
-        guard let id = p.rawId, let slug = slug.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(.init(charactersIn: "-_"))) else { return false }
+        guard let id = p.rawId, let slug = slug.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(.init(charactersIn: "-_."))) else { return false }
         let (status, json) = await request(on ? "PUT" : "DELETE", "/api/projects/\(id)/notes/\(slug)")
         return await settled(status, json) != nil
     }

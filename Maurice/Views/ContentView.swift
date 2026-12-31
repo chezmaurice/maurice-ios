@@ -52,6 +52,15 @@ struct ContentView: View {
         return !ConnectDisclosure.acknowledged(host)
     }
 
+    /// On a phone, the note beside the conversation is in a sheet of its own.
+    private var noteInSheet: Bool {
+        #if os(iOS)
+        hSize == .compact && chat.besideNote != nil
+        #else
+        false
+        #endif
+    }
+
     var body: some View {
         let theme = MauriceTheme.named(session.palette, colorScheme: colorScheme)
         let _ = disclosureAck // create the dependency so acknowledge re-renders
@@ -138,7 +147,7 @@ struct ContentView: View {
         .onChange(of: session.pendingAccessCode) { _, code in
             if code != nil, session.isPaired { showSignupLink = true }
         }
-        .modifier(NoteDeletion(gardens: gardens))
+        .modifier(NoteDeletion(gardens: gardens, on: !noteInSheet))
         .modifier(ScreenGivesWay(projects: projects, gardens: gardens, chat: chat))
         .onAppear {
             gardens.onBeside = { [chat, projects] n in talked = false; projects.openScreen = nil; Task { await chat.openBeside(n) } }

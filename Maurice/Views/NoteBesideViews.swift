@@ -281,6 +281,8 @@ struct NoteBesideSheet: View {
             .background(theme.bg)
             // Changed by hand: the whole height, above the keyboard.
             .onChange(of: gardens.drafts[note.id] != nil) { _, writing in if writing { detent = .large } }
+        // Asked from in here: under the sheet, nobody would see the question.
+        .modifier(NoteDeletion(gardens: gardens))
     }
 
     private var field: some View {

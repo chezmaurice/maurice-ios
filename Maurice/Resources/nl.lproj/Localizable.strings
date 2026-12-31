@@ -1945,3 +1945,18 @@
 "note.change.refuse" = "Weigeren";
 "note.change.too_late" = "De notitie is intussen gewijzigd: er is niets aangeraakt.";
 "sidebar.toggle" = "Zijkolom tonen of verbergen";
+
+// What a note is
+"note.type" = "Type";
+"note.type.none" = "Zonder type";
+"note.type.new" = "Nieuw type…";
+"note.type.new.hint" = "Recept, handleiding, idee…";
+"note.type.all" = "Alle";
+"note.type.blog" = "Blogartikel";
+"note.type.essay" = "Essay";
+"note.type.failed" = "Het type kon niet worden gewijzigd.";
+"note.type.source" = "Alle, nu en later";
+"note.type.held" = "Te lang om vooraf te laden, gelezen wanneer nodig: %@";
+"context.section.types" = "Notitietypes";
+"note.post.public" = "Openbaar";
+"note.post.private" = "Niet gepubliceerd";

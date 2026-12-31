@@ -698,9 +698,11 @@ struct ProjectPage: View {
                 }
                 if !item.arrived.isEmpty { sourceNote("project.sources.arrived", item.arrived) }
                 if !item.held.isEmpty {
-                    sourceNote("project.sources.held", item.held)
+                    sourceNote(item.type == .notetype ? "note.type.held" : "project.sources.held", item.held)
+                    if item.type == .note {
                     link("project.sources.take", icon: "plus.circle") {
                         act { if let saved = await store.takeSources(of: project) { project = saved; await nameSources() } else { failed = true } }
+                    }
                     }
                 }
             }
@@ -713,7 +715,7 @@ struct ProjectPage: View {
         HStack(spacing: 8) {
             Image(systemName: symbol(item.type)).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft).frame(width: 18)
             Text(titles[item.id] ?? item.title).font(.scaled(size: 15)).foregroundStyle(theme.ink).lineLimit(1)
-            if item.noteCount > 1 {
+            if item.noteCount > 1 || item.type == .notetype {
                 Text(session.localized("project.sources.notes", item.noteCount)).font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
             }
         }
@@ -1068,6 +1070,7 @@ struct ProjectPage: View {
         case .file: return "doc"
         case .folder: return "folder"
         case .fiche: return "bookmark"
+        case .notetype: return "tag"
         }
     }
 }

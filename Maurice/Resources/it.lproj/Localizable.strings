@@ -1944,3 +1944,18 @@
 "note.change.refuse" = "Rifiuta";
 "note.change.too_late" = "La nota è cambiata nel frattempo: non è stato toccato nulla.";
 "sidebar.toggle" = "Mostra o nascondi la colonna laterale";
+
+// What a note is
+"note.type" = "Tipo";
+"note.type.none" = "Senza tipo";
+"note.type.new" = "Nuovo tipo…";
+"note.type.new.hint" = "Ricetta, tutorial, idea…";
+"note.type.all" = "Tutte";
+"note.type.blog" = "Articolo del blog";
+"note.type.essay" = "Saggio";
+"note.type.failed" = "Non è stato possibile cambiare il tipo.";
+"note.type.source" = "Tutte, presenti e future";
+"note.type.held" = "Troppo lunghe per essere caricate in anticipo, lette al bisogno: %@";
+"context.section.types" = "Tipi di note";
+"note.post.public" = "Pubblico";
+"note.post.private" = "Non pubblicato";

@@ -754,6 +754,13 @@ struct ServerGardenNote: Decodable, Identifiable {
     /// server sends `true` for those and nothing otherwise (P2-C).
     let unreviewed: Bool?
     var isUnreviewed: Bool { unreviewed == true }
+    /// What it is, in its owner's words or by its folder; nil for a plain note
+    /// and with a server from before types.
+    var type: String?
+    /// A post or an essay marked public.
+    var `public`: Bool?
+    /// A post or an essay: read on the site, and not shared like a note.
+    var isPost: Bool { isNote && slug.contains(".") }
 
     /// Kind is part of the identity, not decoration: a note and a card can hold
     /// the same slug, and a duplicate id makes SwiftUI drop rows from the list.
@@ -792,8 +799,14 @@ struct ServerGarden: Decodable, Identifiable {
     var entries: [ServerGardenNote] { notes.filter { $0.isNote || $0.collection == "mail" } }
 }
 
-private struct GardensResponse: Decodable { let gardens: [ServerGarden]; let can_write: Bool?; let trash: Int?; let beside: Bool? }
-private struct NewNoteRequest: Encodable { let title: String; let text: String; let with: [String]; let can_write: Bool; let project: String? }
+private struct GardensResponse: Decodable { let gardens: [ServerGarden]; let can_write: Bool?; let trash: Int?; let beside: Bool?; let types: Bool? }
+private struct NewNoteRequest: Encodable { let title: String; let text: String; let with: [String]; let can_write: Bool; let project: String?; let type: String? }
+private struct NoteTypeRequest: Encodable {
+    let type: String?
+    // `null` is an answer: this note has no type.
+    func encode(to e: Encoder) throws { var c = e.container(keyedBy: Key.self); try c.encode(type, forKey: .type) }
+    private enum Key: String, CodingKey { case type }
+}
 private struct ShareRequest: Encodable { let member_id: String; let can_write: Bool }
 private struct NoteSaveRequest: Encodable { let title: String; let text: String; let base: String }
 private struct NewNoteResponse: Decodable { struct Note: Decodable { let id: String }; let note: Note }
@@ -838,6 +851,13 @@ final class GardensStore {
     var writingIn: ServerGarden?
     /// The project that new note is filed in, when it is written from there.
     var writingFor: String?
+    /// What that new note is to begin with.
+    var writingType: String?
+    /// The server knows what a note is, and takes a new answer.
+    private(set) var hasTypes = false
+    /// The note a new type is being named for, and an answer refused.
+    var typing: ServerGardenNote?
+    var typeFailed = false
     /// What is in place of the side column (nil: the column itself). What
     /// fills the main pane does not change with it.
     var column: ColumnPlace?
@@ -890,6 +910,7 @@ final class GardensStore {
             canWrite = resp.can_write == true
             besideChat = resp.beside == true
             trash = resp.trash
+            hasTypes = resp.types == true
             loaded = true
         }
     }
@@ -992,6 +1013,25 @@ final class GardensStore {
         return try await api.put(path(n), body: NoteSaveRequest(title: draft.title, text: draft.text, base: draft.base), token: t)
     }
 
+    /// The types the member uses, the most used first.
+    var types: [String] { Self.types(in: gardens.flatMap(\.notes).filter { $0.owner_id == session.activeUserId }) }
+    static func types(in notes: [ServerGardenNote]) -> [String] {
+        var spelt: [String: [String: Int]] = [:]
+        for t in notes.compactMap(\.type) { spelt[noteTypeKey(t), default: [:]][t, default: 0] += 1 }
+        // Each under its commonest spelling.
+        let used: [(name: String, n: Int)] = spelt.values.map { names in
+            let best = names.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }[0].key
+            return (best, names.values.reduce(0, +))
+        }
+        return used.sorted { $0.n == $1.n ? $0.name < $1.name : $0.n > $1.n }.map(\.name)
+    }
+
+    func setType(_ type: String?, of n: ServerGardenNote) async {
+        guard let api, let t = session.tokenForActiveUser else { typeFailed = true; return }
+        do { let _: NoteResponse = try await api.put(path(n) + "/type", body: NoteTypeRequest(type: type), token: t) } catch { typeFailed = true }
+        await load()
+    }
+
     /// The owner brings someone in, or changes what they may do.
     func share(_ n: ServerGardenNote, with memberId: String, writes: Bool) async -> Bool {
         guard let api, let t = session.tokenForActiveUser else { return false }
@@ -1002,11 +1042,11 @@ final class GardensStore {
 
     /// A note written by hand, in one's own garden, read by the people of `g`
     /// from the start. False when the server did not take it.
-    func write(title: String, text: String, in g: ServerGarden, writable: Bool, project: String? = nil) async -> Bool {
+    func write(title: String, text: String, in g: ServerGarden, writable: Bool, project: String? = nil, type: String? = nil) async -> Bool {
         guard let api, let t = session.tokenForActiveUser else { return false }
         let with = g.mine ? [] : g.members.map(\.member_id).filter { $0 != session.activeUserId }
         guard let _: NewNoteResponse = try? await api.post(
-            "/api/v1/gardens/notes", body: NewNoteRequest(title: title, text: text, with: with, can_write: writable, project: project), token: t) else { return false }
+            "/api/v1/gardens/notes", body: NewNoteRequest(title: title, text: text, with: with, can_write: writable, project: project, type: type), token: t) else { return false }
         await load()
         return true
     }
@@ -1426,7 +1466,8 @@ private struct NoteMenu: ViewModifier {
     func body(content: Content) -> some View {
         content.contextMenu {
             NoteFilingMenu(note: note)
-            if note.isNote {
+            NoteTypeMenu(note: note)
+            if note.isNote, !note.isPost {
                 Button(action: onAccess) { Label(session.localized(note.owner_id == session.activeUserId ? "note.share_menu" : "gardens.note_access"), systemImage: "person.badge.plus") }
             }
             Button { gardens.browseNote(note) } label: { Label(session.localized("note.browser"), systemImage: "safari") }
@@ -1434,6 +1475,77 @@ private struct NoteMenu: ViewModifier {
                 Divider()
                 Button(role: .destructive) { gardens.deleting = note } label: { Label(session.localized("note.delete"), systemImage: "trash") }
             }
+        }
+    }
+}
+
+/// Two spellings of one type are the same type.
+func noteTypeKey(_ t: String) -> String { t.precomposedStringWithCanonicalMapping.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+/// The two types folders give have a name in the reader's language; the others
+/// are the member's own words.
+func noteTypeLabel(_ t: String) -> String {
+    switch noteTypeKey(t) {
+    case "blog": L("note.type.blog")
+    case "essay": L("note.type.essay")
+    default: t
+    }
+}
+/// What the member typed, as it is kept.
+private func noteType(typed: String) -> String? {
+    let t = typed.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    return t.isEmpty ? nil : ["blog", "essay"].first { noteTypeKey(noteTypeLabel($0)) == noteTypeKey(t) } ?? String(t.prefix(60))
+}
+
+/// No type, those in use, or a new one.
+struct NoteTypeChoices: View {
+    @Environment(GardensStore.self) private var gardens
+    @Environment(SessionStore.self) private var session
+    let current: String?
+    let pick: (String?) -> Void
+    let name: () -> Void
+
+    var body: some View {
+        let used = gardens.types, all = used + ["blog"].filter { b in !used.contains { noteTypeKey($0) == b } }
+        choice(session.localized("note.type.none"), on: current == nil) { pick(nil) }
+        ForEach(all, id: \.self) { t in choice(noteTypeLabel(t), on: current.map(noteTypeKey) == noteTypeKey(t)) { pick(t) } }
+        Divider()
+        Button(action: name) { Label(session.localized("note.type.new"), systemImage: "plus") }
+    }
+
+    private func choice(_ title: String, on: Bool, _ act: @escaping () -> Void) -> some View {
+        Button(action: act) { if on { Label(title, systemImage: "checkmark") } else { Text(title) } }
+    }
+}
+
+/// What a note of the member's is.
+struct NoteTypeMenu: View {
+    @Environment(GardensStore.self) private var gardens
+    @Environment(SessionStore.self) private var session
+    let note: ServerGardenNote
+
+    var body: some View {
+        if gardens.hasTypes, note.isNote, note.owner_id == session.activeUserId {
+            Menu {
+                NoteTypeChoices(current: (gardens.note(note.owner_id, note.slug) ?? note).type,
+                                pick: { t in Task { await gardens.setType(t, of: note) } },
+                                name: { gardens.typing = note })
+            } label: { Label(session.localized("note.type"), systemImage: "tag") }
+        }
+    }
+}
+
+/// Asks for the name of a new type.
+struct NoteTypeName: ViewModifier {
+    @Environment(SessionStore.self) private var session
+    @Binding var shown: Bool
+    let done: (String) -> Void
+    @State private var typed = ""
+
+    func body(content: Content) -> some View {
+        content.alert(session.localized("note.type.new"), isPresented: $shown) {
+            TextField(session.localized("note.type.new.hint"), text: $typed)
+            Button(session.localized("common.save")) { if let t = noteType(typed: typed) { done(t) }; typed = "" }
+            Button(session.localized("common.cancel"), role: .cancel) { typed = "" }
         }
     }
 }
@@ -1451,6 +1563,8 @@ struct NewNoteSheet: View {
     @State private var title = ""
     @State private var text = ""
     @State private var writable = false
+    @State private var type: String?
+    @State private var naming = false
     @State private var saving = false
     @State private var failed = false
     @State private var confirmDrop = false
@@ -1468,6 +1582,20 @@ struct NewNoteSheet: View {
                                     size: SidebarMetrics.avatar, ring: theme.bg, max: 4)
                     }
                     Text(project?.name ?? gardens.label(for: garden)).font(.scaled(size: 14)).foregroundStyle(theme.inkSoft).lineLimit(1)
+                    if garden.mine, gardens.hasTypes {
+                        Spacer(minLength: 8)
+                        Menu { NoteTypeChoices(current: type, pick: { type = $0 }, name: { naming = true }) } label: {
+                            HStack(spacing: 5) {
+                                Image(systemName: "tag").font(.scaled(size: 12))
+                                Text(type.map(noteTypeLabel) ?? session.localized("note.type")).lineLimit(1)
+                                Image(systemName: "chevron.down").font(.scaled(size: 9, weight: .semibold))
+                            }
+                            .font(.scaled(size: 14)).foregroundStyle(theme.ink)
+                            .padding(.horizontal, 11).frame(minHeight: 32)
+                            .background(theme.surfaceAlt, in: Capsule()).contentShape(Capsule())
+                        }
+                        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                    }
                 }
                 .padding(.horizontal, 20).padding(.top, 14)
                 TextField(session.localized("gardens.new_note.title"), text: $title, axis: .vertical)
@@ -1538,14 +1666,15 @@ struct NewNoteSheet: View {
         .confirmationDialog(session.localized("gardens.new_note.drop"), isPresented: $confirmDrop, titleVisibility: .visible) {
             Button(session.localized("gardens.new_note.drop_yes"), role: .destructive) { dismiss() }
         }
-        .onAppear { focus = .title }
+        .modifier(NoteTypeName(shown: $naming) { type = $0 })
+        .onAppear { focus = .title; type = garden.mine ? gardens.writingType : nil }
     }
 
     private func save() {
         saving = true
         failed = false
         Task {
-            let ok = await gardens.write(title: title, text: text, in: garden, writable: writable, project: project?.rawId)
+            let ok = await gardens.write(title: title, text: text, in: garden, writable: writable, project: project?.rawId, type: type)
             saving = false
             if ok, project != nil { await projects.load() }
             if ok { dismiss() } else { failed = true }
