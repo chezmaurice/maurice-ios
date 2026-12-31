@@ -620,6 +620,15 @@ final class ChatService {
         }
     }
 
+    /// Open a conversation where Maurice was just asked something from another
+    /// page, and follow his answer as if it had been asked here.
+    func openAnswering(_ id: String) async {
+        await loadConversations(keepingOlder: true)
+        await selectConversation(id)
+        guard id == activeConversationId, messages.last?.role == "user", let api, let token else { return }
+        await followTurn(convoId: id, api: api, token: token, open: nil)
+    }
+
     // ── Global per-user channel ─────────────────────────────────
 
     /// Open the global socket once for the active user (idempotent), and ask for

@@ -171,6 +171,16 @@ struct ProjectSchedule: Decodable, Equatable, Identifiable {
     var id: String { action }
 }
 
+/// What the member has Maurice asked again by itself, in their words. Theirs
+/// alone, in a shared project too.
+struct ProjectRequest: Decodable, Equatable, Identifiable {
+    let id: String; let text: String; let plan: ProjectSchedule.Plan; let on: Bool
+    /// Turned off by Maurice: nobody opened his answers.
+    let paused: Bool
+    let next_at: String?; let last_at: String?; let last_ok: Bool?; let last_said: String
+    let conversation_id: String?
+}
+
 /// A page the project shows by itself: one of its actions says it is one.
 struct ProjectScreen: Decodable, Equatable, Identifiable {
     let slug: String; let title: String; let badges: [ScreenBadge]
@@ -359,6 +369,29 @@ final class ProjectsStore {
     private func schedule(_ answer: (Int, Any?)) -> ProjectSchedule? {
         guard (200..<300).contains(answer.0), let json = answer.1, let d = try? JSONSerialization.data(withJSONObject: json) else { return nil }
         return try? JSONDecoder().decode(ProjectSchedule.self, from: d)
+    }
+
+    /// Nil for a server that asks nothing by itself.
+    func requests(of id: String) async -> [ProjectRequest]? {
+        struct Answer: Decodable { let requests: [ProjectRequest] }
+        let a: Answer? = await read("/api/projects/\(id)/requests")
+        return a?.requests
+    }
+    /// `request`: the one changed; nil writes a new one.
+    func saveRequest(_ text: String, _ plan: ProjectSchedule.Plan, on: Bool, request: String?, of id: String) async -> ProjectRequest? {
+        let (status, json) = await self.request(request == nil ? "POST" : "PUT", "/api/projects/\(id)/requests" + (request.map { "/\($0)" } ?? ""),
+                                                body: ["text": text, "every": plan.every.rawValue, "days": plan.days, "at": plan.at, "on": on])
+        guard (200..<300).contains(status), let json, let d = try? JSONSerialization.data(withJSONObject: json) else { return nil }
+        return try? JSONDecoder().decode(ProjectRequest.self, from: d)
+    }
+    func deleteRequest(_ request: String, of id: String) async -> Bool {
+        (200..<300).contains(await self.request("DELETE", "/api/projects/\(id)/requests/\(request)").0)
+    }
+    /// The conversation where Maurice is answering it.
+    func askNow(_ request: String, of id: String) async -> String? {
+        let (status, json) = await self.request("POST", "/api/projects/\(id)/requests/\(request)/run")
+        guard (200..<300).contains(status) else { return nil }
+        return (json as? [String: Any])?["conversation_id"] as? String
     }
 
     /// Nil for a server whose projects have no versions.
