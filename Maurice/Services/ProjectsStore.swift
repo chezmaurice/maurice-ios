@@ -151,6 +151,8 @@ struct ProjectAction: Decodable, Equatable, Identifiable {
     let id: String; let name: String; let description: String; let hash: String
     /// yes, changed or new.
     let approved: String
+    /// What it reads of the notes among the sources; "body" is their text.
+    let notes: [String]?
     let files: [File]
     var waits: Bool { approved != "yes" }
 }

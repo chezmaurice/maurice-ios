@@ -698,7 +698,9 @@ struct ProjectPage: View {
                     sourceTitle(item)
                 }
                 if !item.arrived.isEmpty { sourceNote("project.sources.arrived", item.arrived) }
-                if !item.held.isEmpty {
+                if item.actionsOnly {
+                    Text(session.localized("project.sources.actions_only")).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft).padding(.leading, 26)
+                } else if !item.held.isEmpty {
                     sourceNote(item.type == .notetype ? "note.type.held" : "project.sources.held", item.held)
                     if item.type == .note {
                     link("project.sources.take", icon: "plus.circle") {
@@ -1304,6 +1306,10 @@ private struct ProjectActionSheet: View {
                     Text(action.description).font(.scaled(size: 15)).foregroundStyle(theme.ink)
                     if showsState {
                         Label(session.localized("project.teach.\(action.approved)"), systemImage: action.waits ? "exclamationmark.circle" : "checkmark.circle")
+                            .font(.scaled(size: 14)).foregroundStyle(theme.inkSoft)
+                    }
+                    if let notes = action.notes, !notes.isEmpty {
+                        Label(session.localized("project.teach.notes", notes.map { $0 == "body" ? session.localized("project.teach.notes.body") : $0 }.joined(separator: ", ")), systemImage: "note.text")
                             .font(.scaled(size: 14)).foregroundStyle(theme.inkSoft)
                     }
                     Text(session.localized("project.teach.files"))
@@ -1942,6 +1948,7 @@ struct ProjectEditor: View {
                         Text(session.localized("project.documents.hint")).font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
                             .fixedSize(horizontal: false, vertical: true)
                         ContextTray(accent: accent, onAddMore: { showAdd = true }).environment(ctx)
+                        noteUses
                     }
                     if failed { Text(session.localized("project.failed")).font(.scaled(size: 12)).foregroundStyle(.red) }
                 }
@@ -1971,6 +1978,30 @@ struct ProjectEditor: View {
             AddContextSheet(accent: accent)
                 .environment(ctx)
                 .environment(\.mauriceTheme, theme)
+        }
+    }
+
+    /// Which notes its actions alone may read, and no conversation carries.
+    @ViewBuilder private var noteUses: some View {
+        let notes = ctx.items.filter { ($0.type == .note || $0.type == .notetype) && !$0.filed }
+        if !notes.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                label("project.sources.actions_only")
+                Text(session.localized("project.sources.actions_only.hint")).font(.scaled(size: 12)).foregroundStyle(theme.inkMute)
+                    .fixedSize(horizontal: false, vertical: true)
+                ForEach(notes) { item in
+                    Toggle(isOn: Binding(
+                        get: { ctx.items.first { $0.id == item.id }?.actionsOnly ?? false },
+                        set: { on in
+                            guard let i = ctx.items.firstIndex(where: { $0.id == item.id }) else { return }
+                            ctx.items[i].actionsOnly = on
+                            Task { await ctx.reweigh() }
+                        }
+                    )) { Text(item.title).font(.scaled(size: 15)).foregroundStyle(theme.ink).lineLimit(1) }
+                    .tint(accent)
+                }
+            }
+            .padding(.top, 10)
         }
     }
 

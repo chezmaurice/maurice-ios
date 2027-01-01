@@ -1707,6 +1707,8 @@
 "project.sources.take" = "Auch diese laden";
 "project.sources.choose" = "Quellen wählen";
 "project.sources.change" = "Quellen ändern";
+"project.sources.actions_only" = "Nur für seine Aktionen";
+"project.sources.actions_only.hint" = "Diese Notizen werden nicht in die Gespräche des Projekts geladen. Seine Aktionen lesen sie, und nur die Felder, die jede nennt. Was eine Aktion daraus behält oder schreibt, sehen alle im Projekt.";
 "project.conversations" = "Unterhaltungen";
 "project.conversations.empty" = "Noch keine Unterhaltungen. Um eine hier einzuordnen, halten Sie sie in der Liste gedrückt.";
 "project.conversations_count" = "Unterhaltungen: %d";
@@ -1752,6 +1754,8 @@
 "project.invitation.refuse" = "Ablehnen";
 "project.invitation.provider" = "Ihr Maurice nutzt einen KI-Anbieter, dem Sie noch nicht zugestimmt haben. Stimmen Sie ihm in den Einstellungen zu und kommen Sie dann zurück.";
 "project.teach.files" = "Was sie enthält";
+"project.teach.notes" = "Liest in Ihren Notizen: %@";
+"project.teach.notes.body" = "den Text";
 "project.teach.moved" = "Das Projekt hat sich inzwischen geändert. Lesen Sie das Folgende noch einmal, bevor Sie fortfahren.";
 "project.version.new" = "Neue Version";
 "project.version.accept" = "Diese Version annehmen";

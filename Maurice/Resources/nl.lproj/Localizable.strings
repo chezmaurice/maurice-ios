@@ -1708,6 +1708,8 @@
 "project.sources.take" = "Deze ook laden";
 "project.sources.choose" = "Bronnen kiezen";
 "project.sources.change" = "Bronnen wijzigen";
+"project.sources.actions_only" = "Alleen voor de acties";
+"project.sources.actions_only.hint" = "Deze notities worden niet in de gesprekken van het project geladen. De acties lezen ze, en alleen de velden die elke actie noemt. Wat een actie ervan bewaart of schrijft, ziet iedereen in het project.";
 "project.conversations" = "Gesprekken";
 "project.conversations.empty" = "Nog geen gesprekken. Houd een gesprek in de lijst ingedrukt om het hier te plaatsen.";
 "project.conversations_count" = "Gesprekken: %d";
@@ -1753,6 +1755,8 @@
 "project.invitation.refuse" = "Weigeren";
 "project.invitation.provider" = "Uw Maurice gebruikt een AI-aanbieder die u nog niet hebt geaccepteerd. Accepteer die in Instellingen en kom dan terug.";
 "project.teach.files" = "Wat ze bevat";
+"project.teach.notes" = "Leest in uw notities: %@";
+"project.teach.notes.body" = "de tekst";
 "project.teach.moved" = "Het project is intussen gewijzigd. Lees het onderstaande opnieuw voordat u verdergaat.";
 "project.version.new" = "Nieuwe versie";
 "project.version.accept" = "Deze versie aanvaarden";

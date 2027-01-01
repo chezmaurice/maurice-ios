@@ -1707,6 +1707,8 @@
 "project.sources.take" = "Cargarlas también";
 "project.sources.choose" = "Elegir fuentes";
 "project.sources.change" = "Cambiar las fuentes";
+"project.sources.actions_only" = "Solo para sus acciones";
+"project.sources.actions_only.hint" = "Estas notas no se cargan en las conversaciones del proyecto. Sus acciones las leen, y solo los campos que cada una anuncia. Lo que una acción guarda o escribe de ellas lo ven todas las personas del proyecto.";
 "project.conversations" = "Conversaciones";
 "project.conversations.empty" = "Todavía no hay conversaciones. Para guardar una aquí, manténgala pulsada en la lista.";
 "project.conversations_count" = "Conversaciones: %d";
@@ -1752,6 +1754,8 @@
 "project.invitation.refuse" = "Rechazar";
 "project.invitation.provider" = "Su Maurice usa un proveedor de IA que aún no ha aceptado. Acéptelo en Ajustes y vuelva aquí.";
 "project.teach.files" = "Lo que contiene";
+"project.teach.notes" = "Lee en sus notas: %@";
+"project.teach.notes.body" = "el texto";
 "project.teach.moved" = "El proyecto ha cambiado mientras tanto. Vuelva a leer lo que sigue antes de continuar.";
 "project.version.new" = "Nueva versión";
 "project.version.accept" = "Aceptar esta versión";

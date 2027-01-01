@@ -58,6 +58,8 @@ struct TrayItem: Identifiable, Equatable {
     var held: [String] = []
     /// Put in a project from the notes, not chosen as a source: kept as sent.
     var filed = false
+    /// In a project: read by its actions, and loaded in none of its conversations.
+    var actionsOnly = false
     /// How many notes it brings, itself among them.
     var noteCount = 1
     /// Its page in the member's garden.
@@ -76,7 +78,8 @@ struct TrayItem: Identifiable, Equatable {
         switch type {
         case .note:
             var d: [String: Any] = ["type": "note", "id": rawId, "recurse": recurse,
-                                    "include_archived": includeArchived, "exclude": exclude]
+                                    "include_archived": includeArchived, "exclude": exclude,
+                                    "actions_only": actionsOnly]
             if filed { d["filed"] = true }
             return d
         case .book:
@@ -90,7 +93,7 @@ struct TrayItem: Identifiable, Equatable {
                     "representation": scopeMode == "progress" ? "summary" : representation,
                     "scope": scope]
         case .notetype:
-            return ["type": "notetype", "id": rawId, "exclude": exclude]
+            return ["type": "notetype", "id": rawId, "exclude": exclude, "actions_only": actionsOnly]
         case .fiche:
             return ["type": "fiche", "id": rawId, "include_fragments": includeFragments]
         case .conversation:
@@ -665,6 +668,7 @@ final class ComposerStore {
             it.includeArchived = d["include_archived"] as? Bool ?? false
             it.exclude = d["exclude"] as? [String] ?? []
             it.filed = d["filed"] as? Bool ?? false
+            it.actionsOnly = d["actions_only"] as? Bool ?? false
             it.encrypted = snap?["encrypted"] as? Bool ?? false
             let titles = { (key: String) in (snap?[key] as? [[String: Any]] ?? []).compactMap { $0["title"] as? String } }
             it.arrived = titles("arrived"); it.held = titles("held")
@@ -680,6 +684,7 @@ final class ComposerStore {
             it.progressChapter = snap?["progressChapter"] as? Int ?? -1
         case .notetype:
             it.title = noteTypeLabel(rawId)
+            it.actionsOnly = d["actions_only"] as? Bool ?? false
             it.exclude = d["exclude"] as? [String] ?? []
             it.held = (snap?["held"] as? [[String: Any]] ?? []).compactMap { $0["title"] as? String }
             it.noteCount = snap?["count"] as? Int ?? 0
