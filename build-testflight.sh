@@ -205,7 +205,13 @@ for p in $PLATFORMS; do archive_and_upload "$p"; done
 # not fail the run: the build is already on App Store Connect.
 tag_msg="Maurice $VERSION (build $BUILD), $PLATFORMS, uploaded $(date +%F)"
 [[ -n "$SOURCE_DIRTY" ]] && tag_msg+=$'\n\nBuilt with uncommitted changes in app/: this commit is close to, not exactly, the upload.'
-if git -C "$SCRIPT_DIR" tag -a "$TAG" "$SOURCE_COMMIT" -m "$tag_msg" \
+# A pushed tag publishes its commit and every one before it: a build made from a
+# branch that is not on main yet keeps its tag here.
+if ! git -C "$SCRIPT_DIR" merge-base --is-ancestor "$SOURCE_COMMIT" origin/main; then
+  git -C "$SCRIPT_DIR" tag -a "$TAG" "$SOURCE_COMMIT" -m "$tag_msg" \
+    || echo "WARNING: could not tag $TAG; tag $SOURCE_COMMIT by hand."
+  echo "==> $SOURCE_COMMIT is not on origin/main: $TAG stays local."
+elif git -C "$SCRIPT_DIR" tag -a "$TAG" "$SOURCE_COMMIT" -m "$tag_msg" \
    && git -C "$SCRIPT_DIR" push -q origin "$TAG"; then
   echo "==> Tagged $SOURCE_COMMIT as $TAG and pushed the tag."
 else
