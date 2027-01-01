@@ -56,7 +56,7 @@ struct ActionFrame: View {
     @State private var asked: LinkAsked?
 
     var body: some View {
-        ActionPage(html: html, result: result, context: context, full: full, turn: turn, resized: resized, open: open, link: link, run: run, library: library)
+        ActionPage(html: html, result: result, context: context, full: full, turn: turn, resized: resized, open: open, link: link, run: { try await run($0, $1, pressed: $2) }, library: library)
             .overlay { if opening { ProgressView().padding(18).background(RoundedRectangle(cornerRadius: 12).fill(theme.surfaceAlt)) } }
             .quickLookPreview($preview)
             .onChange(of: preview) { was, now in
@@ -123,10 +123,10 @@ struct ActionFrame: View {
     #endif
 
     /// An action of the project the view comes from, and of no other.
-    private func run(_ slug: String, _ input: [String: Any]) async throws -> [String: Any] {
+    private func run(_ slug: String, _ input: [String: Any], pressed: Bool) async throws -> [String: Any] {
         guard let url = session.serverURL, UUID(uuidString: project) != nil else { throw APIError.requestFailed }
         defer { ran() }
-        return try await APIClient(baseURL: url).postJSON("/api/projects/\(project)/actions/\(slug)", ["input": input], token: session.tokenForActiveUser, timeout: 120)
+        return try await APIClient(baseURL: url).postJSON("/api/projects/\(project)/actions/\(slug)", ["input": input, "pressed": pressed], token: session.tokenForActiveUser, timeout: 120)
     }
 
     /// What the view draws with, Chart.js or D3, asked of the server once.
@@ -179,7 +179,7 @@ private struct ActionPage {
     let open: (String) async -> Bool
     /// An address, and whether a lasting yes counts for it.
     let link: (URL, Bool) async -> Bool
-    let run: (String, [String: Any]) async throws -> [String: Any]
+    let run: (String, [String: Any], Bool) async throws -> [String: Any]
     let library: (String) async -> String?
 
     @MainActor func makeCoordinator() -> Coordinator { Coordinator() }
@@ -297,7 +297,7 @@ private struct ActionPage {
         var link: (URL, Bool) async -> Bool = { _, _ in false }
         /// Said no to what it asked by itself: it does not ask so again.
         private var refused = false
-        var run: (String, [String: Any]) async throws -> [String: Any] = { _, _ in [:] }
+        var run: (String, [String: Any], Bool) async throws -> [String: Any] = { _, _, _ in [:] }
         var library: (String) async -> String? = { _ in nil }
         private var starting = false
         private var ready = false
@@ -393,8 +393,11 @@ private struct ActionPage {
                     guard let file = given["id"] as? String, UUID(uuidString: file) != nil else { return say("open_document takes the id of a document.", wrong: true) }
                     Task { let done = await open(file); say(done ? "Opened." : "It could not be opened.", wrong: !done) }
                 } else if name.wholeMatch(of: /[a-z0-9_]{1,48}/) != nil {
+                    // Of a press in it, and not of what it does by itself: what changes
+                    // a mailbox or a note waits for one.
+                    let pressed = web?.pressed == true
                     Task {
-                        do { send(["id": id, "result": try await run(name, given)]) }
+                        do { send(["id": id, "result": try await run(name, given, pressed)]) }
                         catch APIError.server(404, _) { say("No action named \(name) in this project.", wrong: true) }
                         catch { say(L("chat.activity.action.failed"), wrong: true) }
                     }

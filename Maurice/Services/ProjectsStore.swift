@@ -180,6 +180,9 @@ struct ProjectAction: Decodable, Equatable, Identifiable {
     let approved: String
     /// What it reads of the notes among the sources; "body" is their text.
     let notes: [String]?
+    /// The functions it uses beyond its project, and those not switched on.
+    var tools: [String]? = nil
+    var missing: [String]? = nil
     let files: [File]
     var waits: Bool { approved != "yes" }
 }
@@ -382,6 +385,12 @@ final class ProjectsStore {
 
     /// Of the published actions that can run by themselves; none for a server
     /// that runs none so, nor to someone else than the owner.
+    /// Nil for a server that has none to offer.
+    func tools(of id: String) async -> ProjectTools? { await read("/api/projects/\(id)/tools") }
+    func setTools(_ on: [String], of id: String) async -> Bool {
+        (200..<300).contains(await request("PUT", "/api/projects/\(id)/tools", body: ["on": on]).0)
+    }
+
     func schedules(of id: String) async -> [ProjectSchedule] {
         struct Answer: Decodable { let schedules: [ProjectSchedule] }
         let a: Answer? = await read("/api/projects/\(id)/schedules")

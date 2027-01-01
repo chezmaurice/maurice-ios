@@ -492,6 +492,10 @@ struct ProjectPage: View {
     @State private var asking: Asking?
     @State private var version: ProjectVersion?
     @State private var proposals: [ProjectProposal] = []
+    /// Nil for whoever it is not, and until a server that has some answered.
+    @State private var tools: ProjectTools?
+    private enum Tab: String { case project, actions, tools, sharing }
+    @State private var tab = Tab.project
     @State private var weighing: ProjectProposal?
     @State private var note = ""
     @State private var approving = false
@@ -544,6 +548,11 @@ struct ProjectPage: View {
                     Text(session.localized("project.failed")).font(.scaled(size: 12)).foregroundStyle(.red)
                 }
 
+                if tabs.count > 1 { tabPicker }
+                switch shownTab {
+                case .project:
+                block("project.conversations") { conversationRows }
+                if let requests { block("project.ask.block") { requestRows(requests) } }
                 if project.mine, project.state != .proposed { block("project.documents") { sourceRows } }
                 if !project.instructions.isEmpty {
                     block("project.instructions") {
@@ -552,12 +561,15 @@ struct ProjectPage: View {
                     }
                 }
                 if project.knowsFolder, project.state != .proposed { block("project.folder") { folderRows } }
-                if let people = project.people, project.mine, project.state == .active, project.folder != nil { block("project.share.people") { peopleRows(people) } }
-                if !taught.isEmpty || version?.pending != nil { block("project.teach") { taughtRows } }
-                if let requests { block("project.ask.block") { requestRows(requests) } }
-                block("project.conversations") { conversationRows }
-                if !changes.isEmpty, !project.mine || project.people?.contains(where: \.isIn) == true {
-                    block("project.changes") { changeRows }
+                case .actions:
+                block("project.teach") { taughtRows }
+                case .tools:
+                if let id = project.rawId, let known = tools {
+                    ProjectToolsView(project: id, tools: Binding(get: { tools ?? known }, set: { tools = $0 }), accent: accent)
+                }
+                case .sharing:
+                if sharesIt, let people = project.people { block("project.share.people") { peopleRows(people) } }
+                if hasChanges { block("project.changes") { changeRows } }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -648,6 +660,28 @@ struct ProjectPage: View {
             Button(session.localized("common.cancel"), role: .cancel) {}
         } message: { Text(session.localized("project.delete.message")) }
         .task { await reload() }
+    }
+
+    private var sharesIt: Bool { project.people != nil && project.mine && project.state == .active && project.folder != nil }
+    private var hasChanges: Bool { !changes.isEmpty && (!project.mine || project.people?.contains(where: \.isIn) == true) }
+    /// Those that hold something; with one alone there is nothing to choose.
+    private var tabs: [Tab] {
+        guard project.state != .proposed else { return [.project] }
+        return [.project] + (!taught.isEmpty || version?.pending != nil ? [.actions] : [])
+            + (tools != nil && project.folder != nil && project.state == .active ? [.tools] : [])
+            + (sharesIt || hasChanges ? [.sharing] : [])
+    }
+    private var shownTab: Tab { tabs.contains(tab) ? tab : .project }
+    private var tabPicker: some View {
+        let waiting = taught.filter(\.waits).count
+        return Picker(session.localized("project.tab"), selection: Binding(get: { shownTab }, set: { tab = $0 })) {
+            ForEach(tabs, id: \.self) { t in
+                Text(session.localized("project.tab.\(t.rawValue)") + (t == .actions && waiting > 0 ? " (\(waiting))" : "")).tag(t)
+            }
+        }
+        .pickerStyle(.segmented).labelsHidden()
+        // What an action was given since is asked for again when it is looked at.
+        .onChange(of: tab) { Task { if let id = project.rawId, project.mine { if tab == .tools { tools = await store.tools(of: id) ?? tools } else if tab == .actions { taught = await store.actions(of: id) ?? taught } } } }
     }
 
     /// Takes back the lasting yes given to sites from this project's views.
@@ -953,6 +987,14 @@ struct ProjectPage: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+        if let missing = a.missing, !missing.isEmpty, tools != nil {
+            Button { tab = .tools } label: {
+                Label(session.localized("project.tools.missing", missing.map(session.toolFunction).joined(separator: ", ")), systemImage: "switch.2")
+                    .font(.scaled(size: 13)).foregroundStyle(accent.legible(onDark: theme.isDark)).multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true).padding(.leading, 28).padding(.bottom, 6).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
         if let s = schedules.first(where: { $0.action == a.id }) { whenRow(a, s) }
     }
 
@@ -1062,6 +1104,7 @@ struct ProjectPage: View {
         version = await store.version(of: id)
         proposals = await store.proposals(of: id)
         schedules = project.mine ? await store.schedules(of: id) : []
+        tools = project.mine && project.state == .active ? await store.tools(of: id) : nil
         requests = project.state == .proposed ? nil : await store.requests(of: id)
         await store.load()
         refresh()
@@ -1482,6 +1525,10 @@ private struct ProjectActionSheet: View {
                     }
                     if let notes = action.notes, !notes.isEmpty {
                         Label(session.localized("project.teach.notes", notes.map { $0 == "body" ? session.localized("project.teach.notes.body") : $0 }.joined(separator: ", ")), systemImage: "note.text")
+                            .font(.scaled(size: 14)).foregroundStyle(theme.inkSoft)
+                    }
+                    if let used = action.tools, !used.isEmpty {
+                        Label(session.localized("project.teach.tools", used.map(session.toolFunction).joined(separator: ", ")), systemImage: "switch.2")
                             .font(.scaled(size: 14)).foregroundStyle(theme.inkSoft)
                     }
                     Text(session.localized("project.teach.files"))
