@@ -242,6 +242,7 @@ struct ProjectColumn: View {
                     #if os(iOS)
                     .refreshable { await store.load(); await read(); await store.loadScreens(of: id) }
                     #endif
+                    .fadesAtFoot()
             }
         }
         #if os(iOS)

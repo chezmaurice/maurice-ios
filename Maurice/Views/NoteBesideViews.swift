@@ -129,9 +129,9 @@ struct NoteChangesText: View {
             ForEach(NoteDiff.runs(from: before, to: after).filter { showsRemoved || $0.kind != .removed }) { run in
                 switch run.kind {
                 case .same:
-                    ReplyText(markdown: NoteLinks.marked(run.text))
+                    NoteText(text: run.text)
                 case .added:
-                    ReplyText(markdown: NoteLinks.marked(run.text))
+                    NoteText(text: run.text)
                         .modifier(Mark(color: accent))
                         .accessibilityElement(children: .contain)
                         .accessibilityLabel(L("note.beside.added"))

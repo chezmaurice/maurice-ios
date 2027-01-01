@@ -247,16 +247,7 @@ struct SidebarView: View {
             // Pulled down, the list is read again from the household.
             .refreshable { await chat.loadConversations() }
             #endif
-            .mask(
-                LinearGradient(
-                    stops: [
-                        .init(color: .black, location: 0),
-                        .init(color: .black, location: 0.90),
-                        .init(color: .clear, location: 1.0),
-                    ],
-                    startPoint: .top, endPoint: .bottom
-                )
-            )
+            .fadesAtFoot()
             // An inset, not an overlay: the scroll view runs on under the
             // keyboard, so an overlay pinned to its bottom stayed there, the
             // open search field and its close button out of reach.
@@ -1693,5 +1684,14 @@ enum GardenSort: String, SortChoice {
         case .recent: return "sort.recent"
         case .title: return "sort.title"
         }
+    }
+}
+
+extension View {
+    /// A side column's list fades out before what stands at its foot (the
+    /// search field, the app's sections), and never runs on behind it.
+    func fadesAtFoot() -> some View {
+        mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.90), .init(color: .clear, location: 1)],
+                            startPoint: .top, endPoint: .bottom))
     }
 }

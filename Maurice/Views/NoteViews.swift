@@ -248,7 +248,7 @@ struct NotePageView: View {
                     } else if now.text.isEmpty {
                         Text(session.localized("note.empty")).font(.scaled(size: 16)).foregroundStyle(theme.inkMute)
                     } else {
-                        ReplyText(markdown: NoteLinks.marked(now.text))
+                        NoteText(text: now.text)
                             .environment(\.openURL, OpenURLAction(handler: follow))
                     }
                 }
@@ -674,6 +674,101 @@ enum NoteLinks {
         }.joined(separator: "\n")
     }
     static func slug(_ url: URL) -> String? { url.scheme == scheme ? url.host(percentEncoded: false) : nil }
+}
+
+// MARK: - Its text and its pictures
+
+/// A note's text, each picture that has a line to itself drawn where it stands.
+struct NoteText: View {
+    let text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            ForEach(Array(Self.parts(of: text).enumerated()), id: \.offset) { _, part in
+                switch part {
+                case .text(let t):
+                    ReplyText(markdown: NoteLinks.marked(t))
+                        // A block of code that comes first draws its header above its text.
+                        .padding(.top, Self.opensWithCode(t) ? TypeScale.scaled(26).rounded() : 0)
+                case .picture(let alt, let source): NotePicture(alt: alt, source: source)
+                }
+            }
+        }
+    }
+
+    enum Part: Equatable { case text(String), picture(alt: String, source: String) }
+
+    private static func opensWithCode(_ text: String) -> Bool {
+        let start = text.drop(while: \.isWhitespace)
+        return start.hasPrefix("```") || start.hasPrefix("~~~")
+    }
+
+    /// Cut at the lines that hold a picture and nothing else. One in a code
+    /// block, a list, a quote or a table stays with its text.
+    static func parts(of text: String) -> [Part] {
+        guard text.contains("![") else { return [.text(text)] }
+        let picture = /^ {0,3}!\[(.*?)\]\(\s*<?([^\s<>]+?)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)\s*$/
+        var out: [Part] = [], held: [String] = [], fence: Character?
+        func close() {
+            if held.contains(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) { out.append(.text(held.joined(separator: "\n"))) }
+            held = []
+        }
+        for line in text.components(separatedBy: "\n") {
+            let bare = line.trimmingCharacters(in: .whitespaces)
+            if let open = fence {
+                if bare.hasPrefix(String(repeating: open, count: 3)) { fence = nil }
+            } else if bare.hasPrefix("```") || bare.hasPrefix("~~~") {
+                fence = bare.first
+            } else if let m = line.trimmingCharacters(in: .newlines).wholeMatch(of: picture) {
+                close()
+                out.append(.picture(alt: String(m.1), source: String(m.2)))
+                continue
+            }
+            held.append(line)
+        }
+        close()
+        return out
+    }
+}
+
+/// A picture in a note: the household's own, or one at an address of the web.
+/// At its size, or the column's when it is wider.
+private struct NotePicture: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
+    let alt: String
+    let source: String
+
+    private var url: URL? {
+        if source.hasPrefix("/"), !source.hasPrefix("//") { return session.serverURL.flatMap { URL(string: $0 + source) } }
+        return URL(string: source).flatMap { $0.scheme?.lowercased() == "https" ? $0 : nil }
+    }
+
+    var body: some View {
+        if let url {
+            SessionImage(url: url) { phase in
+                switch phase {
+                case .success(let image):
+                    ViewThatFits(in: .horizontal) {
+                        image
+                        image.resizable().scaledToFit()
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement()
+                    .accessibilityAddTraits(.isImage)
+                    .accessibilityLabel(alt)
+                case .failure: missing
+                default: ProgressView().frame(maxWidth: .infinity, minHeight: 120)
+                }
+            }
+        } else { missing }
+    }
+
+    private var missing: some View {
+        Label(alt.isEmpty ? L("chat.image_failed") : alt, systemImage: "photo")
+            .font(.scaled(size: 14)).foregroundStyle(theme.inkMute)
+    }
 }
 
 // MARK: - Who reads it

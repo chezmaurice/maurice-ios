@@ -70,6 +70,7 @@ struct NotesColumn: View {
             .scrollDismissesKeyboard(.immediately)
             .refreshable { await gardens.load(); await projects.load() }
             #endif
+            .fadesAtFoot()
         }
         #if os(iOS)
         .safeAreaInset(edge: .bottom, spacing: 0) { SectionBar().padding(.bottom, Platform.isPad ? 10 : 4) }
