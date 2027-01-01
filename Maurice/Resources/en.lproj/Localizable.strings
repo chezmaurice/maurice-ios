@@ -2041,3 +2041,16 @@
 "project.tools.fn.email__mark_read" = "Mark as read or unread";
 "project.tools.fn.email__delete" = "Move to trash";
 "project.tools.fn.email__send" = "Send a message";
+"project.tools.sends" = "Maurice shows you the message and sends it only if you agree";
+"project.tools.believe" = "This tool says it only reads: let it run without a press";
+"project.tools.doubt" = "Wait for a press again";
+"send.title" = "Send this message?";
+"send.title_many" = "Send these %d messages?";
+"send.to" = "To";
+"send.cc" = "Copy to";
+"send.from" = "From";
+"send.subject" = "Subject";
+"send.reply" = "Reply";
+"send.no_subject" = "No subject";
+"send.yes" = "Send";
+"send.no" = "Don’t send";

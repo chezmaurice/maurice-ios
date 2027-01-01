@@ -54,6 +54,7 @@ struct ActionFrame: View {
     @State private var notShown = false
     @State private var preview: URL?
     @State private var asked: LinkAsked?
+    @State private var toSend: SendsAsked?
 
     var body: some View {
         ActionPage(html: html, result: result, context: context, full: full, turn: turn, resized: resized, open: open, link: link, run: { try await run($0, $1, pressed: $2) }, library: library)
@@ -76,7 +77,12 @@ struct ActionFrame: View {
                 }
                 Button(session.localized("common.cancel"), role: .cancel) { settle(a, false) }
             } message: { a in Text(verbatim: a.url.absoluteString) }
-            .onDisappear { if let asked { settle(asked, false) } }
+            .sheet(item: $toSend, onDismiss: { toSend = nil }) { a in
+                SendsSheet(messages: a.messages) { yes in a.settle(yes); toSend = nil }
+                    // Put away in any way is a no.
+                    .onDisappear { a.settle(false) }
+            }
+            .onDisappear { if let asked { settle(asked, false) }; toSend?.settle(false) }
     }
 
     /// Opens outside the app, once the member has said yes: now, or for the site.
@@ -126,7 +132,22 @@ struct ActionFrame: View {
     private func run(_ slug: String, _ input: [String: Any], pressed: Bool) async throws -> [String: Any] {
         guard let url = session.serverURL, UUID(uuidString: project) != nil else { throw APIError.requestFailed }
         defer { ran() }
-        return try await APIClient(baseURL: url).postJSON("/api/projects/\(project)/actions/\(slug)", ["input": input, "pressed": pressed], token: session.tokenForActiveUser, timeout: 120)
+        let api = APIClient(baseURL: url), token = session.tokenForActiveUser
+        var answer = try await api.postJSON("/api/projects/\(project)/actions/\(slug)", ["input": input, "pressed": pressed], token: token, timeout: 120)
+        // Messages it puts forward: shown here, in our own words, and sent on a yes.
+        guard let given = answer.removeValue(forKey: "confirm") as? [[String: Any]], !given.isEmpty else { return answer }
+        let messages = given.compactMap(SendsAsked.Message.init)
+        guard messages.count == given.count else { return answer }
+        let yes = toSend == nil ? await withCheckedContinuation { toSend = SendsAsked(messages: messages, answer: $0) } : false
+        var sends: [[String: Any]] = []
+        for m in messages {
+            let r = yes ? try? await api.postJSON("/api/projects/\(project)/sends/\(m.id)", [:], token: token, timeout: 120) : nil
+            sends.append(["to": m.to, "subject": m.subject, "sent": r?["sent"] as? Bool ?? false, "summary": r?["summary"] as? String ?? ""])
+        }
+        var said = answer["structuredContent"] as? [String: Any] ?? [:]
+        said["sends"] = sends
+        answer["structuredContent"] = said
+        return answer
     }
 
     /// What the view draws with, Chart.js or D3, asked of the server once.

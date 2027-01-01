@@ -2041,3 +2041,16 @@
 "project.tools.fn.email__mark_read" = "Segnare come letto o non letto";
 "project.tools.fn.email__delete" = "Spostare nel cestino";
 "project.tools.fn.email__send" = "Inviare un messaggio";
+"project.tools.sends" = "Maurice Le mostra il messaggio e lo invia solo se Lei è d’accordo";
+"project.tools.believe" = "Questo strumento dice di leggere soltanto: lasciarlo agire senza pressione";
+"project.tools.doubt" = "Attendere di nuovo una pressione";
+"send.title" = "Inviare questo messaggio?";
+"send.title_many" = "Inviare questi %d messaggi?";
+"send.to" = "A";
+"send.cc" = "Copia a";
+"send.from" = "Da";
+"send.subject" = "Oggetto";
+"send.reply" = "Risposta";
+"send.no_subject" = "Senza oggetto";
+"send.yes" = "Invia";
+"send.no" = "Non inviare";

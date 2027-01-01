@@ -2041,3 +2041,16 @@
 "project.tools.fn.email__mark_read" = "Marquer comme lu ou non lu";
 "project.tools.fn.email__delete" = "Mettre à la corbeille";
 "project.tools.fn.email__send" = "Envoyer un message";
+"project.tools.sends" = "Maurice vous montre le message et ne l’envoie qu’avec votre accord";
+"project.tools.believe" = "Cet outil dit ne faire que lire : le laisser agir sans appui";
+"project.tools.doubt" = "Attendre de nouveau un appui";
+"send.title" = "Envoyer ce message ?";
+"send.title_many" = "Envoyer ces %d messages ?";
+"send.to" = "À";
+"send.cc" = "Copie à";
+"send.from" = "De";
+"send.subject" = "Objet";
+"send.reply" = "Réponse";
+"send.no_subject" = "Sans objet";
+"send.yes" = "Envoyer";
+"send.no" = "Ne pas envoyer";

@@ -2042,3 +2042,16 @@
 "project.tools.fn.email__mark_read" = "Als gelezen of ongelezen markeren";
 "project.tools.fn.email__delete" = "In de prullenmand leggen";
 "project.tools.fn.email__send" = "Een bericht versturen";
+"project.tools.sends" = "Maurice toont u het bericht en verstuurt het alleen als u akkoord gaat";
+"project.tools.believe" = "Dit hulpmiddel zegt alleen te lezen: zonder druk laten werken";
+"project.tools.doubt" = "Weer op een druk wachten";
+"send.title" = "Dit bericht versturen?";
+"send.title_many" = "Deze %d berichten versturen?";
+"send.to" = "Aan";
+"send.cc" = "Kopie aan";
+"send.from" = "Van";
+"send.subject" = "Onderwerp";
+"send.reply" = "Antwoord";
+"send.no_subject" = "Geen onderwerp";
+"send.yes" = "Versturen";
+"send.no" = "Niet versturen";

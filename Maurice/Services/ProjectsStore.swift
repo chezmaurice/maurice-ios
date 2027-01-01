@@ -387,8 +387,8 @@ final class ProjectsStore {
     /// that runs none so, nor to someone else than the owner.
     /// Nil for a server that has none to offer.
     func tools(of id: String) async -> ProjectTools? { await read("/api/projects/\(id)/tools") }
-    func setTools(_ on: [String], of id: String) async -> Bool {
-        (200..<300).contains(await request("PUT", "/api/projects/\(id)/tools", body: ["on": on]).0)
+    func setTools(_ on: [String], believe: [String], of id: String) async -> Bool {
+        (200..<300).contains(await request("PUT", "/api/projects/\(id)/tools", body: ["on": on, "believe": believe]).0)
     }
 
     func schedules(of id: String) async -> [ProjectSchedule] {

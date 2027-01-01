@@ -2041,3 +2041,16 @@
 "project.tools.fn.email__mark_read" = "Als gelesen oder ungelesen markieren";
 "project.tools.fn.email__delete" = "In den Papierkorb legen";
 "project.tools.fn.email__send" = "Eine Nachricht senden";
+"project.tools.sends" = "Maurice zeigt Ihnen die Nachricht und sendet sie nur mit Ihrer Zustimmung";
+"project.tools.believe" = "Dieses Werkzeug gibt an, nur zu lesen: ohne Tastendruck laufen lassen";
+"project.tools.doubt" = "Wieder auf einen Tastendruck warten";
+"send.title" = "Diese Nachricht senden?";
+"send.title_many" = "Diese %d Nachrichten senden?";
+"send.to" = "An";
+"send.cc" = "Kopie an";
+"send.from" = "Von";
+"send.subject" = "Betreff";
+"send.reply" = "Antwort";
+"send.no_subject" = "Kein Betreff";
+"send.yes" = "Senden";
+"send.no" = "Nicht senden";

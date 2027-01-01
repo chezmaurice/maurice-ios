@@ -7,7 +7,9 @@ struct ProjectTools: Decodable, Equatable {
     struct Function: Decodable, Equatable, Identifiable {
         let name: String; let description: String
         /// It changes something: it waits for a press in a view.
-        let changes: Bool
+        var changes: Bool
+        /// Of a server they added: it says it only reads, and may be believed.
+        let says: Bool?
         var on: Bool
         /// The actions that say they use it.
         let used_by: [String]
@@ -129,13 +131,24 @@ struct ProjectToolsView: View {
         }
     }
 
-    private func row(_ f: ProjectTools.Function) -> some View {
+    @ViewBuilder private func row(_ f: ProjectTools.Function) -> some View {
+        tick(f)
+        if f.says == true, f.on {
+            Button { believe(f) } label: {
+                Text(session.localized(f.changes ? "project.tools.believe" : "project.tools.doubt")).font(.scaled(size: 13)).foregroundStyle(tint)
+                    .multilineTextAlignment(.leading).padding(.leading, 26).padding(.bottom, 6).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func tick(_ f: ProjectTools.Function) -> some View {
         Button { set([f.name], to: !f.on) } label: {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Image(systemName: f.on ? "checkmark.square.fill" : "square").font(.scaled(size: 16)).foregroundStyle(f.on ? tint : theme.inkMute)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(session.toolFunction(f.name)).font(.scaled(size: 15)).foregroundStyle(theme.ink)
-                    Text(session.localized(f.name == "ask_model" ? "project.tools.asks" : f.changes ? "project.tools.changes" : "project.tools.reads"))
+                    Text(session.localized(f.name == "ask_model" ? "project.tools.asks" : f.name == "email__send" ? "project.tools.sends" : f.changes ? "project.tools.changes" : "project.tools.reads"))
                         .font(.scaled(size: 12)).foregroundStyle(f.changes ? Color(hex: "a65f00").legible(onDark: theme.isDark) : theme.inkSoft)
                     if !f.used_by.isEmpty {
                         Text(session.localized("project.tools.used_by", f.used_by.joined(separator: ", "))).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft)
@@ -171,11 +184,18 @@ struct ProjectToolsView: View {
     /// Ticked at once; the server has the last word.
     private func set(_ names: Set<String>, to on: Bool) {
         for t in tools.tools.indices { for f in tools.tools[t].functions.indices where names.contains(tools.tools[t].functions[f].name) { tools.tools[t].functions[f].on = on } }
+        save()
+    }
+    private func believe(_ one: ProjectTools.Function) {
+        for t in tools.tools.indices { for f in tools.tools[t].functions.indices where tools.tools[t].functions[f].name == one.name { tools.tools[t].functions[f].changes.toggle() } }
+        save()
+    }
+    private func save() {
         failed = false
         let before = saving
         saving = Task {
             await before?.value
-            if await !store.setTools(tools.on, of: project) {
+            if await !store.setTools(tools.on, believe: tools.tools.flatMap(\.functions).filter { $0.says == true && !$0.changes }.map(\.name), of: project) {
                 failed = true
                 if let now = await store.tools(of: project) { tools = now }
             }

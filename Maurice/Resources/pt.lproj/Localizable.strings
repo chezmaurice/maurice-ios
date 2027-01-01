@@ -2042,3 +2042,16 @@
 "project.tools.fn.email__mark_read" = "Marcar como lida ou não lida";
 "project.tools.fn.email__delete" = "Mover para o lixo";
 "project.tools.fn.email__send" = "Enviar uma mensagem";
+"project.tools.sends" = "O Maurice mostra-lhe a mensagem e só a envia se concordar";
+"project.tools.believe" = "Esta ferramenta diz que só lê: deixá-la agir sem carregar num botão";
+"project.tools.doubt" = "Voltar a esperar que carregue";
+"send.title" = "Enviar esta mensagem?";
+"send.title_many" = "Enviar estas %d mensagens?";
+"send.to" = "Para";
+"send.cc" = "Cópia para";
+"send.from" = "De";
+"send.subject" = "Assunto";
+"send.reply" = "Resposta";
+"send.no_subject" = "Sem assunto";
+"send.yes" = "Enviar";
+"send.no" = "Não enviar";
