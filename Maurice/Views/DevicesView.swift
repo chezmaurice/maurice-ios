@@ -71,6 +71,16 @@ private struct TerminalCode: Encodable { let code: String }
 private struct TerminalAsking: Decodable { let name: String }
 private struct TerminalLetIn: Decodable { let ok: Bool }
 
+/// What Maurice CLI may spend of the household's budget in a month, the admin's
+/// to set (GET, PUT /api/admin/terminal-budget). `available`: false on a free trial.
+private struct TerminalBudget: Decodable { let available: Bool; let monthly_eur: Double?; let spent_eur: Double }
+private struct TerminalBudgetBody: Encodable {
+    let monthly_eur: Double?
+    enum Key: CodingKey { case monthly_eur }
+    /// Nil is said, not left out: it closes the budget.
+    func encode(to encoder: Encoder) throws { var c = encoder.container(keyedBy: Key.self); try c.encode(monthly_eur, forKey: .monthly_eur) }
+}
+
 private struct OwnSessionsAnswer: Decodable { let sessions: [OwnSession] }
 private struct ClosedOthersAnswer: Decodable { let closed: Int }
 private struct NoBody: Encodable {}
@@ -93,6 +103,9 @@ struct DevicesView: View {
     @State private var asking: String?
     @State private var codeWrong = false
     @State private var lettingIn = false
+    /// Nil for a member who is not the admin, and for an older server.
+    @State private var budget: TerminalBudget?
+    @State private var budgetFailed = false
 
     private var api: APIClient? { session.serverURL.map { APIClient(baseURL: $0) } }
     private var token: String? { session.tokenForActiveUser }
@@ -135,12 +148,13 @@ struct DevicesView: View {
             }
             if failed { note(session.localized("mydevices.failed"), bad: true) }
             if let terminals { terminalsBlock(terminals) }
+            if let budget { budgetBlock(budget) }
         }
         .alert(session.localized("terminal.ask", asking ?? ""), isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })) {
             Button(session.localized("terminal.let_in")) { Task { await letIn() } }
             Button(session.localized("common.cancel"), role: .cancel) {}
         } message: { Text(session.localized("terminal.ask.body")) }
-        .task { await load(); await loadTerminals() }
+        .task { await load(); await loadTerminals(); await loadBudget() }
         .confirmationDialog(session.localized("mydevices.disconnect.confirm"),
                             isPresented: Binding(get: { closing != nil }, set: { if !$0 { closing = nil } }),
                             titleVisibility: .visible, presenting: closing) { s in
@@ -198,6 +212,40 @@ struct DevicesView: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.top, 8)
+    }
+
+    private func euros(_ n: Double) -> String { n.formatted(.currency(code: "EUR").precision(.fractionLength(n == n.rounded() ? 0 : 2)).locale(locale)) }
+
+    @ViewBuilder private func budgetBlock(_ b: TerminalBudget) -> some View {
+        // Another amount, set elsewhere, keeps its place in the list.
+        let amounts = ([5, 10, 20, 50, 100] + [b.monthly_eur].compactMap { $0 }).reduce(into: [Double]()) { if !$0.contains($1) { $0.append($1) } }.sorted()
+        VStack(alignment: .leading, spacing: 10) {
+            Text(session.localized("terminal.budget.title")).font(.scaled(size: 14, weight: .medium)).foregroundStyle(theme.ink)
+            Text(session.localized("terminal.budget.caption")).font(.scaled(size: 12.5)).foregroundStyle(theme.inkSoft).lineSpacing(2)
+            if b.available {
+                Picker(session.localized("terminal.budget.title"), selection: Binding(get: { b.monthly_eur }, set: { v in Task { await setBudget(v) } })) {
+                    Text(session.localized("terminal.budget.closed")).tag(Double?.none)
+                    ForEach(amounts, id: \.self) { Text(session.localized("terminal.budget.monthly", euros($0))).tag(Double?.some($0)) }
+                }
+                .labelsHidden().pickerStyle(.menu).tint(accent.legible(onDark: theme.isDark)).fixedSize()
+                #if os(iOS)
+                .padding(.leading, -12)   // the menu's own margin: its text lines up with the rest
+                #endif
+                if b.monthly_eur != nil || b.spent_eur > 0 { note(session.localized("terminal.budget.spent", b.spent_eur.formatted(.currency(code: "EUR").locale(locale)))) }
+            } else { note(session.localized("terminal.budget.trial")) }
+            if budgetFailed { note(session.localized("mydevices.failed"), bad: true) }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.top, 8)
+    }
+    private func loadBudget() async {
+        guard session.activeDeviceUser?.role == "admin", let api, let token else { return }
+        budget = try? await api.get("/api/admin/terminal-budget", token: token)
+    }
+    private func setBudget(_ eur: Double?) async {
+        guard let api, let token else { return }
+        do { budget = try await api.put("/api/admin/terminal-budget", body: TerminalBudgetBody(monthly_eur: eur), token: token); budgetFailed = false }
+        catch { budgetFailed = true }
     }
 
     /// Who is asking is shown before they are let in.
