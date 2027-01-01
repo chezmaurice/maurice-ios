@@ -40,6 +40,9 @@ struct Project: Identifiable, Equatable {
     var waiting = false
     /// Its owner's own turns run its files as they are, until then (UTC).
     var developingUntil: String?
+    /// The proposal those turns try, and how many wait for its owner's answer.
+    var trying: String?
+    var proposals = 0
     /// Server time (UTC), parsed with `parseServerDate`.
     var lastActivity: String?
 
@@ -60,6 +63,7 @@ struct Project: Identifiable, Equatable {
                            return ProjectPerson(id: id, name: name, state: state)
                        },
                        waiting: d["waiting"] as? Bool ?? false, developingUntil: d["developing_until"] as? String,
+                       trying: d["trying"] as? String, proposals: d["proposals"] as? Int ?? 0,
                        lastActivity: d["last_activity"] as? String)
     }
 }
@@ -91,6 +95,29 @@ struct ProjectVersion: Decodable, Equatable {
     /// still: in `together` rows with those of others.
     struct Gone: Decodable, Equatable, Identifiable { let id: String; let name: String; let agreed: Bool; let erased: Bool?; let alone: Int?; let together: Int? }
     let version: Published?; let pending: Pending?; let waiting: ProjectNews?; let shared: Bool; let gone: [Gone]
+}
+/// A change to its actions that someone made elsewhere, from a terminal, and
+/// asks the project's owner to take. Nothing of it runs until they say so.
+struct ProjectProposal: Decodable, Equatable, Identifiable {
+    struct Author: Decodable, Equatable { let id: String; let name: String }
+    let id: String; let by: Author; let note: String; let state: String; let answer: String; let actions: [String]
+}
+/// One, with all it changes.
+struct ProjectProposalSeen: Decodable, Equatable {
+    struct Line: Decodable, Equatable {
+        let sign: String; let text: String
+        init(from decoder: Decoder) throws { var c = try decoder.unkeyedContainer(); sign = try c.decode(String.self); text = try c.decode(String.self) }
+    }
+    struct File: Decodable, Equatable, Identifiable { let name: String; let plus: Int; let minus: Int; let lines: [Line]; var id: String { name } }
+    struct Change: Decodable, Equatable, Identifiable {
+        let folder: String; let title: String; let kind: String; let stale: Bool
+        let notes: [String]; let notes_new: [String]; let schedule: String?; let files: [File]
+        var id: String { folder }
+    }
+    let id: String; let by: ProjectProposal.Author; let note: String
+    let changes: [Change]
+    /// What the owner has not published yet, and would be with it.
+    let also: [String]; let also_hash: String
 }
 /// Who had an action of a shared project keep or write something.
 struct ProjectChange: Decodable, Equatable { let who: String; let action: String; let at: String }
@@ -409,6 +436,34 @@ final class ProjectsStore {
         await said(request("POST", "/api/projects/\(id)/version/accept", body: ["number": number]))
     }
     private func said(_ answer: (Int, Any?)) -> Said { (200..<300).contains(answer.0) ? .done : answer.0 == 409 ? .changed : .failed }
+
+    // MARK: What others propose
+
+    /// To its owner those that wait for them, to the others what became of their own.
+    func proposals(of id: String) async -> [ProjectProposal] {
+        struct Answer: Decodable { let proposals: [ProjectProposal] }
+        let a: Answer? = await read("/api/projects/\(id)/proposals")
+        return a?.proposals ?? []
+    }
+    func proposal(_ proposal: String, of id: String) async -> ProjectProposalSeen? { await read("/api/projects/\(id)/proposals/\(proposal)") }
+    /// Its owner's own turns run it, on a copy of the data.
+    func tryProposal(_ proposal: String, _ on: Bool, of id: String) async -> Project? {
+        let (status, json) = await request("POST", "/api/projects/\(id)/proposals/\(proposal)/try", body: ["on": on])
+        let saved = await settled(status, json)
+        if saved != nil { screensMayHaveChanged(in: id) }
+        return saved
+    }
+    /// `also`: what else they were shown would be published with it.
+    func publishProposal(_ proposal: String, also: String, note: String, of id: String) async -> Said {
+        let did = said(await request("POST", "/api/projects/\(id)/proposals/\(proposal)/publish", body: ["also_hash": also, "note": note]))
+        await load()
+        screensMayHaveChanged(in: id)
+        return did
+    }
+    func refuseProposal(_ proposal: String, why: String, of id: String) async -> Bool {
+        let (status, json) = await request("POST", "/api/projects/\(id)/proposals/\(proposal)/refuse", body: ["why": why])
+        return await settled(status, json) != nil
+    }
 
     /// `hash`: what will run without having been published, as it was shown.
     func setDeveloping(_ on: Bool, hash: String? = nil, of p: Project) async -> Project? {

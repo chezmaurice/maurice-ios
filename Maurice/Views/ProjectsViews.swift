@@ -156,8 +156,8 @@ private struct ProjectSidebarRow: View {
             if !project.mine || project.people?.contains(where: \.isIn) == true {
                 Image(systemName: "person.2").font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
             }
-            if project.waiting || project.developingUntil != nil {
-                Image(systemName: project.waiting ? "exclamationmark.circle" : "hammer").font(.scaled(size: 11, weight: .medium)).foregroundStyle(ink)
+            if project.waiting || project.proposals > 0 || project.developingUntil != nil {
+                Image(systemName: project.waiting || project.proposals > 0 ? "exclamationmark.circle" : "hammer").font(.scaled(size: 11, weight: .medium)).foregroundStyle(ink)
             }
             if calls { Circle().fill(ink).frame(width: 7, height: 7) }
         }
@@ -172,6 +172,7 @@ private struct ProjectSidebarRow: View {
     private var spoken: String {
         var words: [String] = []
         if project.waiting { words.append(session.localized("project.version.new")) } else if project.developingUntil != nil { words.append(session.localized("project.dev")) }
+        if project.proposals > 0 { words.append(session.localized("project.proposal.title")) }
         if calls { words.append(session.localized("project.sidebar.calls")) }
         return words.joined(separator: ", ")
     }
@@ -490,6 +491,8 @@ struct ProjectPage: View {
     private enum Asking: Identifiable { case new, one(ProjectRequest); var id: String { if case .one(let r) = self { r.id } else { "" } } }
     @State private var asking: Asking?
     @State private var version: ProjectVersion?
+    @State private var proposals: [ProjectProposal] = []
+    @State private var weighing: ProjectProposal?
     @State private var note = ""
     @State private var approving = false
     @State private var forgetting: ProjectVersion.Gone?
@@ -536,6 +539,7 @@ struct ProjectPage: View {
                 actions
                 if let until = project.developingUntil.flatMap(parseServerDate) { developingBanner(until) }
                 if let news = version?.waiting { block("project.version.new") { newsRows(news) } }
+                proposalsBlock
                 if failed {
                     Text(session.localized("project.failed")).font(.scaled(size: 12)).foregroundStyle(.red)
                 }
@@ -810,8 +814,41 @@ struct ProjectPage: View {
         act { if let saved = await store.setDeveloping(on, hash: hash, of: project) { project = saved } else { failed = true; await reload() } }
     }
 
+    @ViewBuilder private var proposalsBlock: some View {
+        if !proposals.isEmpty {
+            block(project.mine ? "project.proposal.title" : "project.proposal.mine") { ForEach(proposals) { proposalRow($0) } }
+                .sheet(item: $weighing, onDismiss: { Task { await reload() } }) { p in
+                    ProjectProposalSheet(project: project, proposal: p, accent: accent).environment(\.mauriceTheme, theme)
+                }
+        }
+    }
+
+    /// To its owner, what someone proposes; to whoever proposed it, what became of it.
+    @ViewBuilder private func proposalRow(_ p: ProjectProposal) -> some View {
+        let words = VStack(alignment: .leading, spacing: 2) {
+            Text(project.mine ? session.localized("project.proposal.by", p.by.name) : p.actions.joined(separator: ", ")).font(.scaled(size: 15)).foregroundStyle(theme.ink)
+            if project.mine { Text(p.actions.joined(separator: ", ")).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft).lineLimit(2) }
+            else { Text(session.localized("project.proposal.\(p.state)")).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft) }
+            if !p.answer.isEmpty { Text(p.answer).font(.scaled(size: 13, design: .serif)).italic().foregroundStyle(theme.ink) }
+            if project.trying == p.id { Text(session.localized("project.proposal.trying")).font(.scaled(size: 12)).foregroundStyle(accent.legible(onDark: theme.isDark)) }
+        }
+        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+        if project.mine {
+            Button { weighing = p } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Image(systemName: "tray.and.arrow.down").foregroundStyle(accent.legible(onDark: theme.isDark))
+                    words
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right").font(.scaled(size: 11)).foregroundStyle(theme.inkMute)
+                }
+                .padding(.vertical, 5).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).accessibilityElement(children: .combine)
+        } else { words.padding(.vertical, 5) }
+    }
+
     private func developingBanner(_ until: Date) -> some View {
-        Label(session.localized("project.dev.until", until.formatted(date: .omitted, time: .shortened)), systemImage: "hammer")
+        Label(session.localized(project.trying == nil ? "project.dev.until" : "project.proposal.until", until.formatted(date: .omitted, time: .shortened)), systemImage: "hammer")
             .font(.scaled(size: 13, weight: .medium)).foregroundStyle(accent.legible(onDark: theme.isDark))
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 12).padding(.vertical, 8)
@@ -1023,6 +1060,7 @@ struct ProjectPage: View {
         conversations = await store.conversations(of: id) ?? conversations ?? []
         if let known = await known { taught = known }
         version = await store.version(of: id)
+        proposals = await store.proposals(of: id)
         schedules = project.mine ? await store.schedules(of: id) : []
         requests = project.state == .proposed ? nil : await store.requests(of: id)
         await store.load()
@@ -1286,6 +1324,140 @@ private struct ProjectNewsView: View {
 
     private func heading(_ text: String) -> some View { Text(text).font(.scaled(size: 12, weight: .medium)).foregroundStyle(theme.inkMute) }
     private func line(_ key: String) -> some View { Text(session.localized(key)).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft) }
+}
+
+// MARK: - What someone proposes
+
+/// What a proposal changes, line by line, and its owner's answer: try it on a
+/// copy, publish it, or say no.
+private struct ProjectProposalSheet: View {
+    @Environment(ProjectsStore.self) private var store
+    @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
+    @Environment(\.dismiss) private var dismiss
+    let project: Project
+    let proposal: ProjectProposal
+    let accent: Color
+    @State private var seen: ProjectProposalSeen?
+    @State private var trying = false
+    @State private var busy = false
+    @State private var wrong: String?
+    @State private var refusing = false
+    @State private var why = ""
+
+    private var stale: Bool { seen?.changes.contains(where: \.stale) == true }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    Text(session.localized("project.proposal.by", proposal.by.name)).font(.scaled(size: 24, design: .serif)).foregroundStyle(theme.ink)
+                    if !proposal.note.isEmpty {
+                        Text(proposal.note).font(.scaled(size: 15, design: .serif)).italic().foregroundStyle(theme.ink)
+                            .padding(.leading, 10).overlay(alignment: .leading) { Rectangle().fill(theme.ruleHard).frame(width: 2) }
+                    }
+                    if let seen {
+                        ForEach(seen.changes) { change($0) }
+                        if stale { small("project.proposal.stale", .red) }
+                        if !seen.also.isEmpty { Text(session.localized("project.proposal.also", seen.also.joined(separator: ", "))).font(.scaled(size: 13)).foregroundStyle(theme.inkSoft) }
+                        answer(seen)
+                    } else if wrong == nil { ProgressView().controlSize(.small) }
+                    if let wrong { small(wrong, .red) }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(18)
+            }
+            .background(theme.surface)
+            .navigationTitle(project.name)
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(session.localized("common.close")) { dismiss() }.tint(theme.ink) } }
+        }
+        #if os(macOS)
+        .frame(minWidth: 520, idealWidth: 680, minHeight: 500, idealHeight: 720)
+        #endif
+        .task { trying = project.trying == proposal.id; await look() }
+        .alert(session.localized("project.proposal.refuse"), isPresented: $refusing) {
+            TextField(session.localized("project.proposal.why"), text: $why)
+            Button(session.localized("project.proposal.refuse"), role: .destructive) {
+                work { if await store.refuseProposal(proposal.id, why: String(why.prefix(1_000)), of: project.id) { dismiss() } else { wrong = "project.failed" } }
+            }
+            Button(session.localized("common.cancel"), role: .cancel) {}
+        }
+    }
+
+    @ViewBuilder private func change(_ c: ProjectProposalSeen.Change) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(session.localized(c.kind == "new" ? "project.version.added" : c.kind == "removed" ? "project.version.removed" : "project.version.changed", c.title))
+                .font(.scaled(size: 16, weight: .medium)).foregroundStyle(theme.ink)
+            if !c.notes.isEmpty {
+                Label(session.localized("project.teach.notes", c.notes.map { $0 == "body" ? session.localized("project.teach.notes.body") : $0 }.joined(separator: ", ")), systemImage: "note.text")
+                    .font(.scaled(size: 13, weight: c.notes_new.isEmpty ? .regular : .semibold))
+                    .foregroundStyle(c.notes_new.isEmpty ? theme.inkSoft : accent.legible(onDark: theme.isDark))
+            }
+            ForEach(c.files) { f in
+                DisclosureGroup {
+                    // Long lines turn: what is added must be read to its end.
+                    LazyVStack(alignment: .leading, spacing: 1) {
+                        ForEach(Array(f.lines.enumerated()), id: \.offset) { _, l in
+                            Text("\(l.sign) \(l.text)").font(.scaled(size: 12, design: .monospaced))
+                                .foregroundStyle(l.sign == "+" || l.sign == "-" ? theme.ink : theme.inkMute)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(l.sign == "+" ? Color.green.opacity(0.16) : l.sign == "-" ? Color.red.opacity(0.14) : .clear)
+                        }
+                    }
+                    .padding(.top, 6)
+                } label: {
+                    HStack { Text(f.name).foregroundStyle(theme.ink); Spacer(); Text("+\(f.plus) −\(f.minus)").monospacedDigit().foregroundStyle(theme.inkSoft) }
+                        .font(.scaled(size: 14))
+                }
+                .tint(theme.inkSoft)
+            }
+        }
+    }
+
+    @ViewBuilder private func answer(_ seen: ProjectProposalSeen) -> some View {
+        Toggle(isOn: Binding(get: { trying }, set: { on in
+            work { if let p = await store.tryProposal(proposal.id, on, of: project.id) { trying = p.trying == proposal.id } else { wrong = "project.failed" } }
+        })) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(session.localized("project.proposal.try")).font(.scaled(size: 15)).foregroundStyle(theme.ink)
+                Text(session.localized("project.proposal.try_note")).font(.scaled(size: 12)).foregroundStyle(theme.inkSoft)
+            }
+        }
+        .tint(accent).disabled(busy)
+        HStack(spacing: 18) {
+            Button {
+                work {
+                    switch await store.publishProposal(proposal.id, also: seen.also_hash, note: "", of: project.id) {
+                    case .done: dismiss()
+                    case .changed: wrong = "project.teach.moved"; await look()
+                    case .failed: wrong = "project.failed"
+                    }
+                }
+            } label: {
+                Text(session.localized("project.proposal.publish")).font(.scaled(size: 14, weight: .semibold)).foregroundStyle(.white)
+                    .padding(.horizontal, 18).padding(.vertical, 10).background(Capsule().fill(accent.opacity(busy || stale ? 0.4 : 1)))
+            }
+            .disabled(busy || stale)
+            Button { refusing = true } label: { Text(session.localized("project.proposal.refuse")).font(.scaled(size: 14, weight: .medium)).foregroundStyle(theme.inkSoft) }
+                .disabled(busy)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func small(_ key: String, _ color: Color) -> some View { Text(session.localized(key)).font(.scaled(size: 13)).foregroundStyle(color) }
+    private func look() async {
+        seen = await store.proposal(proposal.id, of: project.id)
+        if seen == nil { wrong = "project.proposal.gone" }
+    }
+    private func work(_ f: @escaping () async -> Void) {
+        guard !busy else { return }
+        busy = true; wrong = nil
+        Task { await f(); busy = false }
+    }
 }
 
 // MARK: - An action, and all it holds

@@ -63,6 +63,14 @@ private struct OwnSession: Decodable, Identifiable {
     }
 }
 
+/// The `maurice` command on somebody's own machine, let in to work on the
+/// projects they have here (GET /api/me/terminals): it reaches nothing else.
+private struct OwnTerminal: Decodable, Identifiable { let id: String; let name: String; let created_at: String; let last_used_at: String? }
+private struct OwnTerminalsAnswer: Decodable { let terminals: [OwnTerminal] }
+private struct TerminalCode: Encodable { let code: String }
+private struct TerminalAsking: Decodable { let name: String }
+private struct TerminalLetIn: Decodable { let ok: Bool }
+
 private struct OwnSessionsAnswer: Decodable { let sessions: [OwnSession] }
 private struct ClosedOthersAnswer: Decodable { let closed: Int }
 private struct NoBody: Encodable {}
@@ -79,6 +87,12 @@ struct DevicesView: View {
     @State private var confirmOthers = false
     @State private var closingOthers = false
     @State private var othersClosed = false
+    /// Nil for a server that lets none in.
+    @State private var terminals: [OwnTerminal]?
+    @State private var code = ""
+    @State private var asking: String?
+    @State private var codeWrong = false
+    @State private var lettingIn = false
 
     private var api: APIClient? { session.serverURL.map { APIClient(baseURL: $0) } }
     private var token: String? { session.tokenForActiveUser }
@@ -120,8 +134,13 @@ struct DevicesView: View {
                 ProgressView().controlSize(.small)
             }
             if failed { note(session.localized("mydevices.failed"), bad: true) }
+            if let terminals { terminalsBlock(terminals) }
         }
-        .task { await load() }
+        .alert(session.localized("terminal.ask", asking ?? ""), isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })) {
+            Button(session.localized("terminal.let_in")) { Task { await letIn() } }
+            Button(session.localized("common.cancel"), role: .cancel) {}
+        } message: { Text(session.localized("terminal.ask.body")) }
+        .task { await load(); await loadTerminals() }
         .confirmationDialog(session.localized("mydevices.disconnect.confirm"),
                             isPresented: Binding(get: { closing != nil }, set: { if !$0 { closing = nil } }),
                             titleVisibility: .visible, presenting: closing) { s in
@@ -137,6 +156,75 @@ struct DevicesView: View {
         } message: {
             Text(session.localized("mydevices.close_others.body"))
         }
+    }
+
+    // MARK: - Terminals
+
+    @ViewBuilder private func terminalsBlock(_ terminals: [OwnTerminal]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(session.localized("terminal.title")).font(.scaled(size: 14, weight: .medium)).foregroundStyle(theme.ink)
+            Text(session.localized("terminal.caption")).font(.scaled(size: 12.5)).foregroundStyle(theme.inkSoft).lineSpacing(2)
+            HStack(spacing: 10) {
+                TextField("XXXX-XXXX", text: $code)
+                    .textFieldStyle(.plain).font(.scaled(size: 15, design: .monospaced)).foregroundStyle(theme.ink)
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                    .textInputAutocapitalization(.characters)
+                    #endif
+                    .accessibilityLabel(session.localized("terminal.code"))
+                    .padding(10).frame(maxWidth: 180)
+                    .background(RoundedRectangle(cornerRadius: 10).strokeBorder(theme.ruleHard, lineWidth: 0.5))
+                    .onSubmit { Task { await lookUp() } }
+                Button { Task { await lookUp() } } label: {
+                    Text(session.localized("terminal.connect")).font(.scaled(size: 13, weight: .medium)).foregroundStyle(accent.legible(onDark: theme.isDark))
+                }
+                .buttonStyle(.plain).disabled(lettingIn || code.filter(\.isLetter).count != 8)
+            }
+            if codeWrong { note(session.localized("terminal.wrong"), bad: true) }
+            ForEach(terminals) { t in
+                HStack(alignment: .firstTextBaseline, spacing: 11) {
+                    Image(systemName: "terminal").font(.scaled(size: 13)).foregroundStyle(accent.legible(onDark: theme.isDark))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(t.name).font(.scaled(size: 13.5, weight: .medium)).foregroundStyle(theme.ink)
+                        if let used = parseServerDate(t.last_used_at ?? t.created_at) {
+                            Text(session.localized(t.last_used_at == nil ? "mydevices.signed_in" : "mydevices.last_used", when(used))).font(.scaled(size: 11.5)).foregroundStyle(theme.inkMute)
+                        }
+                    }
+                    Spacer(minLength: 8)
+                    Button { Task { await end(t) } } label: { Text(session.localized("mydevices.disconnect")).font(.scaled(size: 12, weight: .medium)).foregroundStyle(Color.red.opacity(0.85)) }
+                        .buttonStyle(.plain).disabled(busy != nil)
+                }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.top, 8)
+    }
+
+    /// Who is asking is shown before they are let in.
+    private func lookUp() async {
+        guard let api, let token, !lettingIn else { return }
+        lettingIn = true; codeWrong = false
+        defer { lettingIn = false }
+        do { let a: TerminalAsking = try await api.post("/api/me/terminals/look", body: TerminalCode(code: code), token: token); asking = a.name }
+        catch { codeWrong = true }
+    }
+    private func letIn() async {
+        guard let api, let token else { return }
+        do { let _: TerminalLetIn = try await api.post("/api/me/terminals/let-in", body: TerminalCode(code: code), token: token); code = "" }
+        catch { codeWrong = true }
+        // It appears once the terminal has come for its key.
+        for _ in 0..<3 { try? await Task.sleep(for: .seconds(2)); await loadTerminals() }
+    }
+    private func end(_ t: OwnTerminal) async {
+        guard let api, let token else { return }
+        busy = t.id
+        defer { busy = nil }
+        do { try await api.delete("/api/me/terminals/\(t.id)", token: token); failed = false } catch { failed = true }
+        await loadTerminals()
+    }
+    private func loadTerminals() async {
+        guard let api, let token else { return }
+        if let a: OwnTerminalsAnswer = try? await api.get("/api/me/terminals", token: token) { terminals = a.terminals }
     }
 
     // MARK: - Pieces
