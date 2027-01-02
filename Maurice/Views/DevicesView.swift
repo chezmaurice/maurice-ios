@@ -89,6 +89,7 @@ private struct NoBody: Encodable {}
 struct DevicesView: View {
     @Environment(SessionStore.self) private var session
     @Environment(\.mauriceTheme) private var theme
+    @Environment(ProjectsStore.self) private var projects: ProjectsStore?
     let accent: Color
 
     @State private var sessions: [OwnSession]?
@@ -108,6 +109,7 @@ struct DevicesView: View {
     @State private var budget: TerminalBudget?
     @State private var budgetFailed = false
 
+    private var hasProjects: Bool { projects?.available ?? true }
     private var api: APIClient? { session.serverURL.map { APIClient(baseURL: $0) } }
     private var token: String? { session.tokenForActiveUser }
     private var locale: Locale { Locale(identifier: session.localeIdentifier ?? Locale.current.identifier) }
@@ -148,8 +150,9 @@ struct DevicesView: View {
                 ProgressView().controlSize(.small)
             }
             if failed { note(session.localized("mydevices.failed"), bad: true) }
-            if let terminals { terminalsBlock(terminals) }
-            if let budget { budgetBlock(budget) }
+            // A server without projects has nothing a terminal could work on.
+            if let terminals, hasProjects || !terminals.isEmpty { terminalsBlock(terminals) }
+            if let budget, hasProjects || budget.monthly_eur != nil { budgetBlock(budget) }
         }
         .alert(session.localized("terminal.ask", asking?.name ?? ""), isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })) {
             Button(session.localized("terminal.let_in")) { Task { await letIn() } }
