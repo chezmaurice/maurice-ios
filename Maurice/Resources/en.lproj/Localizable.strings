@@ -2024,6 +2024,11 @@
 "terminal.wrong" = "No terminal is waiting with this code.";
 "terminal.ask" = "Let in “%@”?";
 "terminal.ask.body" = "Only accept a code you have just asked for yourself. This terminal will be able to copy your projects, and those shared with you, with their documents and their data. It can also use the budget for Maurice CLI, when there is one.";
+"terminal.asked.now" = "Asked just now.";
+"terminal.asked.minutes" = "Asked %d min ago.";
+"terminal.asked.same" = "From the same internet connection as yours.";
+"terminal.asked.other" = "From another internet connection than yours (%@). If it is not you, refuse.";
+"terminal.asked.address" = "From the address %@.";
 "terminal.let_in" = "Let in";
 "terminal.budget.title" = "Budget for Maurice CLI";
 "terminal.budget.caption" = "In Maurice CLI, members can work with this household’s budget instead of a key of their own. Programming uses far more than a conversation: choose how much it may take each month. Guests have no access to it.";

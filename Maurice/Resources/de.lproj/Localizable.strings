@@ -2024,6 +2024,11 @@
 "terminal.wrong" = "Kein Terminal wartet mit diesem Code.";
 "terminal.ask" = "„%@“ hereinlassen?";
 "terminal.ask.body" = "Nimm nur einen Code an, den du gerade selbst angefordert hast. Dieses Terminal kann deine Projekte und die mit dir geteilten kopieren, mit ihren Dokumenten und Daten. Es kann auch das Budget für Maurice CLI nutzen, falls es eines gibt.";
+"terminal.asked.now" = "Gerade eben angefordert.";
+"terminal.asked.minutes" = "Vor %d Min. angefordert.";
+"terminal.asked.same" = "Über dieselbe Internetverbindung wie deine.";
+"terminal.asked.other" = "Über eine andere Internetverbindung als deine (%@). Wenn du es nicht bist, lehne ab.";
+"terminal.asked.address" = "Von der Adresse %@.";
 "terminal.let_in" = "Hereinlassen";
 "terminal.budget.title" = "Budget für Maurice CLI";
 "terminal.budget.caption" = "In Maurice CLI können Mitglieder mit dem Budget dieses Haushalts arbeiten statt mit einem eigenen Schlüssel. Programmieren verbraucht weit mehr als ein Gespräch: Lege fest, wie viel es im Monat sein darf. Gäste haben keinen Zugriff.";

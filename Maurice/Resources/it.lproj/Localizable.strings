@@ -2024,6 +2024,11 @@
 "terminal.wrong" = "Nessun terminale è in attesa con questo codice.";
 "terminal.ask" = "Far entrare «%@»?";
 "terminal.ask.body" = "Accetta solo un codice che hai appena chiesto tu. Questo terminale potrà copiare i tuoi progetti, e quelli condivisi con te, con i loro documenti e dati. Potrà anche usare il budget per Maurice CLI, se c’è.";
+"terminal.asked.now" = "Chiesto proprio ora.";
+"terminal.asked.minutes" = "Chiesto %d min fa.";
+"terminal.asked.same" = "Dalla tua stessa connessione internet.";
+"terminal.asked.other" = "Da una connessione internet diversa dalla tua (%@). Se non sei tu, rifiuta.";
+"terminal.asked.address" = "Dall’indirizzo %@.";
 "terminal.let_in" = "Fai entrare";
 "terminal.budget.title" = "Budget per Maurice CLI";
 "terminal.budget.caption" = "In Maurice CLI i membri possono lavorare con il budget di questa casa invece che con una chiave propria. Programmare consuma molto più di una conversazione: scegli quanto può prendere ogni mese. Gli ospiti non vi hanno accesso.";

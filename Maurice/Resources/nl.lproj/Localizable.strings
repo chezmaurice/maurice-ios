@@ -2025,6 +2025,11 @@
 "terminal.wrong" = "Er wacht geen terminal met deze code.";
 "terminal.ask" = "‘%@’ binnenlaten?";
 "terminal.ask.body" = "Aanvaard alleen een code die je net zelf hebt gevraagd. Deze terminal kan je projecten, en die met je gedeeld zijn, kopiëren met hun documenten en gegevens. Die kan ook het budget voor Maurice CLI gebruiken, als dat er is.";
+"terminal.asked.now" = "Zojuist gevraagd.";
+"terminal.asked.minutes" = "%d min geleden gevraagd.";
+"terminal.asked.same" = "Vanaf dezelfde internetverbinding als jij.";
+"terminal.asked.other" = "Vanaf een andere internetverbinding dan de jouwe (%@). Ben jij het niet, weiger dan.";
+"terminal.asked.address" = "Vanaf het adres %@.";
 "terminal.let_in" = "Binnenlaten";
 "terminal.budget.title" = "Budget voor Maurice CLI";
 "terminal.budget.caption" = "In Maurice CLI kunnen leden met het budget van dit huishouden werken in plaats van met een eigen sleutel. Programmeren verbruikt veel meer dan een gesprek: kies hoeveel het per maand mag zijn. Gasten hebben er geen toegang toe.";

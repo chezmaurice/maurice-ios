@@ -68,7 +68,8 @@ private struct OwnSession: Decodable, Identifiable {
 private struct OwnTerminal: Decodable, Identifiable { let id: String; let name: String; let created_at: String; let last_used_at: String? }
 private struct OwnTerminalsAnswer: Decodable { let terminals: [OwnTerminal] }
 private struct TerminalCode: Encodable { let code: String }
-private struct TerminalAsking: Decodable { let name: String }
+/// Who asks, when and from where. An older server tells the name alone.
+private struct TerminalAsking: Decodable { let name: String; let asked_seconds: Int?; let address: String?; let same_network: Bool? }
 private struct TerminalLetIn: Decodable { let ok: Bool }
 
 /// What Maurice CLI may spend of the household's budget in a month, the admin's
@@ -100,7 +101,7 @@ struct DevicesView: View {
     /// Nil for a server that lets none in.
     @State private var terminals: [OwnTerminal]?
     @State private var code = ""
-    @State private var asking: String?
+    @State private var asking: TerminalAsking?
     @State private var codeWrong = false
     @State private var lettingIn = false
     /// Nil for a member who is not the admin, and for an older server.
@@ -150,10 +151,10 @@ struct DevicesView: View {
             if let terminals { terminalsBlock(terminals) }
             if let budget { budgetBlock(budget) }
         }
-        .alert(session.localized("terminal.ask", asking ?? ""), isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })) {
+        .alert(session.localized("terminal.ask", asking?.name ?? ""), isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })) {
             Button(session.localized("terminal.let_in")) { Task { await letIn() } }
             Button(session.localized("common.cancel"), role: .cancel) {}
-        } message: { Text(session.localized("terminal.ask.body")) }
+        } message: { Text(askedFrom + session.localized("terminal.ask.body")) }
         .task { await load(); await loadTerminals(); await loadBudget() }
         .confirmationDialog(session.localized("mydevices.disconnect.confirm"),
                             isPresented: Binding(get: { closing != nil }, set: { if !$0 { closing = nil } }),
@@ -248,12 +249,21 @@ struct DevicesView: View {
         catch { budgetFailed = true }
     }
 
+    /// When and from where the code was asked: a code may be somebody else's.
+    private var askedFrom: String {
+        guard let a = asking, let s = a.asked_seconds else { return "" }
+        var said = [s < 60 ? session.localized("terminal.asked.now") : session.localized("terminal.asked.minutes", s / 60)]
+        if a.same_network == true { said.append(session.localized("terminal.asked.same")) }
+        else if let from = a.address { said.append(session.localized(a.same_network == false ? "terminal.asked.other" : "terminal.asked.address", from)) }
+        return said.joined(separator: " ") + "\n\n"
+    }
+
     /// Who is asking is shown before they are let in.
     private func lookUp() async {
         guard let api, let token, !lettingIn else { return }
         lettingIn = true; codeWrong = false
         defer { lettingIn = false }
-        do { let a: TerminalAsking = try await api.post("/api/me/terminals/look", body: TerminalCode(code: code), token: token); asking = a.name }
+        do { let a: TerminalAsking = try await api.post("/api/me/terminals/look", body: TerminalCode(code: code), token: token); asking = a }
         catch { codeWrong = true }
     }
     private func letIn() async {
