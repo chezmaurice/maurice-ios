@@ -491,12 +491,7 @@
 
 /* Activity labels under a reply in flight */
 "chat.activity.thinking" = "A pensar";
-"chat.activity.webSearch" = "A pesquisar na web";
-"chat.activity.usingTool" = "A usar %@";
 "chat.activity.reconnecting" = "Ligação perdida, o Maurice continua…";
-"chat.activity.webSearchDone" = "Pesquisa web";
-"chat.activity.readPage" = "A ler uma página";
-"chat.activity.readPageDone" = "Página lida";
 "chat.activity.action" = "Ação do projeto";
 "chat.activity.action.failed" = "Não foi possível: o servidor não responde.";
 "chat.activity.action.not_shown" = "Este tipo de documento não se abre daqui. Abra-o a partir da biblioteca.";
@@ -505,12 +500,42 @@
 "chat.activity.mins" = "%d min %02d s";
 
 /* The one line under a reply: what the turn searched and called */
-"chat.tally.web.one" = "%d pesquisa web";
-"chat.tally.web.other" = "%d pesquisas web";
-"chat.tally.memory.one" = "%d pesquisa na tua memória";
-"chat.tally.memory.other" = "%d pesquisas na tua memória";
-"chat.tally.tools.one" = "%d chamada de ferramenta";
-"chat.tally.tools.other" = "%d chamadas de ferramentas";
+"chat.place.notes" = "notas";
+"chat.place.books" = "livros";
+"chat.place.conversations" = "conversas";
+"chat.place.web" = "web";
+"chat.place.mail" = "correio";
+"chat.place.messages" = "mensagens";
+"chat.place.files" = "ficheiros";
+"chat.place.calendar" = "agenda";
+"chat.place.people" = "contactos";
+"chat.place.tasks" = "tarefas";
+"chat.place.project" = "projeto";
+"chat.place.themes" = "temas";
+"chat.place.document" = "documento";
+"chat.place.help" = "ajuda";
+"chat.place.other" = "ferramentas";
+"chat.doing.memory" = "Procuro na minha memória";
+"chat.doing.notes" = "Consulto as notas";
+"chat.doing.notes.write" = "Escrevo nas notas";
+"chat.doing.books" = "Abro os livros";
+"chat.doing.conversations" = "Releio as nossas conversas";
+"chat.doing.web" = "Pesquiso na web";
+"chat.doing.page" = "Leio uma página";
+"chat.doing.mail" = "Leio o correio";
+"chat.doing.mail.write" = "Trato do correio";
+"chat.doing.messages" = "Leio as mensagens";
+"chat.doing.files" = "Vejo os ficheiros";
+"chat.doing.files.write" = "Arrumo os ficheiros";
+"chat.doing.calendar" = "Vejo a agenda";
+"chat.doing.calendar.write" = "Anoto na agenda";
+"chat.doing.people" = "Consulto os contactos";
+"chat.doing.tasks" = "Vejo as tarefas";
+"chat.doing.project" = "Trato do projeto";
+"chat.doing.themes" = "Releio o que sei do tema";
+"chat.doing.document" = "Escrevo o documento";
+"chat.doing.help" = "Consulto a ajuda";
+"chat.doing.other" = "Uso uma ferramenta";
 "chat.tally.title" = "Pesquisas e ferramentas";
 "chat.tally.toolsHeader" = "Ferramentas";
 

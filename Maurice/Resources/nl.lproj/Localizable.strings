@@ -489,12 +489,7 @@
 
 /* Activity labels under a reply in flight */
 "chat.activity.thinking" = "Denkt na";
-"chat.activity.webSearch" = "Zoekt op het web";
-"chat.activity.usingTool" = "Gebruikt %@";
 "chat.activity.reconnecting" = "Verbinding verbroken, Maurice gaat door…";
-"chat.activity.webSearchDone" = "Webzoekopdracht";
-"chat.activity.readPage" = "Leest een pagina";
-"chat.activity.readPageDone" = "Pagina gelezen";
 "chat.activity.action" = "Actie van het project";
 "chat.activity.action.failed" = "Dit is niet gelukt: de server antwoordt niet.";
 "chat.activity.action.not_shown" = "Dit soort document opent niet vanaf hier. Open het vanuit de bibliotheek.";
@@ -503,12 +498,42 @@
 "chat.activity.mins" = "%d min %02d s";
 
 /* The one line under a reply: what the turn searched and called */
-"chat.tally.web.one" = "%d webzoekopdracht";
-"chat.tally.web.other" = "%d webzoekopdrachten";
-"chat.tally.memory.one" = "%d zoekopdracht in je geheugen";
-"chat.tally.memory.other" = "%d zoekopdrachten in je geheugen";
-"chat.tally.tools.one" = "%d gereedschapsaanroep";
-"chat.tally.tools.other" = "%d gereedschapsaanroepen";
+"chat.place.notes" = "notities";
+"chat.place.books" = "boeken";
+"chat.place.conversations" = "gesprekken";
+"chat.place.web" = "web";
+"chat.place.mail" = "mail";
+"chat.place.messages" = "berichten";
+"chat.place.files" = "bestanden";
+"chat.place.calendar" = "agenda";
+"chat.place.people" = "contacten";
+"chat.place.tasks" = "taken";
+"chat.place.project" = "project";
+"chat.place.themes" = "thema’s";
+"chat.place.document" = "document";
+"chat.place.help" = "hulp";
+"chat.place.other" = "tools";
+"chat.doing.memory" = "Ik zoek in mijn geheugen";
+"chat.doing.notes" = "Ik bekijk de notities";
+"chat.doing.notes.write" = "Ik schrijf in de notities";
+"chat.doing.books" = "Ik open de boeken";
+"chat.doing.conversations" = "Ik herlees onze gesprekken";
+"chat.doing.web" = "Ik zoek op het web";
+"chat.doing.page" = "Ik lees een pagina";
+"chat.doing.mail" = "Ik lees de mail";
+"chat.doing.mail.write" = "Ik regel de mail";
+"chat.doing.messages" = "Ik lees de berichten";
+"chat.doing.files" = "Ik bekijk de bestanden";
+"chat.doing.files.write" = "Ik orden de bestanden";
+"chat.doing.calendar" = "Ik bekijk de agenda";
+"chat.doing.calendar.write" = "Ik schrijf in de agenda";
+"chat.doing.people" = "Ik bekijk de contacten";
+"chat.doing.tasks" = "Ik bekijk de taken";
+"chat.doing.project" = "Ik werk aan het project";
+"chat.doing.themes" = "Ik herlees wat ik van het thema weet";
+"chat.doing.document" = "Ik schrijf het document";
+"chat.doing.help" = "Ik raadpleeg de hulp";
+"chat.doing.other" = "Ik gebruik een tool";
 "chat.tally.title" = "Zoekopdrachten en gereedschap";
 "chat.tally.toolsHeader" = "Gereedschap";
 

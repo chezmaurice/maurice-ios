@@ -19,19 +19,29 @@ struct ToolStep: Identifiable, Equatable {
     /// Steps are folded by tool, so the name identifies the row.
     var id: String { tool }
 
-    /// What a member sees for a tool. MCP tools are namespaced "server__tool";
-    /// the server segment is the identifier worth showing ("garden", "calendar").
-    static func label(for tool: String, running: Bool) -> String {
-        if tool == "web_search" { return L(running ? "chat.activity.webSearch" : "chat.activity.webSearchDone") }
-        if tool == "read_web_page" { return L(running ? "chat.activity.readPage" : "chat.activity.readPageDone") }
-        if tool.hasPrefix("action__") { return L("chat.activity.action") }
-        let server = tool.components(separatedBy: "__").first ?? tool
-        return L(running ? "chat.activity.usingTool" : "chat.activity.usedTool", server)
+    /// What a member sees for a tool in the drawer: the place it works in. One
+    /// of a server the app does not know goes by the server's own name.
+    private static func label(for tool: String) -> String {
+        let place = Place.of(tool: tool)
+        guard place == .other else { return Place.line([place]) }
+        return L("chat.activity.usedTool", tool.components(separatedBy: "__").first ?? tool)
+    }
+
+    /// One step per place, in the order the turn first went there.
+    static func byPlace(_ steps: [ToolStep]) -> [ToolStep] {
+        var out: [ToolStep] = []
+        for step in steps {
+            if let i = out.firstIndex(where: { label(for: $0.tool) == label(for: step.tool) }) {
+                out[i].count += step.count
+                out[i].running = out[i].running || step.running
+            } else { out.append(step) }
+        }
+        return out
     }
 
     /// The label, with the count when it ran more than once.
     var name: String {
-        let label = Self.label(for: tool, running: running)
+        let label = Self.label(for: tool)
         return count > 1 ? "\(label) ×\(count)" : label
     }
 }

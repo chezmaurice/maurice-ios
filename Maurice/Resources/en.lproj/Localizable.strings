@@ -489,12 +489,7 @@
 
 /* Activity labels under a reply in flight */
 "chat.activity.thinking" = "Thinking";
-"chat.activity.webSearch" = "Searching the web";
-"chat.activity.usingTool" = "Using %@";
 "chat.activity.reconnecting" = "Connection lost, Maurice carries on…";
-"chat.activity.webSearchDone" = "Searched the web";
-"chat.activity.readPage" = "Reading a page";
-"chat.activity.readPageDone" = "Page read";
 "chat.activity.action" = "The project’s action";
 "chat.activity.action.failed" = "This did not go through: the server is not answering.";
 "chat.activity.action.not_shown" = "This kind of document does not open from here. Open it from the library.";
@@ -503,12 +498,42 @@
 "chat.activity.mins" = "%dm %02ds";
 
 /* The one line under a reply: what the turn searched and called */
-"chat.tally.web.one" = "%d web search";
-"chat.tally.web.other" = "%d web searches";
-"chat.tally.memory.one" = "%d search in your memory";
-"chat.tally.memory.other" = "%d searches in your memory";
-"chat.tally.tools.one" = "%d tool call";
-"chat.tally.tools.other" = "%d tool calls";
+"chat.place.notes" = "notes";
+"chat.place.books" = "books";
+"chat.place.conversations" = "conversations";
+"chat.place.web" = "web";
+"chat.place.mail" = "mail";
+"chat.place.messages" = "messages";
+"chat.place.files" = "files";
+"chat.place.calendar" = "calendar";
+"chat.place.people" = "contacts";
+"chat.place.tasks" = "tasks";
+"chat.place.project" = "project";
+"chat.place.themes" = "themes";
+"chat.place.document" = "document";
+"chat.place.help" = "help";
+"chat.place.other" = "tools";
+"chat.doing.memory" = "Searching my memory";
+"chat.doing.notes" = "Looking at your notes";
+"chat.doing.notes.write" = "Writing in your notes";
+"chat.doing.books" = "Opening your books";
+"chat.doing.conversations" = "Rereading our conversations";
+"chat.doing.web" = "Searching the web";
+"chat.doing.page" = "Reading a page";
+"chat.doing.mail" = "Reading your mail";
+"chat.doing.mail.write" = "Taking care of your mail";
+"chat.doing.messages" = "Reading your messages";
+"chat.doing.files" = "Looking at your files";
+"chat.doing.files.write" = "Tidying your files";
+"chat.doing.calendar" = "Looking at your calendar";
+"chat.doing.calendar.write" = "Writing in your calendar";
+"chat.doing.people" = "Looking at your contacts";
+"chat.doing.tasks" = "Looking at your tasks";
+"chat.doing.project" = "Working on the project";
+"chat.doing.themes" = "Rereading what I know of the theme";
+"chat.doing.document" = "Writing the document";
+"chat.doing.help" = "Checking the help";
+"chat.doing.other" = "Using a tool";
 "chat.tally.title" = "Searches and tools";
 "chat.tally.toolsHeader" = "Tools";
 

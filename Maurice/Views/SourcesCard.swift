@@ -1,69 +1,5 @@
 import SwiftUI
 
-/// What a turn went and looked at — one line under the reply, and everything
-/// behind it in a drawer when you tap it.
-///
-/// Both searches, the corpus and the web, send the same payload
-/// (`card: "sources"`, built in `server/src/services/sourceCards.ts`): a title,
-/// where it came from, an optional cover, and the passage that matched. Every
-/// other tool that returns rows sends them bare.
-///
-/// The first version drew the sources as a scrolling row of cards, which took
-/// more room under every reply than the reply itself; then as a row of pills
-/// per place searched, with the other tools' results under a disclosure of
-/// their own further down. Evidence should be *at hand*, not in the way: what
-/// stays in the transcript is one line — the thumbnails and a tally, « 2
-/// recherches web, 3 appels d'outils › » — and the rest lives one tap away.
-struct TurnTally: Equatable {
-    var web = 0
-    var memory = 0
-    var tools = 0
-
-    /// From the steps when the turn was watched: they know every call,
-    /// including the ones that returned nothing to draw. A thread reloaded
-    /// from scratch has only the blocks — one `sources` payload per search,
-    /// one block per call that returned rows.
-    ///
-    /// A live turn counts what is done; the call running is named beside the
-    /// tally until it ends.
-    init(steps: [ToolStep], blocks: [DataBlock], doneOnly: Bool = false) {
-        if steps.isEmpty {
-            for block in blocks {
-                switch block.data.cardKind {
-                case "sources": block.data.string("origin") == "web" ? (web += 1) : (memory += 1)
-                // A search that found nothing comes back bare; its tool says
-                // what it was. A purpose-built card is drawn under the reply.
-                case nil:
-                    switch block.tool {
-                    case "web_search", "read_web_page": web += 1
-                    case "corpus__search": memory += 1
-                    default: tools += 1
-                    }
-                default: break
-                }
-            }
-            return
-        }
-        for step in steps {
-            let n = step.count - (doneOnly && step.running ? 1 : 0)
-            switch step.tool {
-            case "web_search", "read_web_page": web += n
-            case "corpus__search": memory += n
-            default: tools += n
-            }
-        }
-    }
-
-    var isEmpty: Bool { web + memory + tools == 0 }
-
-    var text: String {
-        [("web", web), ("memory", memory), ("tools", tools)]
-            .filter { $0.1 > 0 }
-            .map { L("chat.tally.\($0.0).\($0.1 == 1 ? "one" : "other")", $0.1) }
-            .joined(separator: ", ")
-    }
-}
-
 /// A turn's searches, one group per place searched.
 ///
 /// One search sends one `sources` payload, and a turn may run several: on
@@ -118,37 +54,6 @@ enum TurnSources {
     }
 }
 
-/// The thumbnails that lead the line: the first few sources the turn found,
-/// every place searched together. Nothing when it searched nothing.
-struct SourceStack: View {
-    @Environment(\.mauriceTheme) private var theme
-    let blocks: [DataBlock]
-
-    /// How many thumbnails the stack shows; the drawer has the rest.
-    private static let shown = 4
-
-    private var items: [(item: JSONValue, isWeb: Bool)] {
-        TurnSources.byOrigin(blocks).flatMap { group in
-            TurnSources.distinct(group.payloads).map { ($0, group.origin == "web") }
-        }
-    }
-
-    var body: some View {
-        let items = items.prefix(Self.shown)
-        if !items.isEmpty {
-            HStack(spacing: -7) {
-                ForEach(Array(items.enumerated()), id: \.offset) { _, entry in
-                    SourceThumb(item: entry.item, isWeb: entry.isWeb, side: 20)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 5)
-                                .strokeBorder(theme.surface, lineWidth: 1.5)
-                        )
-                }
-            }
-        }
-    }
-}
-
 /// The drawer: what the turn did, step by step, then every source each search
 /// returned, then the rows the other tools handed back — at a size where the
 /// cover, the matching passage and the fields are actually readable.
@@ -190,7 +95,7 @@ struct TurnDrawer: View {
     /// Every step on its own line, in the order the turn first took it.
     private var steps: some View {
         VStack(alignment: .leading, spacing: 3) {
-            ForEach(activity.steps) { step in
+            ForEach(ToolStep.byPlace(activity.steps)) { step in
                 HStack(spacing: 6) {
                     Image(systemName: step.running ? "arrow.right" : "checkmark")
                         .font(.scaled(size: 9, weight: .semibold))

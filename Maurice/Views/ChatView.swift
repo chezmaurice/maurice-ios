@@ -3089,11 +3089,12 @@ enum HouseholdPictures {
 
 // MARK: - Turn Activity Row (what a turn is doing, on one line)
 
-/// Everything a turn has done and is doing, on one line: the sources found
-/// so far as thumbnails, a tally of the calls, the one running, the pulse,
-/// the clock.
+/// Everything a turn has done and is doing, on one line: a sign per place it
+/// went to, what Maurice is doing now — or, once done, the places by name —
+/// the pulse, the clock.
 ///
-///     [pills] 2 recherches web, 3 appels d'outils – Outil garden… › ◌ 12 s
+///     ✎ ⊕ ✉ Je lis votre courrier… ◌ 12 s
+///     ✎ ⊕ ✉ Notes, web, courrier › 12 s
 ///
 /// Live under the stream, then kept — pulse and clock stopped — under the
 /// finished reply; a thread reloaded from scratch draws it from the reply's
@@ -3123,12 +3124,12 @@ private struct TurnActivityRow: View {
 
     /// Whether a finished reply has anything to draw here.
     static func shows(_ activity: TurnActivity, blocks: [DataBlock]) -> Bool {
-        !activity.steps.isEmpty || !TurnTally(steps: [], blocks: blocks).isEmpty
+        !activity.steps.isEmpty || !Place.visited(steps: [], blocks: blocks).isEmpty
     }
 
     private var running: Bool { live && activity.isRunning }
     private var current: [ToolStep] { activity.steps.filter(\.running) }
-    private var tally: TurnTally { TurnTally(steps: activity.steps, blocks: blocks, doneOnly: running) }
+    private var places: [Place] { Place.visited(steps: activity.steps, blocks: blocks) }
 
     var body: some View {
         #if os(macOS)
@@ -3174,23 +3175,23 @@ private struct TurnActivityRow: View {
         .animation(.easeOut(duration: 0.18), value: activity.steps)
     }
 
-    /// The tally, muted; then what runs now, brighter; then the way in.
+    /// The signs; then what runs now, or the places by name; then the way in.
     private var words: some View {
         HStack(spacing: 6) {
-            SourceStack(blocks: blocks)
-            if !tally.isEmpty {
-                Text(tally.text)
-                    .foregroundStyle(theme.inkMute)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .layoutPriority(-1)
+            if !places.isEmpty {
+                PlaceMarks(places: places, now: running ? Set(current.map { Place.of(tool: $0.tool) }) : [])
+                    .padding(.trailing, 2)
             }
             if let now = currentText {
-                if !tally.isEmpty { Text("–").foregroundStyle(theme.inkMute) }
                 Text(now)
                     .foregroundStyle(theme.inkSoft)
                     .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
+                    .truncationMode(.tail)
+            } else if !places.isEmpty {
+                Text(Place.line(places))
+                    .foregroundStyle(theme.inkMute)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             }
             // The way in, once there is a record to open.
             if !running {
@@ -3207,7 +3208,8 @@ private struct TurnActivityRow: View {
     /// (thinking, reconnecting) when no tool is.
     private var currentText: String? {
         guard running else { return nil }
-        if !current.isEmpty { return current.map { ToolStep.label(for: $0.tool, running: true) }.joined(separator: " · ") + "…" }
+        // Several at once: the latest speaks, every sign at work is lit.
+        if let last = current.last { return Place.doing(last.tool) + "…" }
         if let phase = activity.phase { return phase + "…" }
         return nil
     }
