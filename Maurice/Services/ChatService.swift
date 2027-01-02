@@ -106,6 +106,9 @@ final class ChatService {
     let session: SessionStore
 
     var conversations: [ServerConversation] = []
+    /// Whether the list was read since this member is here: nil until it
+    /// answers, false when it could not. The greeting waits for it a moment.
+    private(set) var listRead: Bool?
     /// Whether more (older) conversations remain to page in via infinite scroll.
     var hasMoreConversations = true
     private var isLoadingMoreConversations = false
@@ -560,6 +563,7 @@ final class ChatService {
             // reconnect, and replacing it wholesale re-rendered the sidebar
             // and the header for nothing (the flashes of 20 September 2026).
             if !Self.sameList(conversations, page) { conversations = page }
+            listRead = true
             // The page is read after any event it could answer for: its counts
             // are the fresher ones. A live count kept from before — an event
             // heard before the app slept, a decision made on another device
@@ -573,9 +577,22 @@ final class ChatService {
             // What the night proposed since: the badge on the domains button.
             await loadProposals()
         } catch {
+            if listRead == nil { listRead = false }
             report(error)
         }
         connectUserSocket()
+    }
+
+    /// The member's pace, for the greeting. Nil while the list is not known.
+    func pace(now: Date = Date()) -> Greeting.Pace? {
+        guard listRead == true else { return nil }
+        // What Maurice opened on his own, or came from elsewhere, is not their writing.
+        let begun = conversations.filter { $0.message_count != 0 && $0.id != activeConversationId }
+        let theirs = begun.filter { $0.opened_by != "maurice" && $0.origin == nil && $0.imported_from == nil }
+        let alone = theirs.filter { ($0.participants?.count ?? 1) <= 1 }
+        func latest(_ of: [ServerConversation]) -> Date? { of.compactMap { parseServerDate($0.last_message_at ?? $0.updated_at) }.max() }
+        return Greeting.Pace(first: begun.isEmpty, last: latest(theirs), lastAlone: latest(alone),
+                             today: alone.filter { parseServerDate($0.created_at).map { Calendar.current.isDate($0, inSameDayAs: now) } ?? false }.count)
     }
 
     /// Page in the next batch of older conversations (infinite scroll). Keyset
@@ -994,7 +1011,10 @@ final class ChatService {
         guard messages.isEmpty, participants.count <= 1 else { return }
         try? await api.delete("/api/conversations/\(id)", token: token)
         conversations.removeAll { $0.id == id }
-        activeConversationId = conversations.first?.id
+        // None, and not the first of the list: shown without its messages, that
+        // one passed for the new conversation, and the next question went to it.
+        activeConversationId = nil
+        messagesLoadedFor = nil
         messages = []
         roomEvents = []
         documents = nil
@@ -2261,6 +2281,7 @@ final class ChatService {
         userSocket?.disconnect()
         userSocket = nil // reconnects for the new user via loadConversations()
         conversations = []
+        listRead = nil
         messages = []
         roomEvents = []
         documents = nil

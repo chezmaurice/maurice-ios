@@ -221,10 +221,15 @@ final class SessionStore {
         return .current
     }
 
+    /// The language the app speaks to this member, without its region.
+    var languageCode: String {
+        let lang = localeIdentifier ?? Locale.preferredLanguages.first ?? "en"
+        return lang.components(separatedBy: "-").first ?? lang
+    }
+
     /// Resolve a localized string using the app's chosen locale, not the system locale.
     func localized(_ key: String, _ args: CVarArg...) -> String {
-        let lang = localeIdentifier ?? Locale.preferredLanguages.first ?? "en"
-        let base = lang.components(separatedBy: "-").first ?? lang
+        let base = languageCode
         let fmt: String
         if let path = Bundle.main.path(forResource: base, ofType: "lproj"),
            let bundle = Bundle(path: path) {

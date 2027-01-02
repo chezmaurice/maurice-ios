@@ -579,7 +579,7 @@ struct ChatView: View {
                 let boundMaurice = maurices.maurice(for: chat.currentMauriceId)
                 Group {
                     if boundMaurice.isEveryday {
-                        EmptyState()
+                        EmptyState().id(session.activeUserId)
                     } else {
                         DomainGreeting(maurice: boundMaurice)
                     }
@@ -1576,6 +1576,22 @@ private struct AddParticipantSheet: View {
 
 private struct EmptyState: View {
     @Environment(SessionStore.self) private var session
+    @Environment(ChatService.self) private var chat
+    @Environment(\.scenePhase) private var scenePhase
+    /// Chosen once, so that it does not change under the reader's eyes; again
+    /// when they come back to it at another time of day.
+    @State private var greeting: (key: String, band: Greeting.Band)?
+
+    private var band: Greeting.Band {
+        Greeting.band(hour: Calendar.current.component(.hour, from: Date()), language: session.languageCode)
+    }
+
+    private func choose() {
+        let kept = "greeting.last.\(session.activeUserId ?? "")", now = band
+        let key = Greeting.key(band: now, pace: chat.pace(), now: Date(), before: UserDefaults.standard.string(forKey: kept))
+        UserDefaults.standard.set(key, forKey: kept)
+        withAnimation(greeting == nil ? .easeIn(duration: 0.2) : nil) { greeting = (key, now) }
+    }
     @Environment(\.mauriceTheme) private var theme
 
     var body: some View {
@@ -1585,12 +1601,13 @@ private struct EmptyState: View {
             BoaterHat(size: 36, color: theme.ink, ribbonColor: theme.surface)
 
             if let user = session.activeDeviceUser {
-                Text(session.localized("chat.greeting", user.displayName))
+                Text(session.localized(greeting?.key ?? "chat.greeting.\(band.rawValue)", user.displayName))
                     .font(.scaled(size: 32, design: .serif))
                     .italic()
                     .foregroundStyle(theme.ink)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 48)
+                    .opacity(greeting == nil ? 0 : 1)
             }
 
             Text("chat.new_conversation_hint")
@@ -1599,6 +1616,19 @@ private struct EmptyState: View {
                 .tracking(0.5)
 
             Spacer()
+        }
+        .task {
+            // The list says when they last wrote: a second for it, then the hour alone.
+            for _ in 0..<20 where chat.listRead == nil { try? await Task.sleep(for: .milliseconds(50)) }
+            if greeting == nil, !Task.isCancelled { choose() }
+        }
+        // Another empty conversation: another greeting. Not when the blank page
+        // becomes one, which is the first message leaving.
+        .onChange(of: chat.activeConversationId) { before, _ in
+            if before != nil, greeting != nil { choose() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active, let greeting, greeting.band != band { choose() }
         }
     }
 }
