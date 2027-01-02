@@ -155,6 +155,10 @@ struct ContentView: View {
                 if let tag, tag != session.currentHouseholdId, session.households.contains(where: { $0.id == tag }) { session.switchHousehold(tag) }
                 projects.asked = .init(project: id, screen: screen)
             }
+            NotificationManager.shared.onSettingsTap = { [session, budget] page, tag in
+                if let tag, tag != session.currentHouseholdId, session.households.contains(where: { $0.id == tag }) { session.switchHousehold(tag) }
+                if page == "tools" { budget.openSettings(on: .tools) }
+            }
             NotificationManager.shared.onProjectNews = { [projects] id in projects.screensMayHaveChanged(in: id) }
             gardens.onDeleted = { [chat] n in
                 if chat.besideNote?.id == n.id { Task { await chat.closeBeside() } }
@@ -300,7 +304,7 @@ struct ContentView: View {
         .animation(.spring(duration: 0.4, bounce: 0.2), value: carnetOffer.visible)
         // The ring and the toast both lead here: Settings, opened on Budget.
         .sheet(isPresented: budgetSettingsBinding) {
-            SettingsView(initialPane: budget.opensSubscription ? .subscription : .budget)
+            SettingsView(initialPane: budget.settingsPage)
                 .environment(session)
                 .environment(budget)
                 .environment(store)

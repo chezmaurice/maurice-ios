@@ -2618,6 +2618,22 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         if let onProjectTap { onProjectTap(id, screen, tag) } else { pendingProjectTap = (id, screen, tag) }
     }
 
+    /// Open a page of the settings when the notification of a tool server added
+    /// to the account is tapped (page, householdTag).
+    var onSettingsTap: ((String, String?) -> Void)? {
+        didSet {
+            if let onSettingsTap, let (page, tag) = pendingSettingsTap {
+                pendingSettingsTap = nil
+                onSettingsTap(page, tag)
+            }
+        }
+    }
+    private var pendingSettingsTap: (String, String?)?
+
+    func openSettings(_ page: String, household tag: String?) {
+        if let onSettingsTap { onSettingsTap(page, tag) } else { pendingSettingsTap = (page, tag) }
+    }
+
     /// Open this conversation — now, or once the app is ready to.
     /// `maurice://conversations/<id>` (Carnet, a kept note's link) and a
     /// tapped notification both come through here.
@@ -2681,7 +2697,8 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         completionHandler([.banner, .sound])
     }
 
-    // Tapping a notification opens the conversation, the entry or the project.
+    // Tapping a notification opens the conversation, the entry, the project or
+    // the page of the settings it is about.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
@@ -2691,11 +2708,13 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         let id = info["conversationId"] as? String
         let entry = info["entry"] as? String
         let project = info["project"] as? String, screen = info["screen"] as? String
+        let settings = info["settings"] as? String
         let tag = info["householdTag"] as? String
         Task { @MainActor in
             if let id { NotificationManager.shared.open(id, household: tag) }
             else if let entry { NotificationManager.shared.openEntry(entry, household: tag) }
             else if let project { NotificationManager.shared.openProject(project, screen: screen, household: tag) }
+            else if let settings { NotificationManager.shared.openSettings(settings, household: tag) }
         }
         completionHandler()
     }

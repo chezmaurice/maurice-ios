@@ -1000,12 +1000,13 @@
 "mydata.delete.button" = "Eliminar mi cuenta…";
 "mydata.backups" = "Las copias locales de la noche se reescriben sin ti en el momento del borrado. Si este Maurice está alojado, las copias externas del proveedor caducan por sí solas, según su calendario.";
 "account_events.title" = "Intervenciones en tu Maurice";
-"account_events.text" = "El admin de tu Maurice gestiona las cuentas: un código creado por el admin puede hacer entrar un dispositivo en la tuya, y el admin puede exportar todo el Maurice. Quien aloja tu Maurice también puede tener que consultar sus registros o sus datos. Cada vez queda escrito aquí, con el motivo. Es un registro que llevan el admin y el alojador, no una alarma: no puede probar que nadie haya mirado. Eso solo te lo da un Maurice alojado en tu casa.";
+"account_events.text" = "El admin de tu Maurice gestiona las cuentas: un código creado por el admin puede hacer entrar un dispositivo en la tuya, y el admin puede exportar todo el Maurice. Quien aloja tu Maurice también puede tener que consultar sus registros o sus datos. Cada vez queda escrito aquí, con el motivo. Es un registro que llevan el admin y el alojador, no una alarma: no puede probar que nadie haya mirado. Eso solo te lo da un Maurice alojado en tu casa. También figuran aquí los servidores de herramientas añadidos a tu cuenta.";
 "account_events.none" = "Nada en los últimos 90 días.";
 "account_events.device" = "%@ — un dispositivo entró en tu cuenta con un código creado por el admin.";
 "account_events.device_request" = "%@ — un dispositivo entró en tu cuenta con un código que el admin creó a petición tuya.";
 "account_events.operator_logs" = "%@ — el alojador consultó los registros de tu Maurice (peticiones y errores, no lo que se dijo).";
 "account_events.operator_data" = "%@ — el alojador consultó los datos de tu Maurice.";
+"account_events.tool_server" = "%@ — se ha añadido un servidor de herramientas a tu cuenta: %@. Si no has sido tú, quítalo en Ajustes → Sus propias herramientas y cambia tu contraseña o tu PIN.";
 "account_events.reason" = "Motivo: %@";
 "account_events.no_reason" = "No se dio ningún motivo.";
 "members.code_why.title" = "¿Por qué este código?";

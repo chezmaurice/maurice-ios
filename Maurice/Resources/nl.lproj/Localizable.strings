@@ -998,12 +998,13 @@
 "mydata.delete.button" = "Mijn account verwijderen…";
 "mydata.backups" = "De lokale back-ups van de nacht worden bij het wissen zonder jou herschreven. Als deze Maurice gehost wordt, verlopen de externe back-ups van de host vanzelf, volgens diens schema.";
 "account_events.title" = "Ingrepen in je Maurice";
-"account_events.text" = "De admin van je Maurice beheert de accounts: een code van de admin kan een apparaat in het jouwe brengen, en de admin kan de hele Maurice exporteren. Wie je Maurice host, moet soms ook de logboeken of de gegevens bekijken. Elke keer staat het hier, met de reden. Het is een register dat de admin en de host bijhouden, geen alarm: het kan niet bewijzen dat niemand heeft gekeken. Dat geeft alleen een Maurice die bij jou thuis draait.";
+"account_events.text" = "De admin van je Maurice beheert de accounts: een code van de admin kan een apparaat in het jouwe brengen, en de admin kan de hele Maurice exporteren. Wie je Maurice host, moet soms ook de logboeken of de gegevens bekijken. Elke keer staat het hier, met de reden. Het is een register dat de admin en de host bijhouden, geen alarm: het kan niet bewijzen dat niemand heeft gekeken. Dat geeft alleen een Maurice die bij jou thuis draait. Servers met hulpmiddelen die aan je account zijn toegevoegd, staan hier ook.";
 "account_events.none" = "Niets in de laatste 90 dagen.";
 "account_events.device" = "%@ — een apparaat is met een code van de admin in je account gekomen.";
 "account_events.device_request" = "%@ — een apparaat is in je account gekomen met een code die de admin op jouw verzoek heeft gemaakt.";
 "account_events.operator_logs" = "%@ — de host heeft de logboeken van je Maurice bekeken (verzoeken en fouten, niet wat er gezegd is).";
 "account_events.operator_data" = "%@ — de host heeft de gegevens van je Maurice bekeken.";
+"account_events.tool_server" = "%@ — er is een server met hulpmiddelen aan je account toegevoegd: %@. Was jij het niet, verwijder hem dan in Instellingen → Uw eigen hulpmiddelen en wijzig je wachtwoord of pincode.";
 "account_events.reason" = "Reden: %@";
 "account_events.no_reason" = "Er is geen reden opgegeven.";
 "members.code_why.title" = "Waarom deze code?";

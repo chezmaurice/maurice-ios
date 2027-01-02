@@ -998,12 +998,13 @@
 "mydata.delete.button" = "Delete my account…";
 "mydata.backups" = "The night’s local backups are rewritten without you when you erase. If this Maurice is hosted, the host’s off-site backups expire on their own, on the host’s schedule.";
 "account_events.title" = "Interventions on your Maurice";
-"account_events.text" = "Your Maurice’s admin manages the accounts: a code the admin makes can bring a device into yours, and the admin can export the whole Maurice. Whoever hosts your Maurice may also have to read its logs or its data. Each time, it is written here, with the reason. It is a register kept by the admin and the host, not an alarm: it cannot prove that nobody looked. Only a Maurice hosted in your own home gives you that.";
+"account_events.text" = "Your Maurice’s admin manages the accounts: a code the admin makes can bring a device into yours, and the admin can export the whole Maurice. Whoever hosts your Maurice may also have to read its logs or its data. Each time, it is written here, with the reason. It is a register kept by the admin and the host, not an alarm: it cannot prove that nobody looked. Only a Maurice hosted in your own home gives you that. Tool servers added to your account are listed here too.";
 "account_events.none" = "Nothing in the last 90 days.";
 "account_events.device" = "%@ — a device came into your account with a code made by the admin.";
 "account_events.device_request" = "%@ — a device came into your account with a code the admin made at your request.";
 "account_events.operator_logs" = "%@ — the host read your Maurice’s logs (requests and errors, not what was said).";
 "account_events.operator_data" = "%@ — the host read your Maurice’s data.";
+"account_events.tool_server" = "%@ — a tool server was added to your account: %@. If it was not you, remove it in Settings → Your own tools and change your password or PIN.";
 "account_events.reason" = "Reason: %@";
 "account_events.no_reason" = "No reason was given.";
 "members.code_why.title" = "Why this code?";

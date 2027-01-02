@@ -998,12 +998,13 @@
 "mydata.delete.button" = "Supprimer mon compte…";
 "mydata.backups" = "Les sauvegardes locales de la nuit sont réécrites sans vous au moment de l’effacement. Si ce Maurice est hébergé, les sauvegardes hors site de l’hébergeur s’éteignent d’elles-mêmes, selon son calendrier.";
 "account_events.title" = "Interventions sur votre Maurice";
-"account_events.text" = "L’admin de votre Maurice gère les comptes : un code créé par l’admin peut faire entrer un appareil dans le vôtre, et l’admin peut exporter tout le Maurice. Celui qui héberge votre Maurice peut aussi avoir à consulter ses journaux ou ses données. Chaque fois, c’est écrit ici, avec la raison. C’est un registre que tiennent l’admin et l’hébergeur, pas une alarme : il ne prouve pas qu’il n’y a eu aucun accès. Seul un Maurice hébergé chez vous vous en assure.";
+"account_events.text" = "L’admin de votre Maurice gère les comptes : un code créé par l’admin peut faire entrer un appareil dans le vôtre, et l’admin peut exporter tout le Maurice. Celui qui héberge votre Maurice peut aussi avoir à consulter ses journaux ou ses données. Chaque fois, c’est écrit ici, avec la raison. C’est un registre que tiennent l’admin et l’hébergeur, pas une alarme : il ne prouve pas qu’il n’y a eu aucun accès. Seul un Maurice hébergé chez vous vous en assure. Les serveurs d’outils ajoutés à votre compte y figurent aussi.";
 "account_events.none" = "Rien ces 90 derniers jours.";
 "account_events.device" = "%@ — un appareil est entré dans votre compte avec un code créé par l’admin.";
 "account_events.device_request" = "%@ — un appareil est entré dans votre compte avec un code que l’admin a créé à votre demande.";
 "account_events.operator_logs" = "%@ — l’hébergeur a consulté les journaux de votre Maurice (requêtes et erreurs, pas ce qui s’est dit).";
 "account_events.operator_data" = "%@ — l’hébergeur a consulté les données de votre Maurice.";
+"account_events.tool_server" = "%@ — un serveur d’outils a été ajouté à votre compte : %@. Si ce n’est pas vous, retirez-le dans Réglages → Vos propres outils et changez votre mot de passe ou votre PIN.";
 "account_events.reason" = "Raison : %@";
 "account_events.no_reason" = "Aucune raison n’a été donnée.";
 "members.code_why.title" = "Pourquoi ce code ?";

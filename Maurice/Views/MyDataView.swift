@@ -48,20 +48,24 @@ private struct NoBody: Encodable {}
 
 // MARK: - Interventions on this Maurice
 
-/// GET /api/me/events?v=2 — the register of interventions (server:
+/// GET /api/me/events?v=3 — the register of interventions (server:
 /// services/accountEvents.ts): a device that came in by the admin's code, the
 /// whole household exported, the operator reading the household's logs or
 /// data — each with its date and the reason given. A register, not an alarm:
 /// no alert, no push; an orange dot on the way to it while a line is unread.
+/// And a tool server added to the account, which the devices are told of too.
 struct AccountEvent: Decodable, Identifiable {
     let id: Int
     let kind: String
     let created_at: String
     let seen_at: String?
     let reason: String?
+    /// What it is about: the tool server, by its name and host.
+    let subject: String?
 
     @MainActor func sentence(_ session: SessionStore) -> String {
         let when = parseServerDate(created_at).map { $0.formatted(date: .long, time: .shortened) } ?? created_at
+        if kind == "tool_server_added" { return session.localized("account_events.tool_server", when, subject ?? "") }
         let key: String
         switch kind {
         case "household_export": key = "account_events.export"
@@ -123,7 +127,7 @@ struct AccountEventsWatch: ViewModifier {
             AccountEventsState.shared.unread = 0
             return
         }
-        guard let a: AccountEventsAnswer = try? await APIClient(baseURL: url).get("/api/me/events?v=2", token: token) else { return }
+        guard let a: AccountEventsAnswer = try? await APIClient(baseURL: url).get("/api/me/events?v=3", token: token) else { return }
         AccountEventsState.shared.unread = a.events.filter { $0.seen_at == nil }.count
     }
 }
@@ -410,11 +414,11 @@ struct MyDataView: View {
 
     private func loadAccountEvents() async {
         guard let api, let token else { return }
-        let a: AccountEventsAnswer? = try? await api.get("/api/me/events?v=2", token: token)
+        let a: AccountEventsAnswer? = try? await api.get("/api/me/events?v=3", token: token)
         accountEvents = a?.events
         // Shown, so read: the dot on the way here goes out.
         if let events = a?.events, events.contains(where: { $0.seen_at == nil }) {
-            let _: OkAnswer? = try? await api.post("/api/me/events/seen?v=2", body: NoBody(), token: token)
+            let _: OkAnswer? = try? await api.post("/api/me/events/seen?v=3", body: NoBody(), token: token)
         }
         AccountEventsState.shared.unread = 0
     }

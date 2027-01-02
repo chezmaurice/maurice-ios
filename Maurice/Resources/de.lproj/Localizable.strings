@@ -998,12 +998,13 @@
 "mydata.delete.button" = "Mein Konto löschen…";
 "mydata.backups" = "Die lokalen Sicherungen der Nacht werden beim Löschen ohne dich neu geschrieben. Wird dieser Maurice gehostet, laufen die externen Sicherungen des Hosters von selbst ab, nach dessen Zeitplan.";
 "account_events.title" = "Eingriffe in deinen Maurice";
-"account_events.text" = "Der Admin deines Maurice verwaltet die Konten: Ein Code des Admins kann ein Gerät in deines bringen, und der Admin kann den ganzen Maurice exportieren. Wer deinen Maurice hostet, muss manchmal auch seine Protokolle oder Daten ansehen. Jedes Mal steht es hier, mit dem Grund. Es ist ein Register, das Admin und Hoster führen, kein Alarm: Es kann nicht beweisen, dass niemand hineingesehen hat. Das gibt dir nur ein Maurice, der bei dir zu Hause läuft.";
+"account_events.text" = "Der Admin deines Maurice verwaltet die Konten: Ein Code des Admins kann ein Gerät in deines bringen, und der Admin kann den ganzen Maurice exportieren. Wer deinen Maurice hostet, muss manchmal auch seine Protokolle oder Daten ansehen. Jedes Mal steht es hier, mit dem Grund. Es ist ein Register, das Admin und Hoster führen, kein Alarm: Es kann nicht beweisen, dass niemand hineingesehen hat. Das gibt dir nur ein Maurice, der bei dir zu Hause läuft. Auch Werkzeug-Server, die deinem Konto hinzugefügt wurden, stehen hier.";
 "account_events.none" = "Nichts in den letzten 90 Tagen.";
 "account_events.device" = "%@ — ein Gerät ist mit einem Code des Admins in dein Konto gekommen.";
 "account_events.device_request" = "%@ — ein Gerät ist mit einem Code in dein Konto gekommen, den der Admin auf deinen Wunsch erstellt hat.";
 "account_events.operator_logs" = "%@ — der Hoster hat die Protokolle deines Maurice gelesen (Anfragen und Fehler, nicht das Gesagte).";
 "account_events.operator_data" = "%@ — der Hoster hat die Daten deines Maurice gelesen.";
+"account_events.tool_server" = "%@ — ein Werkzeug-Server wurde deinem Konto hinzugefügt: %@. Falls du es nicht warst, entferne ihn unter Einstellungen → Ihre eigenen Werkzeuge und ändere dein Passwort oder deine PIN.";
 "account_events.reason" = "Grund: %@";
 "account_events.no_reason" = "Es wurde kein Grund angegeben.";
 "members.code_why.title" = "Warum dieser Code?";

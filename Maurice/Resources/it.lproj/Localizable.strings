@@ -1000,12 +1000,13 @@
 "mydata.delete.button" = "Elimina il mio account…";
 "mydata.backups" = "I backup locali della notte vengono riscritti senza di te al momento della cancellazione. Se questo Maurice è ospitato, i backup esterni del fornitore scadono da soli, secondo il suo calendario.";
 "account_events.title" = "Interventi sul tuo Maurice";
-"account_events.text" = "L’admin del tuo Maurice gestisce gli account: un codice creato dall’admin può far entrare un dispositivo nel tuo, e l’admin può esportare tutto il Maurice. Chi ospita il tuo Maurice può anche dover consultare i suoi log o i suoi dati. Ogni volta è scritto qui, con il motivo. È un registro tenuto dall’admin e da chi ospita, non un allarme: non può provare che nessuno abbia guardato. Te lo garantisce solo un Maurice ospitato a casa tua.";
+"account_events.text" = "L’admin del tuo Maurice gestisce gli account: un codice creato dall’admin può far entrare un dispositivo nel tuo, e l’admin può esportare tutto il Maurice. Chi ospita il tuo Maurice può anche dover consultare i suoi log o i suoi dati. Ogni volta è scritto qui, con il motivo. È un registro tenuto dall’admin e da chi ospita, non un allarme: non può provare che nessuno abbia guardato. Te lo garantisce solo un Maurice ospitato a casa tua. Qui trovi anche i server di strumenti aggiunti al tuo account.";
 "account_events.none" = "Niente negli ultimi 90 giorni.";
 "account_events.device" = "%@ — un dispositivo è entrato nel tuo account con un codice creato dall’admin.";
 "account_events.device_request" = "%@ — un dispositivo è entrato nel tuo account con un codice che l’admin ha creato su tua richiesta.";
 "account_events.operator_logs" = "%@ — chi ospita ha consultato i log del tuo Maurice (richieste ed errori, non ciò che è stato detto).";
 "account_events.operator_data" = "%@ — chi ospita ha consultato i dati del tuo Maurice.";
+"account_events.tool_server" = "%@ — un server di strumenti è stato aggiunto al tuo account: %@. Se non sei stato tu, rimuovilo in Impostazioni → I vostri strumenti e cambia la password o il PIN.";
 "account_events.reason" = "Motivo: %@";
 "account_events.no_reason" = "Non è stato dato alcun motivo.";
 "members.code_why.title" = "Perché questo codice?";

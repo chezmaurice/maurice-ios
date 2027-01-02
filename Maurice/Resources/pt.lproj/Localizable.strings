@@ -1000,12 +1000,13 @@
 "mydata.delete.button" = "Eliminar a minha conta…";
 "mydata.backups" = "As cópias locais da noite são reescritas sem si no momento do apagamento. Se este Maurice estiver alojado, as cópias externas do alojador expiram por si, segundo o calendário dele.";
 "account_events.title" = "Intervenções no seu Maurice";
-"account_events.text" = "O admin do seu Maurice gere as contas: um código criado pelo admin pode fazer entrar um dispositivo na sua, e o admin pode exportar todo o Maurice. Quem aloja o seu Maurice também pode ter de consultar os registos ou os dados. De cada vez fica escrito aqui, com o motivo. É um registo mantido pelo admin e por quem aloja, não um alarme: não pode provar que ninguém olhou. Só um Maurice alojado em sua casa lho garante.";
+"account_events.text" = "O admin do seu Maurice gere as contas: um código criado pelo admin pode fazer entrar um dispositivo na sua, e o admin pode exportar todo o Maurice. Quem aloja o seu Maurice também pode ter de consultar os registos ou os dados. De cada vez fica escrito aqui, com o motivo. É um registo mantido pelo admin e por quem aloja, não um alarme: não pode provar que ninguém olhou. Só um Maurice alojado em sua casa lho garante. Os servidores de ferramentas adicionados à sua conta também figuram aqui.";
 "account_events.none" = "Nada nos últimos 90 dias.";
 "account_events.device" = "%@ — um dispositivo entrou na sua conta com um código criado pelo admin.";
 "account_events.device_request" = "%@ — um dispositivo entrou na sua conta com um código que o admin criou a seu pedido.";
 "account_events.operator_logs" = "%@ — quem aloja consultou os registos do seu Maurice (pedidos e erros, não o que foi dito).";
 "account_events.operator_data" = "%@ — quem aloja consultou os dados do seu Maurice.";
+"account_events.tool_server" = "%@ — um servidor de ferramentas foi adicionado à sua conta: %@. Se não foi você, remova-o em Definições → As suas ferramentas e altere a sua palavra-passe ou o seu PIN.";
 "account_events.reason" = "Motivo: %@";
 "account_events.no_reason" = "Não foi dado nenhum motivo.";
 "members.code_why.title" = "Porquê este código?";

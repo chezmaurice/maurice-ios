@@ -46,8 +46,9 @@ final class BudgetStore {
     var alert: Int?
     /// Asks ContentView for Settings, opened on the Budget pane.
     var showSettings = false
-    /// …or on Abonnement, for the admin who can top up.
-    private(set) var opensSubscription = false
+    /// The page it opens on: Budget, Abonnement for the admin who can top up,
+    /// or the one a notification leads to.
+    private(set) var settingsPage = SettingsView.Pane.budget
 
     /// What the ring draws: the fraction left, or nil for "no budget" (full, ∞).
     var left: Double? { budget?.limited == true ? budget?.left : nil }
@@ -74,7 +75,11 @@ final class BudgetStore {
     /// up; the ring always opens on Budget, which leads there.
     func openSettings(subscription: Bool = false) {
         alert = nil
-        opensSubscription = subscription && budget?.can_top_up == true
+        openSettings(on: subscription && budget?.can_top_up == true ? .subscription : .budget)
+    }
+
+    func openSettings(on page: SettingsView.Pane) {
+        settingsPage = page
         showSettings = true
     }
 
