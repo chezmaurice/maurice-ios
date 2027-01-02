@@ -22,19 +22,53 @@ private struct ProjectMark: View {
     }
 }
 
-/// The project the open conversation is in, beside the themes' marks; a tap
-/// opens its page.
+/// The project the open conversation is in, by name, beside the themes' marks:
+/// what Maurice can do and what he reads depend on it. A tap opens its page.
 struct ProjectPastille: View {
     @Environment(ProjectsStore.self) private var store
     @Environment(SessionStore.self) private var session
+    @Environment(\.mauriceTheme) private var theme
     let project: Project
     var size: CGFloat = 30
 
+    private var most: CGFloat {
+        #if os(iOS)
+        Platform.isPad ? 220 : 130
+        #else
+        220
+        #endif
+    }
+
     var body: some View {
-        Button { store.page = project } label: { ProjectMark(size: size, finished: project.state == .done).contentShape(Circle()) }
-            .buttonStyle(.plain)
-            .help(String(format: session.localized("project.pastille"), project.name))
-            .accessibilityLabel(String(format: session.localized("project.pastille"), project.name))
+        Button { store.page = project } label: {
+            HStack(spacing: 5) {
+                Image(systemName: project.state == .done ? "checkmark" : "folder").font(.system(size: size * 0.42, weight: .medium))
+                AtMost(width: most) {
+                    Text(project.name).font(.system(size: size * 0.5, weight: .medium)).lineLimit(1).truncationMode(.tail)
+                }
+            }
+            .foregroundStyle(theme.ink)
+            .padding(.horizontal, size * 0.35)
+            .frame(height: size)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(String(format: session.localized("project.pastille"), project.name))
+        .accessibilityLabel(String(format: session.localized("project.pastille"), project.name))
+    }
+}
+
+/// As wide as its content, up to a width: `frame(maxWidth:)` takes all of it.
+/// What is proposed is left aside: the iPad's bar proposes next to nothing.
+private struct AtMost: Layout {
+    let width: CGFloat
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let it = subviews.first else { return .zero }
+        let ideal = it.sizeThatFits(.unspecified)
+        return CGSize(width: min(ideal.width, width), height: ideal.height)
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 

@@ -331,15 +331,13 @@ struct SidebarView: View {
     }
 
     /// A new conversation with the one Maurice (entering a domain is done
-    /// from its page). When the one on screen has not begun, it is the new
-    /// conversation already: the button just goes to it.
+    /// from its page), in no project. When the one on screen is that and has
+    /// not begun, the button just goes to it.
     private var newConversationButton: some View {
         Button {
             gardens.openNote = nil
             activate()
-            if !chat.activeConversationIsEmpty {
-                Task { await chat.createConversation(mauriceId: nil) }
-            }
+            Task { if await chat.beginOutsideProjects() { await projects.load() } }
         } label: {
             Image(systemName: "square.and.pencil")
                 .font(.system(size: searchControlSize * 0.4, weight: .semibold))

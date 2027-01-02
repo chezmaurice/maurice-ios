@@ -833,6 +833,22 @@ final class ChatService {
         activeConversationId != nil && messages.isEmpty
     }
 
+    /// The sidebar's "new conversation": one in no project. The one on screen
+    /// when it is that already and has not begun; one that has not begun
+    /// either but is filed in a project is left, and dropped: staying in it
+    /// wrote in the project without a word. True when one was dropped.
+    func beginOutsideProjects() async -> Bool {
+        let here = activeConversation
+        if activeConversationIsEmpty, here?.project_id == nil { return false }
+        // As in discardActiveIfEmpty: nothing says it is empty until it has loaded.
+        let unused = activeConversationIsEmpty && messagesLoadedFor == activeConversationId
+            && participants.count <= 1 && documents?.isEmpty != false && aboutNote == nil ? here?.id : nil
+        guard await createConversation(force: true), let unused, let api, let token else { return false }
+        try? await api.delete("/api/conversations/\(unused)", token: token)
+        conversations.removeAll { $0.id == unused }
+        return true
+    }
+
     /// Create a new conversation, optionally bound to a specialized Maurice.
     /// The plain "+ New" keeps the empty-guard (don't stack empties); starting
     /// *with* a Maurice from the picker passes `force` to always open a fresh one.
